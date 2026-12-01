@@ -1,0 +1,58 @@
+name: Generate package-lock.json
+
+# One-off (and re-runnable) helper: the repository has no package-lock.json, so
+# the deploy workflow cannot use `npm ci` and every install is unpinned. Run this
+# once from the Actions tab and it commits a lockfile generated from
+# package.json; after that the deploy workflow switches to `npm ci` by itself.
+#
+# It writes only package-lock.json and never touches application code.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: generate-lockfile
+  cancel-in-progress: false
+
+jobs:
+  generate:
+    name: Generate and commit lockfile
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Generate package-lock.json
+        run: npm install --package-lock-only --no-audit --no-fund
+
+      - name: Commit if changed
+        run: |
+          set -euo pipefail
+          if [ -z "$(git status --porcelain -- package-lock.json)" ]; then
+            echo "package-lock.json is already up to date; nothing to commit."
+            exit 0
+          fi
+          node -e "
+            const lock = require('./package-lock.json');
+            if (!lock.lockfileVersion) {
+              console.error('::error::package-lock.json has no lockfileVersion');
+              process.exit(1);
+            }
+            console.log('lockfileVersion', lock.lockfileVersion, '- packages:', Object.keys(lock.packages || {}).length);
+          "
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add package-lock.json
+          git commit -q -m "chore: commit package-lock.json generated from package.json"
+          # actions/checkout leaves a detached HEAD, so push explicitly to the
+          # branch this workflow was dispatched on (normally main).
+          git push origin "HEAD:${GITHUB_REF_NAME}"
+          echo "Committed package-lock.json. The deploy workflow will use 'npm ci' from now on."
