@@ -84,6 +84,25 @@ jobs:
           fi
           echo "Supabase URL and anon key are present in the build."
 
+      # CAPTCHA protection is enabled in Supabase and the app renders Cloudflare
+      # Turnstile. With no site key the widget is skipped and no captcha token is
+      # sent, so every sign-in is rejected with a vague captcha error. Refuse to
+      # publish a build that cannot pass its own bot check.
+      - name: Verify Turnstile site key was baked into the bundle
+        env:
+          VITE_TURNSTILE_SITE_KEY: ${{ secrets.VITE_TURNSTILE_SITE_KEY }}
+        run: |
+          set -euo pipefail
+          if [ -z "${VITE_TURNSTILE_SITE_KEY:-}" ]; then
+            echo "::error::VITE_TURNSTILE_SITE_KEY is not set. Add the repository secret (Settings -> Secrets and variables -> Actions) and re-run, or every sign-in will fail."
+            exit 1
+          fi
+          if ! grep -Rqs -- "$VITE_TURNSTILE_SITE_KEY" dist/assets; then
+            echo "::error::The Turnstile site key is not present in the built bundle."
+            exit 1
+          fi
+          echo "Turnstile site key is present in the build."
+
       - name: Verify artifact
         run: |
           set -euo pipefail
