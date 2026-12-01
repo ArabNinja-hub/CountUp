@@ -25,14 +25,26 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      # `cache: npm` is deliberately not used: it requires a package-lock.json,
+      # and the repository currently has none (only a stale bun.lock), which made
+      # this workflow fail before it installed anything.
       - name: Setup Node
         uses: actions/setup-node@v4
         with:
           node-version: 22
-          cache: npm
 
+      # `npm ci` is the reproducible path, but it only works once a
+      # package-lock.json is committed. Until then fall back to `npm install` so
+      # the site can still ship, and say so loudly rather than dying silently.
       - name: Install dependencies
-        run: npm ci
+        run: |
+          set -euo pipefail
+          if [ -f package-lock.json ]; then
+            npm ci
+          else
+            echo "::warning::No package-lock.json committed - installing without a lockfile. Run 'npm install' and commit package-lock.json to make these builds reproducible."
+            npm install --no-audit --no-fund
+          fi
 
       # Gate the publish on the checks that would otherwise ship a broken site.
       # Any failure in this block stops the workflow, so a red check never ships.
@@ -48,8 +60,48 @@ jobs:
       - name: Test
         run: npm test
 
+      # Vite inlines VITE_* variables at build time. Without these secrets the
+      # bundle silently falls back to http://127.0.0.1:54321 and a placeholder
+      # anon key, so the deployed site loads but nobody can sign in. Pass them
+      # from repository secrets (Settings -> Secrets and variables -> Actions).
       - name: Build
+        env:
+          VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
+          VITE_TURNSTILE_SITE_KEY: ${{ secrets.VITE_TURNSTILE_SITE_KEY }}
         run: npm run build
+
+      - name: Verify Supabase configuration was baked into the bundle
+        run: |
+          set -euo pipefail
+          if grep -Rqs "127.0.0.1:54321" dist/assets; then
+            echo "::error::The build fell back to the local Supabase URL. Add the repository secret VITE_SUPABASE_URL (Settings -> Secrets and variables -> Actions) and re-run."
+            exit 1
+          fi
+          if grep -Rqs "countup-dev-anon-key-placeholder" dist/assets; then
+            echo "::error::The build fell back to the placeholder Supabase anon key. Add the repository secret VITE_SUPABASE_ANON_KEY and re-run."
+            exit 1
+          fi
+          echo "Supabase URL and anon key are present in the build."
+
+      # CAPTCHA protection is enabled in Supabase and the app renders Cloudflare
+      # Turnstile. With no site key the widget is skipped and no captcha token is
+      # sent, so every sign-in is rejected with a vague captcha error. Refuse to
+      # publish a build that cannot pass its own bot check.
+      - name: Verify Turnstile site key was baked into the bundle
+        env:
+          VITE_TURNSTILE_SITE_KEY: ${{ secrets.VITE_TURNSTILE_SITE_KEY }}
+        run: |
+          set -euo pipefail
+          if [ -z "${VITE_TURNSTILE_SITE_KEY:-}" ]; then
+            echo "::error::VITE_TURNSTILE_SITE_KEY is not set. Add the repository secret (Settings -> Secrets and variables -> Actions) and re-run, or every sign-in will fail."
+            exit 1
+          fi
+          if ! grep -Rqs -- "$VITE_TURNSTILE_SITE_KEY" dist/assets; then
+            echo "::error::The Turnstile site key is not present in the built bundle."
+            exit 1
+          fi
+          echo "Turnstile site key is present in the build."
 
       - name: Verify artifact
         run: |
@@ -67,7 +119,7 @@ jobs:
           grep -q 'src="/CountUp/assets/' dist/index.html
           grep -q '/CountUp/brand/' dist/index.html
           if [ "${GITHUB_REPOSITORY#*/}" != "CountUp" ]; then
-            echo "::error::repo is ${GITHUB_REPOSITORY}, but base is hardcoded /CountUp/ — update base-path.ts"
+            echo "::error::repo is ${GITHUB_REPOSITORY}, but base is hardcoded /CountUp/ - update base-path.ts"
             exit 1
           fi
           echo "Artifact OK:"

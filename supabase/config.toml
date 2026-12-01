@@ -64,3 +64,11 @@ uri = "pg-functions://postgres/public/custom_access_token_hook"
 # enabled = true
 # uri = "http://host.docker.internal:54321/functions/v1/send-sms-hook"
 # secrets = "env(SEND_SMS_HOOK_SECRET)"
+
+# Auth hooks run before a user JWT exists, so the platform-level JWT check must be
+# disabled for the Send SMS hook. Payload authenticity is enforced inside the
+# function via SEND_SMS_HOOK_SECRET (Standard Webhooks signature). Deploying this
+# function without this setting makes Supabase Auth get a 401 and every OTP SMS
+# silently fails to send.
+[functions.send-sms-hook]
+verify_jwt = false
