@@ -4,6 +4,7 @@ import type { DomainShopRecord, PendingPinResetSummary } from '../../shared/edge
 import type { PlatformAlertRow } from '../data/database.types';
 import { isSupabaseConfigured, supabase } from '../supabase/client';
 import type { Shop } from '../types';
+import { takeAdminSignInCaptchaToken } from './adminCaptchaToken';
 
 export class AuthServiceError extends Error {
   readonly code: string;
@@ -366,16 +367,23 @@ async function finalizeVerifiedAdminSession(): Promise<AuthUserIdentity> {
  */
 export async function signInPlatformAdmin(
   email: string,
-  password: string
+  password: string,
+  captchaToken?: string
 ): Promise<AdminSignInOutcome> {
+  const turnstileToken = takeAdminSignInCaptchaToken(captchaToken);
   const { data, error } = await supabase.auth.signInWithPassword({
     email: email.trim(),
     password,
+    ...(turnstileToken ? { options: { captchaToken: turnstileToken } } : {}),
   });
   if (error || !data.session) {
+    const code = error?.code ?? 'invalid_credentials';
+    if (code === 'captcha_failed' || (error?.message ?? '').includes('captcha')) {
+      throw new AuthServiceError('Complete the security check, then try again.', 'captcha_failed');
+    }
     throw new AuthServiceError(
       'The account or password is incorrect. Use the authorized platform account.',
-      error?.code ?? 'invalid_credentials'
+      code
     );
   }
 
