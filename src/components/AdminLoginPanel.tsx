@@ -225,9 +225,12 @@ export const AdminLoginPanel: React.FC<AdminLoginPanelProps> = ({
                 <div className="space-y-2 rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-950">
                   <p className="font-bold">Set up your Authenticator App (one-time setup)</p>
                   <p>
-                    Scan this QR code in Google Authenticator, Authy, or 1Password, then enter the
-                    6-digit code below.
+                    <strong>1.</strong> Scan this QR code with Google Authenticator, Authy, or
+                    1Password. <strong>2.</strong> Type the 6-digit code your app shows into the box
+                    below. <strong>3.</strong> Press the green button.
                   </p>
+                  <p>Scanning alone does not continue. You must press the button.</p>
+                  <p>Keep this screen open. If you reload the page, scan the new code it shows.</p>
                   {mfaPrompt.qrCode && (
                     <div className="flex justify-center rounded-lg bg-white p-3">
                       <img
@@ -264,6 +267,11 @@ export const AdminLoginPanel: React.FC<AdminLoginPanelProps> = ({
                 </div>
               </div>
 
+              {totpCode.length !== 6 && (
+                <p className="text-xs text-slate-600">
+                  Type all 6 digits. The button turns on when the code is complete.
+                </p>
+              )}
               <button
                 type="submit"
                 disabled={busy || totpCode.length !== 6}
