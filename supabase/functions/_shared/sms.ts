@@ -91,6 +91,36 @@ function createTwilioAdapter(): SmsProviderAdapter {
   };
 }
 
+function createZamboxAdapter(): SmsProviderAdapter {
+  const apiKey = Deno.env.get('ZAMBOX_API_KEY') ?? '';
+  const senderId = Deno.env.get('ZAMBOX_SENDER_ID') ?? '';
+  const endpoint = 'https://zambox.zambrite.com/api/messaging/v1/sms/send';
+
+  return {
+    name: 'zambox',
+    async send({ toE164, message }) {
+      if (!apiKey) {
+        throw new Error('Zambox SMS secret is not configured.');
+      }
+      const payload: Record<string, unknown> = { to: toE164, body: message };
+      if (senderId) payload.senderId = senderId;
+
+      const res = await fetch(endpoint, {
+        method: 'POST',
+        headers: {
+          Accept: 'application/json',
+          Authorization: `Bearer ${apiKey}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(payload),
+      });
+      if (!res.ok) {
+        throw new Error(`Zambox SMS failed with HTTP ${res.status}`);
+      }
+    },
+  };
+}
+
 function createGenericHttpGatewayAdapter(): SmsProviderAdapter {
   const gatewayUrl = Deno.env.get('GENERIC_SMS_WEBHOOK_URL') ?? '';
   const gatewayToken = Deno.env.get('GENERIC_SMS_BEARER_TOKEN') ?? '';
@@ -127,6 +157,7 @@ function createGenericHttpGatewayAdapter(): SmsProviderAdapter {
 export function resolveSmsProvider(): SmsProviderAdapter {
   const selected = (Deno.env.get('SMS_PROVIDER') ?? 'africastalking').trim().toLowerCase();
   if (selected === 'twilio') return createTwilioAdapter();
+  if (selected === 'zambox') return createZamboxAdapter();
   if (selected === 'generic_http') return createGenericHttpGatewayAdapter();
   return createAfricasTalkingAdapter();
 }
