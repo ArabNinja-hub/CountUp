@@ -11,6 +11,7 @@ import {
   RefreshCw,
   Search,
   ShieldCheck,
+  Store,
 } from 'lucide-react';
 import { SUBSCRIPTION_PLAN_TERMS } from '../../shared/subscriptionPlans';
 import { getSubscriptionInfo } from '../config/plans';
@@ -29,6 +30,8 @@ interface AdminScreenProps {
 }
 
 type PaymentFilter = 'all' | 'pending' | 'approved' | 'rejected';
+
+type AdminSection = 'overview' | 'reconciliation' | 'payments' | 'shops';
 
 const money = (ngwee: number) => `K ${(ngwee / 100).toFixed(2)}`;
 const dateTime = (value?: number) =>
@@ -94,6 +97,7 @@ export const AdminScreen: React.FC<AdminScreenProps> = ({ onBack, exitLabel = 'E
   );
   const [identityCheckNote, setIdentityCheckNote] = useState('');
   const [isUpdating, setIsUpdating] = useState<string | null>(null);
+  const [activeSection, setActiveSection] = useState<AdminSection>('overview');
 
   const shopList = useMemo(() => {
     let list = [...allShops];
@@ -415,8 +419,49 @@ export const AdminScreen: React.FC<AdminScreenProps> = ({ onBack, exitLabel = 'E
     }
   };
 
+  const pendingPaymentCount = subscriptionPayments.filter(
+    (payment) => payment.status === 'pending'
+  ).length;
+
+  const navItems: {
+    id: AdminSection;
+    label: string;
+    icon: React.ReactNode;
+    badge: number;
+    hint: string;
+  }[] = [
+    {
+      id: 'overview',
+      label: 'Overview',
+      icon: <Activity className="h-4 w-4 shrink-0" />,
+      badge: securityAlerts.length,
+      hint: 'Open alerts, offline sync notes and the platform key numbers.',
+    },
+    {
+      id: 'reconciliation',
+      label: 'Reconciliation',
+      icon: <ShieldCheck className="h-4 w-4 shrink-0" />,
+      badge: reconciliationReport ? reconciliationReport.total_differences : 0,
+      hint: 'Verify shop ledgers, stock movements and subscription records.',
+    },
+    {
+      id: 'payments',
+      label: 'Payments',
+      icon: <CreditCard className="h-4 w-4 shrink-0" />,
+      badge: pendingPaymentCount,
+      hint: 'Check MTN and Airtel payment proofs before you activate a plan.',
+    },
+    {
+      id: 'shops',
+      label: 'Shops',
+      icon: <Store className="h-4 w-4 shrink-0" />,
+      badge: allShops.length,
+      hint: 'Search accounts, extend plans, reset PINs or suspend a shop.',
+    },
+  ];
+
   return (
-    <div className="mx-auto w-full max-w-6xl space-y-5 px-3 py-4 sm:px-6">
+    <div className="mx-auto w-full max-w-7xl px-3 py-4 sm:px-6">
       <header className="flex items-start justify-between gap-3 border-b border-slate-200 pb-3">
         <div>
           <h1 className="flex items-center gap-2 text-lg font-black text-slate-900">
@@ -434,631 +479,712 @@ export const AdminScreen: React.FC<AdminScreenProps> = ({ onBack, exitLabel = 'E
         </button>
       </header>
 
-      <section
-        aria-label="Platform monitoring and alerts"
-        className="rounded-xl border border-slate-200 bg-white p-3.5 space-y-3"
-      >
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-start gap-2">
-            <Activity className="mt-0.5 h-5 w-5 text-emerald-800 shrink-0" />
-            <div>
-              <h2 className="text-sm font-bold text-slate-900">Platform monitoring &amp; alerts</h2>
-              <p className="text-xs text-slate-500">
-                Tracks SMS cap warnings/stops, failed sync batches, ledger/subscription reconcile
-                differences, security events, and client runtime errors.
-              </p>
-            </div>
+      <div className="mt-4 flex flex-col gap-4 lg:flex-row lg:items-start">
+        <nav aria-label="Admin console sections" className="lg:sticky lg:top-4 lg:w-56 lg:shrink-0">
+          <div className="flex gap-2 overflow-x-auto pb-1 lg:flex-col lg:overflow-visible lg:pb-0">
+            {navItems.map((item) => {
+              const active = activeSection === item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  aria-current={active ? 'page' : undefined}
+                  onClick={() => setActiveSection(item.id)}
+                  className={`flex min-h-[46px] shrink-0 items-center gap-2 rounded-xl px-3 py-2 text-left text-sm font-bold transition ${
+                    active
+                      ? 'bg-emerald-900 text-white shadow-sm'
+                      : 'bg-white text-slate-700 ring-1 ring-slate-200 hover:bg-slate-50'
+                  }`}
+                >
+                  {item.icon}
+                  <span className="whitespace-nowrap">{item.label}</span>
+                  <span
+                    className={`ml-auto rounded-full px-1.5 py-0.5 text-[10px] font-extrabold tabular-nums ${
+                      active ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-700'
+                    }`}
+                  >
+                    {item.badge}
+                  </span>
+                </button>
+              );
+            })}
           </div>
-          <button
-            type="button"
-            onClick={() => void handleRefreshAlerts()}
-            disabled={isRefreshingAlerts}
-            className="flex min-h-[38px] items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-bold text-slate-800 hover:bg-slate-50 disabled:opacity-60"
-          >
-            <RefreshCw className={`h-3.5 w-3.5 ${isRefreshingAlerts ? 'animate-spin' : ''}`} />
-            {isRefreshingAlerts ? 'Refreshing…' : 'Refresh alerts'}
-          </button>
-        </div>
-
-        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-          {[
-            ['SMS cap & abuse', monitoringSummary.smsCount],
-            ['Failed sync batches', monitoringSummary.syncFailCount],
-            ['Reconcile differences', monitoringSummary.reconcileDiffCount],
-            ['Security & client errors', monitoringSummary.securityAndClientCount],
-          ].map(([label, count]) => {
-            const numeric = Number(count);
-            return (
-              <div
-                key={String(label)}
-                className={`rounded-lg border p-2.5 ${
-                  numeric > 0
-                    ? 'border-amber-300 bg-amber-50/70 text-amber-950'
-                    : 'border-slate-200 bg-slate-50 text-slate-700'
-                }`}
-              >
-                <p className="text-[10px] font-bold uppercase tracking-wide opacity-80">{label}</p>
-                <p className="mt-0.5 text-base font-extrabold tabular-nums">{numeric}</p>
-              </div>
-            );
-          })}
-        </div>
-
-        {securityAlerts.length === 0 ? (
-          <p className="rounded-lg border border-emerald-200 bg-emerald-50/70 px-3 py-2 text-xs font-semibold text-emerald-900">
-            No unresolved SMS cap, sync batch, reconciliation, or security alerts.
+          <p className="mt-2 hidden px-1 text-[11px] leading-snug text-slate-500 lg:block">
+            {navItems.find((item) => item.id === activeSection)?.hint}
           </p>
-        ) : (
-          <div aria-label="System security and SMS alerts" className="space-y-2">
-            {securityAlerts.map((alert) => (
-              <div
-                key={alert.id}
-                role="alert"
-                className={`rounded-xl border p-3.5 text-xs ${
-                  alert.severity === 'critical'
-                    ? 'border-rose-300 bg-rose-50 text-rose-950'
-                    : 'border-amber-300 bg-amber-50 text-amber-950'
-                }`}
+        </nav>
+
+        <div className="min-w-0 flex-1 space-y-5">
+          {activeSection === 'overview' && (
+            <>
+              <section
+                aria-label="Platform monitoring and alerts"
+                className="rounded-xl border border-slate-200 bg-white p-3.5 space-y-3"
               >
-                <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
-                  <div className="flex items-start gap-2 min-w-0">
-                    <AlertTriangle
-                      className={`mt-0.5 h-4 w-4 shrink-0 ${
-                        alert.severity === 'critical' ? 'text-rose-700' : 'text-amber-700'
-                      }`}
-                    />
-                    <div className="space-y-0.5 min-w-0">
-                      <div className="flex flex-wrap items-center gap-1.5">
-                        <span className="rounded-full bg-white/80 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide ring-1 ring-current/20">
-                          {alertCategoryLabel(alert.category)}
-                        </span>
-                        <p className="font-extrabold">{alert.title}</p>
-                      </div>
-                      <p className="break-words">{alert.detail}</p>
-                      {alert.created_at && (
-                        <p className="text-[10px] opacity-75">
-                          Recorded {new Date(alert.created_at).toLocaleString()}
-                        </p>
-                      )}
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div className="flex items-start gap-2">
+                    <Activity className="mt-0.5 h-5 w-5 text-emerald-800 shrink-0" />
+                    <div>
+                      <h2 className="text-sm font-bold text-slate-900">
+                        Platform monitoring &amp; alerts
+                      </h2>
+                      <p className="text-xs text-slate-500">
+                        Tracks SMS cap warnings/stops, failed sync batches, ledger/subscription
+                        reconcile differences, security events, and client runtime errors.
+                      </p>
                     </div>
                   </div>
                   <button
                     type="button"
-                    disabled={resolvingAlertId === alert.id}
-                    onClick={() => void handleResolveAlert(alert)}
-                    className="min-h-[36px] shrink-0 self-start rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-[11px] font-bold text-slate-800 hover:bg-slate-50 disabled:opacity-50"
+                    onClick={() => void handleRefreshAlerts()}
+                    disabled={isRefreshingAlerts}
+                    className="flex min-h-[38px] items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-bold text-slate-800 hover:bg-slate-50 disabled:opacity-60"
                   >
-                    {resolvingAlertId === alert.id ? 'Resolving…' : 'Mark resolved'}
+                    <RefreshCw
+                      className={`h-3.5 w-3.5 ${isRefreshingAlerts ? 'animate-spin' : ''}`}
+                    />
+                    {isRefreshingAlerts ? 'Refreshing…' : 'Refresh alerts'}
+                  </button>
+                </div>
+
+                <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+                  {[
+                    ['SMS cap & abuse', monitoringSummary.smsCount],
+                    ['Failed sync batches', monitoringSummary.syncFailCount],
+                    ['Reconcile differences', monitoringSummary.reconcileDiffCount],
+                    ['Security & client errors', monitoringSummary.securityAndClientCount],
+                  ].map(([label, count]) => {
+                    const numeric = Number(count);
+                    return (
+                      <div
+                        key={String(label)}
+                        className={`rounded-lg border p-2.5 ${
+                          numeric > 0
+                            ? 'border-amber-300 bg-amber-50/70 text-amber-950'
+                            : 'border-slate-200 bg-slate-50 text-slate-700'
+                        }`}
+                      >
+                        <p className="text-[10px] font-bold uppercase tracking-wide opacity-80">
+                          {label}
+                        </p>
+                        <p className="mt-0.5 text-base font-extrabold tabular-nums">{numeric}</p>
+                      </div>
+                    );
+                  })}
+                </div>
+
+                {securityAlerts.length === 0 ? (
+                  <p className="rounded-lg border border-emerald-200 bg-emerald-50/70 px-3 py-2 text-xs font-semibold text-emerald-900">
+                    No unresolved SMS cap, sync batch, reconciliation, or security alerts.
+                  </p>
+                ) : (
+                  <div aria-label="System security and SMS alerts" className="space-y-2">
+                    {securityAlerts.map((alert) => (
+                      <div
+                        key={alert.id}
+                        role="alert"
+                        className={`rounded-xl border p-3.5 text-xs ${
+                          alert.severity === 'critical'
+                            ? 'border-rose-300 bg-rose-50 text-rose-950'
+                            : 'border-amber-300 bg-amber-50 text-amber-950'
+                        }`}
+                      >
+                        <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+                          <div className="flex items-start gap-2 min-w-0">
+                            <AlertTriangle
+                              className={`mt-0.5 h-4 w-4 shrink-0 ${
+                                alert.severity === 'critical' ? 'text-rose-700' : 'text-amber-700'
+                              }`}
+                            />
+                            <div className="space-y-0.5 min-w-0">
+                              <div className="flex flex-wrap items-center gap-1.5">
+                                <span className="rounded-full bg-white/80 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide ring-1 ring-current/20">
+                                  {alertCategoryLabel(alert.category)}
+                                </span>
+                                <p className="font-extrabold">{alert.title}</p>
+                              </div>
+                              <p className="break-words">{alert.detail}</p>
+                              {alert.created_at && (
+                                <p className="text-[10px] opacity-75">
+                                  Recorded {new Date(alert.created_at).toLocaleString()}
+                                </p>
+                              )}
+                            </div>
+                          </div>
+                          <button
+                            type="button"
+                            disabled={resolvingAlertId === alert.id}
+                            onClick={() => void handleResolveAlert(alert)}
+                            className="min-h-[36px] shrink-0 self-start rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-[11px] font-bold text-slate-800 hover:bg-slate-50 disabled:opacity-50"
+                          >
+                            {resolvingAlertId === alert.id ? 'Resolving…' : 'Mark resolved'}
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </section>
+
+              {lowPrioritySyncNotes.length > 0 && (
+                <section
+                  aria-label="Low-priority offline sync notes"
+                  className="rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs text-slate-700 space-y-1.5"
+                >
+                  <p className="font-bold text-slate-800 flex items-center gap-1.5">
+                    <Clock3 className="h-3.5 w-3.5 text-slate-500" />
+                    Offline sync notes ({lowPrioritySyncNotes.length})
+                  </p>
+                  <div className="space-y-1">
+                    {lowPrioritySyncNotes.map((note) => (
+                      <p key={note.id} className="text-[11px] text-slate-600">
+                        <span className="font-semibold text-slate-800">{note.title}:</span>{' '}
+                        {note.detail}
+                      </p>
+                    ))}
+                  </div>
+                </section>
+              )}
+
+              <section
+                aria-label="Platform statistics"
+                className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-7"
+              >
+                {[
+                  ['Shops', stats.total],
+                  ['Active / grace', stats.active],
+                  ['Free trial', stats.trial],
+                  ['Pending payment', stats.pending],
+                  ['Expired', stats.expired],
+                  ['Suspended', stats.suspended],
+                  ['Approved payments', money(stats.receivedNgwee)],
+                ].map(([label, value]) => (
+                  <div
+                    key={String(label)}
+                    className="rounded-xl border border-slate-200 bg-white p-3"
+                  >
+                    <p className="text-[10px] font-bold uppercase tracking-wide text-slate-500">
+                      {label}
+                    </p>
+                    <p className="mt-1 text-lg font-extrabold tabular-nums text-slate-950">
+                      {value}
+                    </p>
+                  </div>
+                ))}
+              </section>
+            </>
+          )}
+
+          {activeSection === 'reconciliation' && (
+            <section
+              aria-label="Ledger and stock reconciliation"
+              className="rounded-xl border border-slate-200 bg-white p-3.5"
+            >
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <h2 className="text-sm font-bold text-slate-900">
+                    Ledger & stock reconciliation
+                  </h2>
+                  <p className="text-xs text-slate-500">
+                    Verifies sale totals = lines, profit = revenue − cost, customer balances, and
+                    stock = initial + movements across every shop.
+                  </p>
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    onClick={handleRunReconciliation}
+                    disabled={isReconciling}
+                    className="min-h-[38px] rounded-lg bg-emerald-800 px-3 py-2 text-xs font-bold text-white disabled:opacity-60"
+                  >
+                    {isReconciling ? 'Checking ledgers…' : 'Verify all ledgers'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleRunSubscriptionReconciliation}
+                    disabled={isReconcilingSubscriptions}
+                    className="min-h-[38px] rounded-lg border border-emerald-800 bg-white px-3 py-2 text-xs font-bold text-emerald-900 hover:bg-emerald-50 disabled:opacity-60"
+                  >
+                    {isReconcilingSubscriptions
+                      ? 'Checking subscriptions…'
+                      : 'Verify subscriptions'}
                   </button>
                 </div>
               </div>
-            ))}
-          </div>
-        )}
-      </section>
-
-      {lowPrioritySyncNotes.length > 0 && (
-        <section
-          aria-label="Low-priority offline sync notes"
-          className="rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs text-slate-700 space-y-1.5"
-        >
-          <p className="font-bold text-slate-800 flex items-center gap-1.5">
-            <Clock3 className="h-3.5 w-3.5 text-slate-500" />
-            Offline sync notes ({lowPrioritySyncNotes.length})
-          </p>
-          <div className="space-y-1">
-            {lowPrioritySyncNotes.map((note) => (
-              <p key={note.id} className="text-[11px] text-slate-600">
-                <span className="font-semibold text-slate-800">{note.title}:</span> {note.detail}
-              </p>
-            ))}
-          </div>
-        </section>
-      )}
-
-      <section
-        aria-label="Platform statistics"
-        className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-7"
-      >
-        {[
-          ['Shops', stats.total],
-          ['Active / grace', stats.active],
-          ['Free trial', stats.trial],
-          ['Pending payment', stats.pending],
-          ['Expired', stats.expired],
-          ['Suspended', stats.suspended],
-          ['Approved payments', money(stats.receivedNgwee)],
-        ].map(([label, value]) => (
-          <div key={String(label)} className="rounded-xl border border-slate-200 bg-white p-3">
-            <p className="text-[10px] font-bold uppercase tracking-wide text-slate-500">{label}</p>
-            <p className="mt-1 text-lg font-extrabold tabular-nums text-slate-950">{value}</p>
-          </div>
-        ))}
-      </section>
-
-      <section
-        aria-label="Ledger and stock reconciliation"
-        className="rounded-xl border border-slate-200 bg-white p-3.5"
-      >
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h2 className="text-sm font-bold text-slate-900">Ledger & stock reconciliation</h2>
-            <p className="text-xs text-slate-500">
-              Verifies sale totals = lines, profit = revenue − cost, customer balances, and stock =
-              initial + movements across every shop.
-            </p>
-          </div>
-          <div className="flex flex-wrap gap-2">
-            <button
-              type="button"
-              onClick={handleRunReconciliation}
-              disabled={isReconciling}
-              className="min-h-[38px] rounded-lg bg-emerald-800 px-3 py-2 text-xs font-bold text-white disabled:opacity-60"
-            >
-              {isReconciling ? 'Checking ledgers…' : 'Verify all ledgers'}
-            </button>
-            <button
-              type="button"
-              onClick={handleRunSubscriptionReconciliation}
-              disabled={isReconcilingSubscriptions}
-              className="min-h-[38px] rounded-lg border border-emerald-800 bg-white px-3 py-2 text-xs font-bold text-emerald-900 hover:bg-emerald-50 disabled:opacity-60"
-            >
-              {isReconcilingSubscriptions ? 'Checking subscriptions…' : 'Verify subscriptions'}
-            </button>
-          </div>
-        </div>
-        {reconciliationReport && (
-          <div
-            className={`mt-3 rounded-lg border p-3 text-xs ${
-              reconciliationReport.total_differences === 0
-                ? 'border-emerald-200 bg-emerald-50 text-emerald-950'
-                : 'border-rose-300 bg-rose-50 text-rose-950'
-            }`}
-          >
-            <p className="font-bold">
-              {reconciliationReport.total_differences === 0
-                ? `0 differences across ${reconciliationReport.shops_checked} shop(s)`
-                : `${reconciliationReport.total_differences} difference(s) across ${reconciliationReport.shops_checked} shop(s)`}
-            </p>
-            <p className="mt-0.5 text-[11px] opacity-90">
-              Sale lines: {reconciliationReport.sale_line_mismatch_count} · Profit:{' '}
-              {reconciliationReport.sale_profit_mismatch_count} · Credit balances:{' '}
-              {reconciliationReport.customer_balance_mismatch_count} · Stock movements:{' '}
-              {reconciliationReport.stock_movement_mismatch_count}
-            </p>
-          </div>
-        )}
-        {subscriptionReconciliationReport && (
-          <div
-            className={`mt-3 rounded-lg border p-3 text-xs ${
-              subscriptionReconciliationReport.total_differences === 0
-                ? 'border-emerald-200 bg-emerald-50 text-emerald-950'
-                : 'border-rose-300 bg-rose-50 text-rose-950'
-            }`}
-          >
-            <p className="font-bold">
-              {subscriptionReconciliationReport.total_differences === 0
-                ? `0 subscription differences across ${subscriptionReconciliationReport.shops_checked} shop(s)`
-                : `${subscriptionReconciliationReport.total_differences} subscription difference(s) across ${subscriptionReconciliationReport.shops_checked} shop(s)`}
-            </p>
-            <p className="mt-0.5 text-[11px] opacity-90">
-              Expiry windows: {subscriptionReconciliationReport.expiry_mismatch_count} · Plan
-              prices: {subscriptionReconciliationReport.payment_amount_mismatch_count} · Reference
-              locks: {subscriptionReconciliationReport.reference_lock_mismatch_count} · Shop
-              pointers: {subscriptionReconciliationReport.shop_pointer_mismatch_count}
-            </p>
-          </div>
-        )}
-      </section>
-
-      <section className="space-y-3" aria-labelledby="payments-title">
-        <div className="flex items-center gap-2">
-          <CreditCard className="h-5 w-5 text-emerald-800" />
-          <div>
-            <h2 id="payments-title" className="font-bold text-slate-900">
-              Manual payment review
-            </h2>
-            <p className="text-xs text-slate-500">
-              Verify the MTN/Airtel transaction independently before approving. A submitted
-              reference is not proof of payment.
-            </p>
-          </div>
-        </div>
-        <div className="grid gap-2 sm:grid-cols-[1fr_auto]">
-          <label className="relative block">
-            <Search className="absolute left-3 top-3 h-4 w-4 text-slate-400" />
-            <input
-              value={paymentSearch}
-              onChange={(event) => setPaymentSearch(event.target.value)}
-              placeholder="Search shop, owner ID, phone or reference"
-              aria-label="Search payment submissions"
-              className="min-h-[44px] w-full rounded-xl border border-slate-200 bg-white pl-9 pr-3 text-sm"
-            />
-          </label>
-          <div className="flex gap-1 overflow-x-auto" aria-label="Payment status filter">
-            {(['pending', 'approved', 'rejected', 'all'] as const).map((filter) => (
-              <button
-                key={filter}
-                type="button"
-                aria-pressed={paymentFilter === filter}
-                onClick={() => setPaymentFilter(filter)}
-                className={`min-h-[44px] rounded-lg px-3 text-xs font-bold capitalize ${paymentFilter === filter ? 'bg-emerald-900 text-white' : 'bg-white text-slate-700 ring-1 ring-slate-200'}`}
-              >
-                {filter}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        {visiblePayments.length === 0 ? (
-          <div className="rounded-xl border border-dashed border-slate-300 bg-white p-6 text-center text-sm text-slate-500">
-            {paymentFilter === 'pending'
-              ? 'No payments are awaiting review.'
-              : 'No matching payment history.'}
-          </div>
-        ) : (
-          <div className="space-y-2">
-            {visiblePayments.map((payment) => {
-              const pending = payment.status === 'pending';
-              const deciding = isUpdating === payment.id;
-              return (
-                <article
-                  key={payment.id}
-                  className="rounded-xl border border-slate-200 bg-white p-4"
+              {reconciliationReport && (
+                <div
+                  className={`mt-3 rounded-lg border p-3 text-xs ${
+                    reconciliationReport.total_differences === 0
+                      ? 'border-emerald-200 bg-emerald-50 text-emerald-950'
+                      : 'border-rose-300 bg-rose-50 text-rose-950'
+                  }`}
                 >
-                  <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
-                    <div className="min-w-0 space-y-1 text-sm">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <h3 className="font-bold text-slate-950">
-                          {payment.shopNameSnapshot || 'Shop'}
-                        </h3>
-                        <span
-                          className={`rounded-full px-2 py-0.5 text-[10px] font-bold uppercase ${pending ? 'bg-amber-100 text-amber-900' : payment.status === 'approved' ? 'bg-emerald-100 text-emerald-900' : 'bg-rose-100 text-rose-900'}`}
-                        >
-                          {payment.status}
-                        </span>
-                      </div>
-                      <p className="text-xs text-slate-600">
-                        Shop {payment.shopId} · owner {payment.ownerUid}
-                      </p>
-                      {(() => {
-                        const expectedPlan = SUBSCRIPTION_PLAN_TERMS[payment.planId];
-                        const expectedNgwee = expectedPlan?.priceNgwee ?? payment.amountNgwee;
-                        const priceMatches = payment.amountNgwee === expectedNgwee;
-                        return (
-                          <div
-                            aria-label="Payment verification details"
-                            className="mt-1.5 grid grid-cols-2 gap-2 rounded-lg border border-slate-200 bg-slate-50 p-2.5 text-xs sm:grid-cols-3 lg:grid-cols-6"
-                          >
-                            <div>
-                              <p className="text-[10px] font-bold uppercase text-slate-500">Shop</p>
-                              <p className="font-semibold text-slate-900 break-words">
-                                {payment.shopNameSnapshot ||
-                                  allShops.find((s) => s.id === payment.shopId)?.name ||
-                                  payment.shopId}
-                              </p>
-                              <p className="font-mono text-[10px] text-slate-500 truncate">
-                                {payment.shopId}
-                              </p>
-                            </div>
-                            <div>
-                              <p className="text-[10px] font-bold uppercase text-slate-500">Plan</p>
-                              <p className="font-semibold text-slate-900">
-                                {expectedPlan?.name ?? payment.planId}
-                              </p>
-                              <p className="text-[10px] text-slate-500">
-                                Expected {money(expectedNgwee)}
-                              </p>
-                            </div>
-                            <div>
-                              <p className="text-[10px] font-bold uppercase text-slate-500">
-                                Amount
-                              </p>
-                              <p
-                                className={`font-bold ${priceMatches ? 'text-emerald-900' : 'text-rose-800'}`}
+                  <p className="font-bold">
+                    {reconciliationReport.total_differences === 0
+                      ? `0 differences across ${reconciliationReport.shops_checked} shop(s)`
+                      : `${reconciliationReport.total_differences} difference(s) across ${reconciliationReport.shops_checked} shop(s)`}
+                  </p>
+                  <p className="mt-0.5 text-[11px] opacity-90">
+                    Sale lines: {reconciliationReport.sale_line_mismatch_count} · Profit:{' '}
+                    {reconciliationReport.sale_profit_mismatch_count} · Credit balances:{' '}
+                    {reconciliationReport.customer_balance_mismatch_count} · Stock movements:{' '}
+                    {reconciliationReport.stock_movement_mismatch_count}
+                  </p>
+                </div>
+              )}
+              {subscriptionReconciliationReport && (
+                <div
+                  className={`mt-3 rounded-lg border p-3 text-xs ${
+                    subscriptionReconciliationReport.total_differences === 0
+                      ? 'border-emerald-200 bg-emerald-50 text-emerald-950'
+                      : 'border-rose-300 bg-rose-50 text-rose-950'
+                  }`}
+                >
+                  <p className="font-bold">
+                    {subscriptionReconciliationReport.total_differences === 0
+                      ? `0 subscription differences across ${subscriptionReconciliationReport.shops_checked} shop(s)`
+                      : `${subscriptionReconciliationReport.total_differences} subscription difference(s) across ${subscriptionReconciliationReport.shops_checked} shop(s)`}
+                  </p>
+                  <p className="mt-0.5 text-[11px] opacity-90">
+                    Expiry windows: {subscriptionReconciliationReport.expiry_mismatch_count} · Plan
+                    prices: {subscriptionReconciliationReport.payment_amount_mismatch_count} ·
+                    Reference locks:{' '}
+                    {subscriptionReconciliationReport.reference_lock_mismatch_count} · Shop
+                    pointers: {subscriptionReconciliationReport.shop_pointer_mismatch_count}
+                  </p>
+                </div>
+              )}
+            </section>
+          )}
+
+          {activeSection === 'payments' && (
+            <section className="space-y-3" aria-labelledby="payments-title">
+              <div className="flex items-center gap-2">
+                <CreditCard className="h-5 w-5 text-emerald-800" />
+                <div>
+                  <h2 id="payments-title" className="font-bold text-slate-900">
+                    Manual payment review
+                  </h2>
+                  <p className="text-xs text-slate-500">
+                    Verify the MTN/Airtel transaction independently before approving. A submitted
+                    reference is not proof of payment.
+                  </p>
+                </div>
+              </div>
+              <div className="grid gap-2 sm:grid-cols-[1fr_auto]">
+                <label className="relative block">
+                  <Search className="absolute left-3 top-3 h-4 w-4 text-slate-400" />
+                  <input
+                    value={paymentSearch}
+                    onChange={(event) => setPaymentSearch(event.target.value)}
+                    placeholder="Search shop, owner ID, phone or reference"
+                    aria-label="Search payment submissions"
+                    className="min-h-[44px] w-full rounded-xl border border-slate-200 bg-white pl-9 pr-3 text-sm"
+                  />
+                </label>
+                <div className="flex gap-1 overflow-x-auto" aria-label="Payment status filter">
+                  {(['pending', 'approved', 'rejected', 'all'] as const).map((filter) => (
+                    <button
+                      key={filter}
+                      type="button"
+                      aria-pressed={paymentFilter === filter}
+                      onClick={() => setPaymentFilter(filter)}
+                      className={`min-h-[44px] rounded-lg px-3 text-xs font-bold capitalize ${paymentFilter === filter ? 'bg-emerald-900 text-white' : 'bg-white text-slate-700 ring-1 ring-slate-200'}`}
+                    >
+                      {filter}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {visiblePayments.length === 0 ? (
+                <div className="rounded-xl border border-dashed border-slate-300 bg-white p-6 text-center text-sm text-slate-500">
+                  {paymentFilter === 'pending'
+                    ? 'No payments are awaiting review.'
+                    : 'No matching payment history.'}
+                </div>
+              ) : (
+                <div className="space-y-2">
+                  {visiblePayments.map((payment) => {
+                    const pending = payment.status === 'pending';
+                    const deciding = isUpdating === payment.id;
+                    return (
+                      <article
+                        key={payment.id}
+                        className="rounded-xl border border-slate-200 bg-white p-4"
+                      >
+                        <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
+                          <div className="min-w-0 space-y-1 text-sm">
+                            <div className="flex flex-wrap items-center gap-2">
+                              <h3 className="font-bold text-slate-950">
+                                {payment.shopNameSnapshot || 'Shop'}
+                              </h3>
+                              <span
+                                className={`rounded-full px-2 py-0.5 text-[10px] font-bold uppercase ${pending ? 'bg-amber-100 text-amber-900' : payment.status === 'approved' ? 'bg-emerald-100 text-emerald-900' : 'bg-rose-100 text-rose-900'}`}
                               >
-                                {money(payment.amountNgwee)}
-                              </p>
-                              <p className="text-[10px] text-slate-500">
-                                {priceMatches ? 'Matches plan' : 'Plan mismatch'}
-                              </p>
+                                {payment.status}
+                              </span>
                             </div>
-                            <div>
-                              <p className="text-[10px] font-bold uppercase text-slate-500">
-                                Payer phone
+                            <p className="text-xs text-slate-600">
+                              Shop {payment.shopId} · owner {payment.ownerUid}
+                            </p>
+                            {(() => {
+                              const expectedPlan = SUBSCRIPTION_PLAN_TERMS[payment.planId];
+                              const expectedNgwee = expectedPlan?.priceNgwee ?? payment.amountNgwee;
+                              const priceMatches = payment.amountNgwee === expectedNgwee;
+                              return (
+                                <div
+                                  aria-label="Payment verification details"
+                                  className="mt-1.5 grid grid-cols-2 gap-2 rounded-lg border border-slate-200 bg-slate-50 p-2.5 text-xs sm:grid-cols-3 lg:grid-cols-6"
+                                >
+                                  <div>
+                                    <p className="text-[10px] font-bold uppercase text-slate-500">
+                                      Shop
+                                    </p>
+                                    <p className="font-semibold text-slate-900 break-words">
+                                      {payment.shopNameSnapshot ||
+                                        allShops.find((s) => s.id === payment.shopId)?.name ||
+                                        payment.shopId}
+                                    </p>
+                                    <p className="font-mono text-[10px] text-slate-500 truncate">
+                                      {payment.shopId}
+                                    </p>
+                                  </div>
+                                  <div>
+                                    <p className="text-[10px] font-bold uppercase text-slate-500">
+                                      Plan
+                                    </p>
+                                    <p className="font-semibold text-slate-900">
+                                      {expectedPlan?.name ?? payment.planId}
+                                    </p>
+                                    <p className="text-[10px] text-slate-500">
+                                      Expected {money(expectedNgwee)}
+                                    </p>
+                                  </div>
+                                  <div>
+                                    <p className="text-[10px] font-bold uppercase text-slate-500">
+                                      Amount
+                                    </p>
+                                    <p
+                                      className={`font-bold ${priceMatches ? 'text-emerald-900' : 'text-rose-800'}`}
+                                    >
+                                      {money(payment.amountNgwee)}
+                                    </p>
+                                    <p className="text-[10px] text-slate-500">
+                                      {priceMatches ? 'Matches plan' : 'Plan mismatch'}
+                                    </p>
+                                  </div>
+                                  <div>
+                                    <p className="text-[10px] font-bold uppercase text-slate-500">
+                                      Payer phone
+                                    </p>
+                                    <p className="font-mono font-semibold text-slate-900">
+                                      {payment.payerPhone}
+                                    </p>
+                                    <p className="text-[10px] text-slate-500">
+                                      {networkName(payment.network)}
+                                    </p>
+                                  </div>
+                                  <div>
+                                    <p className="text-[10px] font-bold uppercase text-slate-500">
+                                      Reference
+                                    </p>
+                                    <p className="break-all font-mono font-bold text-slate-900">
+                                      {payment.transactionReference}
+                                    </p>
+                                  </div>
+                                  <div>
+                                    <p className="text-[10px] font-bold uppercase text-slate-500">
+                                      Payment date
+                                    </p>
+                                    <p className="font-semibold text-slate-900">
+                                      {payment.paymentDate}
+                                    </p>
+                                  </div>
+                                </div>
+                              );
+                            })()}
+                            <p className="text-xs text-slate-500">
+                              Submitted {dateTime(payment.submittedAtMs)}
+                            </p>
+                            {payment.reviewedAtMs && (
+                              <p className="text-xs text-slate-500">
+                                Reviewed {dateTime(payment.reviewedAtMs)} · reviewer{' '}
+                                {payment.reviewedByUid || '—'}
                               </p>
-                              <p className="font-mono font-semibold text-slate-900">
-                                {payment.payerPhone}
+                            )}
+                            {payment.subscriptionStartAt && (
+                              <p className="text-xs font-semibold text-emerald-900">
+                                Subscription: {dateTime(payment.subscriptionStartAtMs)} to{' '}
+                                {payment.subscriptionExpiryAt
+                                  ? new Date(payment.subscriptionExpiryAt).toLocaleDateString()
+                                  : '—'}
                               </p>
-                              <p className="text-[10px] text-slate-500">
-                                {networkName(payment.network)}
+                            )}
+                            {payment.rejectionReason && (
+                              <p className="text-xs text-rose-800">
+                                Reason: {payment.rejectionReason}
                               </p>
+                            )}
+                          </div>
+                          {pending && (
+                            <div className="flex shrink-0 flex-wrap gap-2">
+                              <button
+                                type="button"
+                                disabled={deciding}
+                                onClick={() => void handleReview(payment, 'approve')}
+                                className="flex min-h-[42px] items-center gap-1.5 rounded-lg bg-emerald-800 px-3 text-xs font-bold text-white disabled:opacity-50"
+                              >
+                                <CheckCircle className="h-4 w-4" /> Approve &amp; activate
+                              </button>
+                              <button
+                                type="button"
+                                disabled={deciding}
+                                onClick={() => {
+                                  setRejectingId(rejectingId === payment.id ? null : payment.id);
+                                  setRejectionReason('');
+                                }}
+                                className="flex min-h-[42px] items-center gap-1.5 rounded-lg border border-rose-300 bg-white px-3 text-xs font-bold text-rose-800 disabled:opacity-50"
+                              >
+                                <Ban className="h-4 w-4" /> Reject
+                              </button>
                             </div>
-                            <div>
-                              <p className="text-[10px] font-bold uppercase text-slate-500">
-                                Reference
-                              </p>
-                              <p className="break-all font-mono font-bold text-slate-900">
-                                {payment.transactionReference}
-                              </p>
+                          )}
+                        </div>
+                        {pending && rejectingId === payment.id && (
+                          <div className="mt-3 flex flex-col gap-2 border-t border-slate-100 pt-3 sm:flex-row">
+                            <label className="flex-1 text-xs font-semibold text-slate-700">
+                              Rejection reason (required)
+                              <input
+                                required
+                                aria-required="true"
+                                value={rejectionReason}
+                                onChange={(event) => setRejectionReason(event.target.value)}
+                                maxLength={500}
+                                className="mt-1 min-h-[42px] w-full rounded-lg border border-slate-300 px-3 text-sm font-normal"
+                                placeholder="Required (min 3 characters), e.g., reference not found in operator statement"
+                              />
+                            </label>
+                            <button
+                              type="button"
+                              disabled={deciding || rejectionReason.trim().length < 3}
+                              onClick={() => void handleReview(payment, 'reject')}
+                              className="mt-4 min-h-[42px] rounded-lg bg-rose-800 px-4 text-xs font-bold text-white disabled:opacity-50 sm:self-end"
+                            >
+                              {deciding ? 'Saving…' : 'Confirm rejection'}
+                            </button>
+                          </div>
+                        )}
+                      </article>
+                    );
+                  })}
+                </div>
+              )}
+            </section>
+          )}
+
+          {activeSection === 'shops' && (
+            <section className="space-y-3" aria-labelledby="shops-title">
+              <div className="flex items-center gap-2">
+                <Search className="h-5 w-5 text-emerald-800" />
+                <div>
+                  <h2 id="shops-title" className="font-bold text-slate-900">
+                    Shops and accounts
+                  </h2>
+                  <p className="text-xs text-slate-500">
+                    Search, inspect status, extend a plan, or suspend an account.
+                  </p>
+                </div>
+              </div>
+              <label className="relative block">
+                <Search className="absolute left-3 top-3 h-4 w-4 text-slate-400" />
+                <input
+                  value={searchQuery}
+                  onChange={(event) => setSearchQuery(event.target.value)}
+                  placeholder="Search by shop name, owner phone or shop ID"
+                  aria-label="Search shops and accounts"
+                  className="min-h-[44px] w-full rounded-xl border border-slate-200 bg-white pl-9 pr-3 text-sm"
+                />
+              </label>
+              <div
+                className="flex gap-1 overflow-x-auto"
+                aria-label="Shop subscription status filter"
+              >
+                {(
+                  ['all', 'active', 'trial', 'pending_payment', 'expired', 'suspended'] as const
+                ).map((filter) => (
+                  <button
+                    key={filter}
+                    type="button"
+                    aria-pressed={shopFilter === filter}
+                    onClick={() => setShopFilter(filter)}
+                    className={`min-h-[40px] shrink-0 rounded-lg px-3 text-xs font-bold capitalize ${shopFilter === filter ? 'bg-emerald-900 text-white' : 'bg-white text-slate-700 ring-1 ring-slate-200'}`}
+                  >
+                    {filter.replace('_', ' ')}
+                  </button>
+                ))}
+              </div>
+              {shopList.length === 0 ? (
+                <div className="rounded-xl border border-dashed border-slate-300 bg-white p-6 text-center text-sm text-slate-500">
+                  No shops found.
+                </div>
+              ) : (
+                <div className="space-y-2">
+                  {shopList.map((entry) => {
+                    const info = getSubscriptionInfo(
+                      entry.createdAt,
+                      entry.planExpiryDate,
+                      entry.planStatus,
+                      entry.isDeactivated,
+                      entry.salesAccessUntilMs,
+                      undefined,
+                      entry.planExpiryAtMs
+                    );
+                    return (
+                      <article
+                        key={entry.id}
+                        className="rounded-xl border border-slate-200 bg-white p-4"
+                      >
+                        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                          <div className="min-w-0">
+                            <div className="flex flex-wrap items-center gap-2">
+                              <h3 className="truncate font-bold text-slate-950">{entry.name}</h3>
+                              <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-bold uppercase text-slate-700">
+                                {info.status.replace('_', ' ')}
+                              </span>
                             </div>
-                            <div>
-                              <p className="text-[10px] font-bold uppercase text-slate-500">
-                                Payment date
+                            <p className="mt-1 break-all text-xs text-slate-600">
+                              Owner phone: {entry.ownerPhone} · Shop ID: {entry.id}
+                            </p>
+                            <p className="text-xs text-slate-600">
+                              Plan: {entry.planType || 'trial'} · expires{' '}
+                              {info.effectiveExpiry.toLocaleDateString()} · access{' '}
+                              {info.canRecordSales ? 'allowed' : 'locked'}
+                            </p>
+                          </div>
+                          <div className="flex shrink-0 flex-wrap gap-2">
+                            <button
+                              type="button"
+                              disabled={isUpdating === entry.id}
+                              onClick={() => {
+                                if (
+                                  resettingLockoutShopId === entry.id &&
+                                  securityActionMode === 'lockout'
+                                ) {
+                                  setResettingLockoutShopId(null);
+                                } else {
+                                  setResettingLockoutShopId(entry.id);
+                                  setSecurityActionMode('lockout');
+                                }
+                                setIdentityCheckNote('');
+                              }}
+                              className="flex min-h-[40px] items-center gap-1 rounded-lg border border-amber-300 bg-amber-50 px-3 text-xs font-bold text-amber-950 hover:bg-amber-100 disabled:opacity-50"
+                            >
+                              <KeyRound className="h-4 w-4" /> Reset PIN lockout
+                            </button>
+                            <button
+                              type="button"
+                              disabled={isUpdating === entry.id}
+                              onClick={() => {
+                                if (
+                                  resettingLockoutShopId === entry.id &&
+                                  securityActionMode === 'pin_reset_72h'
+                                ) {
+                                  setResettingLockoutShopId(null);
+                                } else {
+                                  setResettingLockoutShopId(entry.id);
+                                  setSecurityActionMode('pin_reset_72h');
+                                }
+                                setIdentityCheckNote('');
+                              }}
+                              className="flex min-h-[40px] items-center gap-1 rounded-lg border border-rose-300 bg-rose-50 px-3 text-xs font-bold text-rose-950 hover:bg-rose-100 disabled:opacity-50"
+                            >
+                              <Clock3 className="h-4 w-4" /> Approve 72h PIN reset
+                            </button>
+                            <button
+                              type="button"
+                              disabled={isUpdating === entry.id}
+                              onClick={() => void handleExtend(entry)}
+                              className="flex min-h-[40px] items-center gap-1 rounded-lg border border-slate-300 px-3 text-xs font-bold text-slate-800 disabled:opacity-50"
+                            >
+                              <CalendarPlus className="h-4 w-4" /> Extend
+                            </button>
+                            <button
+                              type="button"
+                              disabled={isUpdating === entry.id}
+                              onClick={() => void handleSuspend(entry)}
+                              className={`flex min-h-[40px] items-center gap-1 rounded-lg px-3 text-xs font-bold text-white disabled:opacity-50 ${entry.isDeactivated ? 'bg-emerald-800' : 'bg-rose-800'}`}
+                            >
+                              {entry.isDeactivated ? (
+                                <CheckCircle className="h-4 w-4" />
+                              ) : (
+                                <Ban className="h-4 w-4" />
+                              )}
+                              {entry.isDeactivated ? 'Reactivate' : 'Suspend'}
+                            </button>
+                          </div>
+                        </div>
+                        {resettingLockoutShopId === entry.id && (
+                          <div className="mt-3 space-y-2 border-t border-slate-100 pt-3">
+                            <label className="block text-xs font-semibold text-slate-700">
+                              Identity check note (required, 10–500 characters)
+                              <input
+                                value={identityCheckNote}
+                                onChange={(event) => setIdentityCheckNote(event.target.value)}
+                                maxLength={500}
+                                className="mt-1 min-h-[42px] w-full rounded-lg border border-slate-300 px-3 text-sm font-normal"
+                                placeholder="e.g., Called owner on verified phone and confirmed shop name & recent stock items"
+                              />
+                            </label>
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                              <p className="text-[11px] text-slate-500">
+                                {securityActionMode === 'pin_reset_72h'
+                                  ? 'Starts a 72-hour waiting period, sends an SMS warning to the owner, and posts an urgent alert on the existing shop phone.'
+                                  : 'Saved to platform audit and notifies the shop’s existing device on next sync.'}
                               </p>
-                              <p className="font-semibold text-slate-900">{payment.paymentDate}</p>
+                              {securityActionMode === 'pin_reset_72h' ? (
+                                <button
+                                  type="button"
+                                  disabled={
+                                    isUpdating === entry.id || identityCheckNote.trim().length < 10
+                                  }
+                                  onClick={() => void handleInitiatePinReset72h(entry)}
+                                  className="min-h-[40px] rounded-lg bg-rose-900 px-4 text-xs font-bold text-white hover:bg-rose-950 disabled:opacity-50"
+                                >
+                                  {isUpdating === entry.id
+                                    ? 'Initiating 72h reset…'
+                                    : 'Confirm 72-hour PIN reset'}
+                                </button>
+                              ) : (
+                                <button
+                                  type="button"
+                                  disabled={
+                                    isUpdating === entry.id || identityCheckNote.trim().length < 10
+                                  }
+                                  onClick={() => void handleResetPinLockout(entry)}
+                                  className="min-h-[40px] rounded-lg bg-amber-900 px-4 text-xs font-bold text-white hover:bg-amber-950 disabled:opacity-50"
+                                >
+                                  {isUpdating === entry.id ? 'Resetting…' : 'Confirm lockout reset'}
+                                </button>
+                              )}
                             </div>
                           </div>
-                        );
-                      })()}
-                      <p className="text-xs text-slate-500">
-                        Submitted {dateTime(payment.submittedAtMs)}
-                      </p>
-                      {payment.reviewedAtMs && (
-                        <p className="text-xs text-slate-500">
-                          Reviewed {dateTime(payment.reviewedAtMs)} · reviewer{' '}
-                          {payment.reviewedByUid || '—'}
-                        </p>
-                      )}
-                      {payment.subscriptionStartAt && (
-                        <p className="text-xs font-semibold text-emerald-900">
-                          Subscription: {dateTime(payment.subscriptionStartAtMs)} to{' '}
-                          {payment.subscriptionExpiryAt
-                            ? new Date(payment.subscriptionExpiryAt).toLocaleDateString()
-                            : '—'}
-                        </p>
-                      )}
-                      {payment.rejectionReason && (
-                        <p className="text-xs text-rose-800">Reason: {payment.rejectionReason}</p>
-                      )}
-                    </div>
-                    {pending && (
-                      <div className="flex shrink-0 flex-wrap gap-2">
-                        <button
-                          type="button"
-                          disabled={deciding}
-                          onClick={() => void handleReview(payment, 'approve')}
-                          className="flex min-h-[42px] items-center gap-1.5 rounded-lg bg-emerald-800 px-3 text-xs font-bold text-white disabled:opacity-50"
-                        >
-                          <CheckCircle className="h-4 w-4" /> Approve &amp; activate
-                        </button>
-                        <button
-                          type="button"
-                          disabled={deciding}
-                          onClick={() => {
-                            setRejectingId(rejectingId === payment.id ? null : payment.id);
-                            setRejectionReason('');
-                          }}
-                          className="flex min-h-[42px] items-center gap-1.5 rounded-lg border border-rose-300 bg-white px-3 text-xs font-bold text-rose-800 disabled:opacity-50"
-                        >
-                          <Ban className="h-4 w-4" /> Reject
-                        </button>
-                      </div>
-                    )}
-                  </div>
-                  {pending && rejectingId === payment.id && (
-                    <div className="mt-3 flex flex-col gap-2 border-t border-slate-100 pt-3 sm:flex-row">
-                      <label className="flex-1 text-xs font-semibold text-slate-700">
-                        Rejection reason (required)
-                        <input
-                          required
-                          aria-required="true"
-                          value={rejectionReason}
-                          onChange={(event) => setRejectionReason(event.target.value)}
-                          maxLength={500}
-                          className="mt-1 min-h-[42px] w-full rounded-lg border border-slate-300 px-3 text-sm font-normal"
-                          placeholder="Required (min 3 characters), e.g., reference not found in operator statement"
-                        />
-                      </label>
-                      <button
-                        type="button"
-                        disabled={deciding || rejectionReason.trim().length < 3}
-                        onClick={() => void handleReview(payment, 'reject')}
-                        className="mt-4 min-h-[42px] rounded-lg bg-rose-800 px-4 text-xs font-bold text-white disabled:opacity-50 sm:self-end"
-                      >
-                        {deciding ? 'Saving…' : 'Confirm rejection'}
-                      </button>
-                    </div>
-                  )}
-                </article>
-              );
-            })}
-          </div>
-        )}
-      </section>
-
-      <section className="space-y-3" aria-labelledby="shops-title">
-        <div className="flex items-center gap-2">
-          <Search className="h-5 w-5 text-emerald-800" />
-          <div>
-            <h2 id="shops-title" className="font-bold text-slate-900">
-              Shops and accounts
-            </h2>
-            <p className="text-xs text-slate-500">
-              Search, inspect status, extend a plan, or suspend an account.
-            </p>
-          </div>
-        </div>
-        <label className="relative block">
-          <Search className="absolute left-3 top-3 h-4 w-4 text-slate-400" />
-          <input
-            value={searchQuery}
-            onChange={(event) => setSearchQuery(event.target.value)}
-            placeholder="Search by shop name, owner phone or shop ID"
-            aria-label="Search shops and accounts"
-            className="min-h-[44px] w-full rounded-xl border border-slate-200 bg-white pl-9 pr-3 text-sm"
-          />
-        </label>
-        <div className="flex gap-1 overflow-x-auto" aria-label="Shop subscription status filter">
-          {(['all', 'active', 'trial', 'pending_payment', 'expired', 'suspended'] as const).map(
-            (filter) => (
-              <button
-                key={filter}
-                type="button"
-                aria-pressed={shopFilter === filter}
-                onClick={() => setShopFilter(filter)}
-                className={`min-h-[40px] shrink-0 rounded-lg px-3 text-xs font-bold capitalize ${shopFilter === filter ? 'bg-emerald-900 text-white' : 'bg-white text-slate-700 ring-1 ring-slate-200'}`}
-              >
-                {filter.replace('_', ' ')}
-              </button>
-            )
+                        )}
+                      </article>
+                    );
+                  })}
+                </div>
+              )}
+            </section>
           )}
-        </div>
-        {shopList.length === 0 ? (
-          <div className="rounded-xl border border-dashed border-slate-300 bg-white p-6 text-center text-sm text-slate-500">
-            No shops found.
-          </div>
-        ) : (
-          <div className="space-y-2">
-            {shopList.map((entry) => {
-              const info = getSubscriptionInfo(
-                entry.createdAt,
-                entry.planExpiryDate,
-                entry.planStatus,
-                entry.isDeactivated,
-                entry.salesAccessUntilMs,
-                undefined,
-                entry.planExpiryAtMs
-              );
-              return (
-                <article key={entry.id} className="rounded-xl border border-slate-200 bg-white p-4">
-                  <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                    <div className="min-w-0">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <h3 className="truncate font-bold text-slate-950">{entry.name}</h3>
-                        <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-bold uppercase text-slate-700">
-                          {info.status.replace('_', ' ')}
-                        </span>
-                      </div>
-                      <p className="mt-1 break-all text-xs text-slate-600">
-                        Owner phone: {entry.ownerPhone} · Shop ID: {entry.id}
-                      </p>
-                      <p className="text-xs text-slate-600">
-                        Plan: {entry.planType || 'trial'} · expires{' '}
-                        {info.effectiveExpiry.toLocaleDateString()} · access{' '}
-                        {info.canRecordSales ? 'allowed' : 'locked'}
-                      </p>
-                    </div>
-                    <div className="flex shrink-0 flex-wrap gap-2">
-                      <button
-                        type="button"
-                        disabled={isUpdating === entry.id}
-                        onClick={() => {
-                          if (
-                            resettingLockoutShopId === entry.id &&
-                            securityActionMode === 'lockout'
-                          ) {
-                            setResettingLockoutShopId(null);
-                          } else {
-                            setResettingLockoutShopId(entry.id);
-                            setSecurityActionMode('lockout');
-                          }
-                          setIdentityCheckNote('');
-                        }}
-                        className="flex min-h-[40px] items-center gap-1 rounded-lg border border-amber-300 bg-amber-50 px-3 text-xs font-bold text-amber-950 hover:bg-amber-100 disabled:opacity-50"
-                      >
-                        <KeyRound className="h-4 w-4" /> Reset PIN lockout
-                      </button>
-                      <button
-                        type="button"
-                        disabled={isUpdating === entry.id}
-                        onClick={() => {
-                          if (
-                            resettingLockoutShopId === entry.id &&
-                            securityActionMode === 'pin_reset_72h'
-                          ) {
-                            setResettingLockoutShopId(null);
-                          } else {
-                            setResettingLockoutShopId(entry.id);
-                            setSecurityActionMode('pin_reset_72h');
-                          }
-                          setIdentityCheckNote('');
-                        }}
-                        className="flex min-h-[40px] items-center gap-1 rounded-lg border border-rose-300 bg-rose-50 px-3 text-xs font-bold text-rose-950 hover:bg-rose-100 disabled:opacity-50"
-                      >
-                        <Clock3 className="h-4 w-4" /> Approve 72h PIN reset
-                      </button>
-                      <button
-                        type="button"
-                        disabled={isUpdating === entry.id}
-                        onClick={() => void handleExtend(entry)}
-                        className="flex min-h-[40px] items-center gap-1 rounded-lg border border-slate-300 px-3 text-xs font-bold text-slate-800 disabled:opacity-50"
-                      >
-                        <CalendarPlus className="h-4 w-4" /> Extend
-                      </button>
-                      <button
-                        type="button"
-                        disabled={isUpdating === entry.id}
-                        onClick={() => void handleSuspend(entry)}
-                        className={`flex min-h-[40px] items-center gap-1 rounded-lg px-3 text-xs font-bold text-white disabled:opacity-50 ${entry.isDeactivated ? 'bg-emerald-800' : 'bg-rose-800'}`}
-                      >
-                        {entry.isDeactivated ? (
-                          <CheckCircle className="h-4 w-4" />
-                        ) : (
-                          <Ban className="h-4 w-4" />
-                        )}
-                        {entry.isDeactivated ? 'Reactivate' : 'Suspend'}
-                      </button>
-                    </div>
-                  </div>
-                  {resettingLockoutShopId === entry.id && (
-                    <div className="mt-3 space-y-2 border-t border-slate-100 pt-3">
-                      <label className="block text-xs font-semibold text-slate-700">
-                        Identity check note (required, 10–500 characters)
-                        <input
-                          value={identityCheckNote}
-                          onChange={(event) => setIdentityCheckNote(event.target.value)}
-                          maxLength={500}
-                          className="mt-1 min-h-[42px] w-full rounded-lg border border-slate-300 px-3 text-sm font-normal"
-                          placeholder="e.g., Called owner on verified phone and confirmed shop name & recent stock items"
-                        />
-                      </label>
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <p className="text-[11px] text-slate-500">
-                          {securityActionMode === 'pin_reset_72h'
-                            ? 'Starts a 72-hour waiting period, sends an SMS warning to the owner, and posts an urgent alert on the existing shop phone.'
-                            : 'Saved to platform audit and notifies the shop’s existing device on next sync.'}
-                        </p>
-                        {securityActionMode === 'pin_reset_72h' ? (
-                          <button
-                            type="button"
-                            disabled={
-                              isUpdating === entry.id || identityCheckNote.trim().length < 10
-                            }
-                            onClick={() => void handleInitiatePinReset72h(entry)}
-                            className="min-h-[40px] rounded-lg bg-rose-900 px-4 text-xs font-bold text-white hover:bg-rose-950 disabled:opacity-50"
-                          >
-                            {isUpdating === entry.id
-                              ? 'Initiating 72h reset…'
-                              : 'Confirm 72-hour PIN reset'}
-                          </button>
-                        ) : (
-                          <button
-                            type="button"
-                            disabled={
-                              isUpdating === entry.id || identityCheckNote.trim().length < 10
-                            }
-                            onClick={() => void handleResetPinLockout(entry)}
-                            className="min-h-[40px] rounded-lg bg-amber-900 px-4 text-xs font-bold text-white hover:bg-amber-950 disabled:opacity-50"
-                          >
-                            {isUpdating === entry.id ? 'Resetting…' : 'Confirm lockout reset'}
-                          </button>
-                        )}
-                      </div>
-                    </div>
-                  )}
-                </article>
-              );
-            })}
-          </div>
-        )}
-      </section>
 
-      <p className="flex items-start gap-2 rounded-xl border border-slate-200 bg-white p-3 text-xs text-slate-600">
-        <Clock3 className="mt-0.5 h-4 w-4 shrink-0 text-slate-500" />
-        Payment references are unique per operator and permanently retained in the review history.
-        Check the operator’s transaction record before activating a subscription.
-      </p>
+          <p className="flex items-start gap-2 rounded-xl border border-slate-200 bg-white p-3 text-xs text-slate-600">
+            <Clock3 className="mt-0.5 h-4 w-4 shrink-0 text-slate-500" />
+            Payment references are unique per operator and permanently retained in the review
+            history. Check the operator’s transaction record before activating a subscription.
+          </p>
+        </div>
+      </div>
     </div>
   );
 };
