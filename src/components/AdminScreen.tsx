@@ -515,167 +515,163 @@ export const AdminScreen: React.FC<AdminScreenProps> = ({ onBack, exitLabel = 'E
         </nav>
 
         <div className="min-w-0 flex-1 space-y-5">
-          {activeSection === 'overview' && (
-            <>
-              <section
-                aria-label="Platform monitoring and alerts"
-                className="rounded-xl border border-slate-200 bg-white p-3.5 space-y-3"
-              >
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                  <div className="flex items-start gap-2">
-                    <Activity className="mt-0.5 h-5 w-5 text-emerald-800 shrink-0" />
-                    <div>
-                      <h2 className="text-sm font-bold text-slate-900">
-                        Platform monitoring &amp; alerts
-                      </h2>
-                      <p className="text-xs text-slate-500">
-                        Tracks SMS cap warnings/stops, failed sync batches, ledger/subscription
-                        reconcile differences, security events, and client runtime errors.
-                      </p>
-                    </div>
+          <div hidden={activeSection !== 'overview'} className="space-y-5">
+            <section
+              aria-label="Platform monitoring and alerts"
+              className="rounded-xl border border-slate-200 bg-white p-3.5 space-y-3"
+            >
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="flex items-start gap-2">
+                  <Activity className="mt-0.5 h-5 w-5 text-emerald-800 shrink-0" />
+                  <div>
+                    <h2 className="text-sm font-bold text-slate-900">
+                      Platform monitoring &amp; alerts
+                    </h2>
+                    <p className="text-xs text-slate-500">
+                      Tracks SMS cap warnings/stops, failed sync batches, ledger/subscription
+                      reconcile differences, security events, and client runtime errors.
+                    </p>
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => void handleRefreshAlerts()}
-                    disabled={isRefreshingAlerts}
-                    className="flex min-h-[38px] items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-bold text-slate-800 hover:bg-slate-50 disabled:opacity-60"
-                  >
-                    <RefreshCw
-                      className={`h-3.5 w-3.5 ${isRefreshingAlerts ? 'animate-spin' : ''}`}
-                    />
-                    {isRefreshingAlerts ? 'Refreshing…' : 'Refresh alerts'}
-                  </button>
                 </div>
-
-                <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-                  {[
-                    ['SMS cap & abuse', monitoringSummary.smsCount],
-                    ['Failed sync batches', monitoringSummary.syncFailCount],
-                    ['Reconcile differences', monitoringSummary.reconcileDiffCount],
-                    ['Security & client errors', monitoringSummary.securityAndClientCount],
-                  ].map(([label, count]) => {
-                    const numeric = Number(count);
-                    return (
-                      <div
-                        key={String(label)}
-                        className={`rounded-lg border p-2.5 ${
-                          numeric > 0
-                            ? 'border-amber-300 bg-amber-50/70 text-amber-950'
-                            : 'border-slate-200 bg-slate-50 text-slate-700'
-                        }`}
-                      >
-                        <p className="text-[10px] font-bold uppercase tracking-wide opacity-80">
-                          {label}
-                        </p>
-                        <p className="mt-0.5 text-base font-extrabold tabular-nums">{numeric}</p>
-                      </div>
-                    );
-                  })}
-                </div>
-
-                {securityAlerts.length === 0 ? (
-                  <p className="rounded-lg border border-emerald-200 bg-emerald-50/70 px-3 py-2 text-xs font-semibold text-emerald-900">
-                    No unresolved SMS cap, sync batch, reconciliation, or security alerts.
-                  </p>
-                ) : (
-                  <div aria-label="System security and SMS alerts" className="space-y-2">
-                    {securityAlerts.map((alert) => (
-                      <div
-                        key={alert.id}
-                        role="alert"
-                        className={`rounded-xl border p-3.5 text-xs ${
-                          alert.severity === 'critical'
-                            ? 'border-rose-300 bg-rose-50 text-rose-950'
-                            : 'border-amber-300 bg-amber-50 text-amber-950'
-                        }`}
-                      >
-                        <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
-                          <div className="flex items-start gap-2 min-w-0">
-                            <AlertTriangle
-                              className={`mt-0.5 h-4 w-4 shrink-0 ${
-                                alert.severity === 'critical' ? 'text-rose-700' : 'text-amber-700'
-                              }`}
-                            />
-                            <div className="space-y-0.5 min-w-0">
-                              <div className="flex flex-wrap items-center gap-1.5">
-                                <span className="rounded-full bg-white/80 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide ring-1 ring-current/20">
-                                  {alertCategoryLabel(alert.category)}
-                                </span>
-                                <p className="font-extrabold">{alert.title}</p>
-                              </div>
-                              <p className="break-words">{alert.detail}</p>
-                              {alert.created_at && (
-                                <p className="text-[10px] opacity-75">
-                                  Recorded {new Date(alert.created_at).toLocaleString()}
-                                </p>
-                              )}
-                            </div>
-                          </div>
-                          <button
-                            type="button"
-                            disabled={resolvingAlertId === alert.id}
-                            onClick={() => void handleResolveAlert(alert)}
-                            className="min-h-[36px] shrink-0 self-start rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-[11px] font-bold text-slate-800 hover:bg-slate-50 disabled:opacity-50"
-                          >
-                            {resolvingAlertId === alert.id ? 'Resolving…' : 'Mark resolved'}
-                          </button>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </section>
-
-              {lowPrioritySyncNotes.length > 0 && (
-                <section
-                  aria-label="Low-priority offline sync notes"
-                  className="rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs text-slate-700 space-y-1.5"
+                <button
+                  type="button"
+                  onClick={() => void handleRefreshAlerts()}
+                  disabled={isRefreshingAlerts}
+                  className="flex min-h-[38px] items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-bold text-slate-800 hover:bg-slate-50 disabled:opacity-60"
                 >
-                  <p className="font-bold text-slate-800 flex items-center gap-1.5">
-                    <Clock3 className="h-3.5 w-3.5 text-slate-500" />
-                    Offline sync notes ({lowPrioritySyncNotes.length})
-                  </p>
-                  <div className="space-y-1">
-                    {lowPrioritySyncNotes.map((note) => (
-                      <p key={note.id} className="text-[11px] text-slate-600">
-                        <span className="font-semibold text-slate-800">{note.title}:</span>{' '}
-                        {note.detail}
-                      </p>
-                    ))}
-                  </div>
-                </section>
-              )}
+                  <RefreshCw
+                    className={`h-3.5 w-3.5 ${isRefreshingAlerts ? 'animate-spin' : ''}`}
+                  />
+                  {isRefreshingAlerts ? 'Refreshing…' : 'Refresh alerts'}
+                </button>
+              </div>
 
-              <section
-                aria-label="Platform statistics"
-                className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-7"
-              >
+              <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
                 {[
-                  ['Shops', stats.total],
-                  ['Active / grace', stats.active],
-                  ['Free trial', stats.trial],
-                  ['Pending payment', stats.pending],
-                  ['Expired', stats.expired],
-                  ['Suspended', stats.suspended],
-                  ['Approved payments', money(stats.receivedNgwee)],
-                ].map(([label, value]) => (
-                  <div
-                    key={String(label)}
-                    className="rounded-xl border border-slate-200 bg-white p-3"
-                  >
-                    <p className="text-[10px] font-bold uppercase tracking-wide text-slate-500">
-                      {label}
-                    </p>
-                    <p className="mt-1 text-lg font-extrabold tabular-nums text-slate-950">
-                      {value}
-                    </p>
-                  </div>
-                ))}
-              </section>
-            </>
-          )}
+                  ['SMS cap & abuse', monitoringSummary.smsCount],
+                  ['Failed sync batches', monitoringSummary.syncFailCount],
+                  ['Reconcile differences', monitoringSummary.reconcileDiffCount],
+                  ['Security & client errors', monitoringSummary.securityAndClientCount],
+                ].map(([label, count]) => {
+                  const numeric = Number(count);
+                  return (
+                    <div
+                      key={String(label)}
+                      className={`rounded-lg border p-2.5 ${
+                        numeric > 0
+                          ? 'border-amber-300 bg-amber-50/70 text-amber-950'
+                          : 'border-slate-200 bg-slate-50 text-slate-700'
+                      }`}
+                    >
+                      <p className="text-[10px] font-bold uppercase tracking-wide opacity-80">
+                        {label}
+                      </p>
+                      <p className="mt-0.5 text-base font-extrabold tabular-nums">{numeric}</p>
+                    </div>
+                  );
+                })}
+              </div>
 
-          {activeSection === 'reconciliation' && (
+              {securityAlerts.length === 0 ? (
+                <p className="rounded-lg border border-emerald-200 bg-emerald-50/70 px-3 py-2 text-xs font-semibold text-emerald-900">
+                  No unresolved SMS cap, sync batch, reconciliation, or security alerts.
+                </p>
+              ) : (
+                <div aria-label="System security and SMS alerts" className="space-y-2">
+                  {securityAlerts.map((alert) => (
+                    <div
+                      key={alert.id}
+                      role="alert"
+                      className={`rounded-xl border p-3.5 text-xs ${
+                        alert.severity === 'critical'
+                          ? 'border-rose-300 bg-rose-50 text-rose-950'
+                          : 'border-amber-300 bg-amber-50 text-amber-950'
+                      }`}
+                    >
+                      <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+                        <div className="flex items-start gap-2 min-w-0">
+                          <AlertTriangle
+                            className={`mt-0.5 h-4 w-4 shrink-0 ${
+                              alert.severity === 'critical' ? 'text-rose-700' : 'text-amber-700'
+                            }`}
+                          />
+                          <div className="space-y-0.5 min-w-0">
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              <span className="rounded-full bg-white/80 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide ring-1 ring-current/20">
+                                {alertCategoryLabel(alert.category)}
+                              </span>
+                              <p className="font-extrabold">{alert.title}</p>
+                            </div>
+                            <p className="break-words">{alert.detail}</p>
+                            {alert.created_at && (
+                              <p className="text-[10px] opacity-75">
+                                Recorded {new Date(alert.created_at).toLocaleString()}
+                              </p>
+                            )}
+                          </div>
+                        </div>
+                        <button
+                          type="button"
+                          disabled={resolvingAlertId === alert.id}
+                          onClick={() => void handleResolveAlert(alert)}
+                          className="min-h-[36px] shrink-0 self-start rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-[11px] font-bold text-slate-800 hover:bg-slate-50 disabled:opacity-50"
+                        >
+                          {resolvingAlertId === alert.id ? 'Resolving…' : 'Mark resolved'}
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </section>
+
+            {lowPrioritySyncNotes.length > 0 && (
+              <section
+                aria-label="Low-priority offline sync notes"
+                className="rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs text-slate-700 space-y-1.5"
+              >
+                <p className="font-bold text-slate-800 flex items-center gap-1.5">
+                  <Clock3 className="h-3.5 w-3.5 text-slate-500" />
+                  Offline sync notes ({lowPrioritySyncNotes.length})
+                </p>
+                <div className="space-y-1">
+                  {lowPrioritySyncNotes.map((note) => (
+                    <p key={note.id} className="text-[11px] text-slate-600">
+                      <span className="font-semibold text-slate-800">{note.title}:</span>{' '}
+                      {note.detail}
+                    </p>
+                  ))}
+                </div>
+              </section>
+            )}
+
+            <section
+              aria-label="Platform statistics"
+              className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-7"
+            >
+              {[
+                ['Shops', stats.total],
+                ['Active / grace', stats.active],
+                ['Free trial', stats.trial],
+                ['Pending payment', stats.pending],
+                ['Expired', stats.expired],
+                ['Suspended', stats.suspended],
+                ['Approved payments', money(stats.receivedNgwee)],
+              ].map(([label, value]) => (
+                <div
+                  key={String(label)}
+                  className="rounded-xl border border-slate-200 bg-white p-3"
+                >
+                  <p className="text-[10px] font-bold uppercase tracking-wide text-slate-500">
+                    {label}
+                  </p>
+                  <p className="mt-1 text-lg font-extrabold tabular-nums text-slate-950">{value}</p>
+                </div>
+              ))}
+            </section>
+          </div>
+
+          <div hidden={activeSection !== 'reconciliation'}>
             <section
               aria-label="Ledger and stock reconciliation"
               className="rounded-xl border border-slate-200 bg-white p-3.5"
@@ -755,9 +751,9 @@ export const AdminScreen: React.FC<AdminScreenProps> = ({ onBack, exitLabel = 'E
                 </div>
               )}
             </section>
-          )}
+          </div>
 
-          {activeSection === 'payments' && (
+          <div hidden={activeSection !== 'payments'}>
             <section className="space-y-3" aria-labelledby="payments-title">
               <div className="flex items-center gap-2">
                 <CreditCard className="h-5 w-5 text-emerald-800" />
@@ -981,9 +977,9 @@ export const AdminScreen: React.FC<AdminScreenProps> = ({ onBack, exitLabel = 'E
                 </div>
               )}
             </section>
-          )}
+          </div>
 
-          {activeSection === 'shops' && (
+          <div hidden={activeSection !== 'shops'}>
             <section className="space-y-3" aria-labelledby="shops-title">
               <div className="flex items-center gap-2">
                 <Search className="h-5 w-5 text-emerald-800" />
@@ -1176,7 +1172,7 @@ export const AdminScreen: React.FC<AdminScreenProps> = ({ onBack, exitLabel = 'E
                 </div>
               )}
             </section>
-          )}
+          </div>
 
           <p className="flex items-start gap-2 rounded-xl border border-slate-200 bg-white p-3 text-xs text-slate-600">
             <Clock3 className="mt-0.5 h-4 w-4 shrink-0 text-slate-500" />
