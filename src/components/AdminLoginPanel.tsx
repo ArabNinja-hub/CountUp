@@ -11,8 +11,11 @@ import {
   Smartphone,
 } from 'lucide-react';
 import type { AdminSignInOutcome } from '../auth/authService';
+import { setAdminSignInCaptchaToken } from '../auth/adminCaptchaToken';
 import { useShop } from '../context/ShopContext';
+import { getTurnstileSiteKey } from '../supabase/client';
 import { BrandMark } from './BrandMark';
+import { TurnstileField } from './TurnstileField';
 
 function signInError(error: unknown): string {
   const code = (error as { code?: string })?.code ?? '';
@@ -29,6 +32,7 @@ function signInError(error: unknown): string {
     return 'This account is not authorized for platform administration.';
   if (code === 'mfa_required')
     return 'Complete two-factor verification (6-digit authenticator code) to enter admin.';
+  if (code === 'captcha_failed') return 'Complete the security check, then try again.';
   if (code === 'weak_password' || code === 'auth/weak-password')
     return 'Choose a stronger password.';
   if (code === 'validation_failed' || code === 'auth/invalid-email')
@@ -64,6 +68,9 @@ export const AdminLoginPanel: React.FC<AdminLoginPanelProps> = ({
     { status: 'authenticated' }
   > | null>(null);
   const [totpCode, setTotpCode] = useState('');
+  const [captchaToken, setCaptchaToken] = useState<string | undefined>(undefined);
+  const [captchaReady, setCaptchaReady] = useState(() => !getTurnstileSiteKey());
+  const [captchaReset, setCaptchaReset] = useState(0);
   const [busy, setBusy] = useState(false);
   const busyRef = useRef(false);
   const [error, setError] = useState('');
@@ -81,6 +88,7 @@ export const AdminLoginPanel: React.FC<AdminLoginPanelProps> = ({
     setError('');
     setMessage('');
     try {
+      setAdminSignInCaptchaToken(captchaToken);
       const outcome = await loginAsAdmin(email.trim(), password);
       if (
         outcome &&
@@ -93,6 +101,8 @@ export const AdminLoginPanel: React.FC<AdminLoginPanelProps> = ({
       onSignedIn();
     } catch (err: unknown) {
       setError(signInError(err));
+      setCaptchaToken(undefined);
+      setCaptchaReset((n) => n + 1);
     } finally {
       busyRef.current = false;
       setBusy(false);
@@ -307,9 +317,16 @@ export const AdminLoginPanel: React.FC<AdminLoginPanelProps> = ({
                   </button>
                 </div>
               </div>
+              <TurnstileField
+                resetSignal={captchaReset}
+                onTokenChange={(token, ready) => {
+                  setCaptchaToken(token);
+                  setCaptchaReady(ready);
+                }}
+              />
               <button
                 type="submit"
-                disabled={busy}
+                disabled={busy || !captchaReady}
                 className="flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl bg-emerald-900 text-sm font-bold text-white shadow-sm transition-colors hover:bg-emerald-950 disabled:opacity-50"
               >
                 <ShieldCheck className="h-4 w-4" />
