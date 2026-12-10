@@ -132,6 +132,8 @@ describe('Pre-5 Check #2 & Phase 5: AdminScreen Payment Review, Monitoring & Leg
     });
 
     // Manual payment review displays all 6 required verification fields side by side
+    const paymentsNav = screen.queryByRole('button', { name: /^Payments/ });
+    if (paymentsNav) fireEvent.click(paymentsNav);
     const detailsGrid = screen.getByLabelText('Payment verification details');
     expect(detailsGrid.className).toContain('lg:grid-cols-6');
     expect(within(detailsGrid).getByText('Shop')).toBeTruthy();
