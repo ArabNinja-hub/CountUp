@@ -24,14 +24,17 @@ jobs:
           from pathlib import Path
 
 
-          def sub(path, old, new):
+          def sub(path, old, new, required=True):
               p = Path(path)
               text = p.read_text()
               if new in text:
                   print(f"{path}: already applied")
                   return
               if old not in text:
-                  raise SystemExit(f"{path}: expected text not found")
+                  if required:
+                      raise SystemExit(f"{path}: expected text not found")
+                  print(f"{path}: WARNING expected text not found")
+                  return
               p.write_text(text.replace(old, new, 1))
               print(f"{path}: patched")
 
@@ -107,7 +110,7 @@ jobs:
 
           old_readme_head = "\n".join(
               [
-                  "The live site is https://ArabNinja-hub.github.io/CountUp/, served by GitHub Pages",
+                  "The live site is https://arabninja-hub.github.io/CountUp/, served by GitHub Pages",
                   '**from the `gh-pages` branch** (Settings \u2192 Pages \u2192 "Deploy from a branch").',
               ]
           ) + "\n"
@@ -117,55 +120,60 @@ jobs:
                   "`deploy-pages.yml` workflow is gone, so nothing publishes to `gh-pages` any more.",
               ]
           ) + "\n"
-          sub("README.md", old_readme_head, new_readme_head)
+          sub("README.md", old_readme_head, new_readme_head, required=False)
 
           sub(
               "README.md",
               "npm run deploy     # publish dist/ to the gh-pages branch (see Deployment)",
               "npm run build:cloudflare # root-path build used by Cloudflare Pages (VITE_BASE_PATH=/)",
+              required=False,
           )
           sub(
               "README.md",
               "\u251c\u2500\u2500 .github/workflows/deploy-pages.yml  # main -> typecheck/lint/test -> build -> gh-pages",
               "\u251c\u2500\u2500 .github/workflows/checks.yml        # main -> typecheck/lint/test/format + root-path build",
+              required=False,
           )
 
           # Cloudflare-only release notes, replacing the old GitHub Pages instructions.
           readme = Path("README.md").read_text()
-          start = readme.index("`gh-pages` holds **only build output**.")
-          end = readme.index("`actions/deploy-pages` and delete the `gh-pages` branch.") + len(
-              "`actions/deploy-pages` and delete the `gh-pages` branch."
-          )
-          replacement = "\n".join(
-              [
-                  "### How a release happens",
-                  "1. Cloudflare Pages is connected to `ArabNinja-hub/CountUp` (production branch `main`).",
-                  "2. Each push to `main` builds with `npm run build:cloudflare` (`VITE_BASE_PATH=/`) into",
-                  "   `dist/` and serves it at the Pages URL within a few minutes.",
-                  "3. In parallel, `.github/workflows/checks.yml` runs type-check, lint, format, tests and a",
-                  "   root-path build on GitHub Actions. It publishes nothing; it only proves the push is",
-                  "   safe to ship.",
-                  "",
-                  "Setup steps, environment variables, Turnstile and WAF rules are in",
-                  "[`docs/CLOUDFLARE_SETUP.md`](docs/CLOUDFLARE_SETUP.md).",
-                  "",
-                  "### What keeps a Cloudflare Pages deploy working",
-                  "1. **Base path.** Pages serves from the domain root, so the build must use `base: '/'`.",
-                  "   `npm run build:cloudflare` sets `VITE_BASE_PATH=/`; `CF_PAGES=1` is also detected by",
-                  "   `base-path.ts`. A build that kept `/CountUp/` would request `/CountUp/assets/...` and",
-                  "   render a blank screen.",
-                  "2. **SPA routing.** `public/_redirects` (`/* /index.html 200`) makes deep links work.",
-                  "3. **Headers.** `public/_headers` plus `scripts/security-headers.ts` emit the CSP and",
-                  "   other security headers, which Cloudflare serves directly.",
-                  "4. **Images referenced from JS** must be imported (`import icon from '/brand/icon.png'`)",
-                  "   rather than written as string literals, so the bundler rewrites the URL.",
-                  "",
-                  "GitHub Pages can be switched off for good in the repository's",
-                  "**Settings \u2192 Pages \u2192 Source \u2192 None** (and the old `gh-pages` branch deleted).",
-              ]
-          )
-          Path("README.md").write_text(readme[:start] + replacement + readme[end:])
-          print("README.md: release notes replaced")
+          start_marker = "`gh-pages` holds **only build output**."
+          end_marker = "`actions/deploy-pages` and delete the `gh-pages` branch."
+          if start_marker in readme and end_marker in readme:
+              start = readme.index(start_marker)
+              end = readme.index(end_marker) + len(end_marker)
+              replacement = "\n".join(
+                  [
+                      "### How a release happens",
+                      "1. Cloudflare Pages is connected to `ArabNinja-hub/CountUp` (production branch `main`).",
+                      "2. Each push to `main` builds with `npm run build:cloudflare` (`VITE_BASE_PATH=/`) into",
+                      "   `dist/` and serves it at the Pages URL within a few minutes.",
+                      "3. In parallel, `.github/workflows/checks.yml` runs type-check, lint, format, tests and a",
+                      "   root-path build on GitHub Actions. It publishes nothing; it only proves the push is",
+                      "   safe to ship.",
+                      "",
+                      "Setup steps, environment variables, Turnstile and WAF rules are in",
+                      "[`docs/CLOUDFLARE_SETUP.md`](docs/CLOUDFLARE_SETUP.md).",
+                      "",
+                      "### What keeps a Cloudflare Pages deploy working",
+                      "1. **Base path.** Pages serves from the domain root, so the build must use `base: '/'`.",
+                      "   `npm run build:cloudflare` sets `VITE_BASE_PATH=/`; `CF_PAGES=1` is also detected by",
+                      "   `base-path.ts`. A build that kept `/CountUp/` would request `/CountUp/assets/...` and",
+                      "   render a blank screen.",
+                      "2. **SPA routing.** `public/_redirects` (`/* /index.html 200`) makes deep links work.",
+                      "3. **Headers.** `public/_headers` plus `scripts/security-headers.ts` emit the CSP and",
+                      "   other security headers, which Cloudflare serves directly.",
+                      "4. **Images referenced from JS** must be imported (`import icon from '/brand/icon.png'`)",
+                      "   rather than written as string literals, so the bundler rewrites the URL.",
+                      "",
+                      "GitHub Pages can be switched off for good in the repository's",
+                      "**Settings \u2192 Pages \u2192 Source \u2192 None** (and the old `gh-pages` branch deleted).",
+                  ]
+              )
+              Path("README.md").write_text(readme[:start] + replacement + readme[end:])
+              print("README.md: release notes replaced")
+          else:
+              print("README.md: WARNING release notes markers not found")
 
           checks = base64.b64decode(
               "bmFtZTogQ2hlY2tzCgojIFJ1bnMgdGhlIHNhbWUgZ2F0ZXMgdGhhdCB1c2VkIHRvIGd1YXJkIHRoZSBHaXRIdWIgUGFnZXMgcHVibGlzaCwgd2l0aG91dAojIHB1Ymxpc2hpbmcgYW55dGhpbmcuIENsb3VkZmxhcmUgUGFnZXMgYnVpbGRzIGFuZCBzZXJ2ZXMgdGhlIGxpdmUgc2l0ZSBmcm9tCiMgYG1haW5gLCBzbyB0aGlzIHdvcmtmbG93IG9ubHkgcHJvdmVzIHRoYXQgYSBwdXNoIGlzIHNhZmUgdG8gc2hpcC4Kb246CiAgcHVzaDoKICAgIGJyYW5jaGVzOiBbbWFpbl0KICBwdWxsX3JlcXVlc3Q6CiAgd29ya2Zsb3dfZGlzcGF0Y2g6CgpwZXJtaXNzaW9uczoKICBjb250ZW50czogcmVhZAoKam9iczoKICBjaGVjazoKICAgIG5hbWU6IFR5cGUtY2hlY2ssIGxpbnQsIHRlc3QsIGJ1aWxkCiAgICBydW5zLW9uOiB1YnVudHUtbGF0ZXN0CiAgICB0aW1lb3V0LW1pbnV0ZXM6IDE1CiAgICBzdGVwczoKICAgICAgLSBuYW1lOiBDaGVja291dAogICAgICAgIHVzZXM6IGFjdGlvbnMvY2hlY2tvdXRAdjQKCiAgICAgIC0gbmFtZTogU2V0dXAgTm9kZQogICAgICAgIHVzZXM6IGFjdGlvbnMvc2V0dXAtbm9kZUB2NAogICAgICAgIHdpdGg6CiAgICAgICAgICBub2RlLXZlcnNpb246IDIyCgogICAgICAtIG5hbWU6IEluc3RhbGwgZGVwZW5kZW5jaWVzCiAgICAgICAgcnVuOiB8CiAgICAgICAgICBzZXQgLWV1byBwaXBlZmFpbAogICAgICAgICAgaWYgWyAtZiBwYWNrYWdlLWxvY2suanNvbiBdOyB0aGVuCiAgICAgICAgICAgIG5wbSBjaQogICAgICAgICAgZWxzZQogICAgICAgICAgICBlY2hvICI6Ondhcm5pbmc6Ok5vIHBhY2thZ2UtbG9jay5qc29uIGNvbW1pdHRlZCDigJQgaW5zdGFsbGluZyB3aXRob3V0IGEgbG9ja2ZpbGUuIgogICAgICAgICAgICBucG0gaW5zdGFsbCAtLW5vLWF1ZGl0IC0tbm8tZnVuZAogICAgICAgICAgZmkKCiAgICAgIC0gbmFtZTogVHlwZS1jaGVjawogICAgICAgIHJ1bjogbnBtIHJ1biB0eXBlY2hlY2sKCiAgICAgIC0gbmFtZTogTGludAogICAgICAgIHJ1bjogbnBtIHJ1biBsaW50CgogICAgICAtIG5hbWU6IENoZWNrIGZvcm1hdHRpbmcKICAgICAgICBydW46IG5wbSBydW4gZm9ybWF0OmNoZWNrCgogICAgICAtIG5hbWU6IFRlc3QKICAgICAgICBydW46IG5wbSB0ZXN0CgogICAgICAjIENsb3VkZmxhcmUgUGFnZXMgcnVucyBgbnBtIHJ1biBidWlsZDpjbG91ZGZsYXJlYCAoVklURV9CQVNFX1BBVEg9LykuCiAgICAgICMgTWlycm9yIGl0IGhlcmUgc28gYSByb290LXBhdGggYnVpbGQgaXMgcHJvdmVuIGJlZm9yZSB0aGUgZGVwbG95IHN0YXJ0cy4KICAgICAgLSBuYW1lOiBCdWlsZCAoQ2xvdWRmbGFyZSBQYWdlcyBzZXR0aW5ncykKICAgICAgICBlbnY6CiAgICAgICAgICBWSVRFX0JBU0VfUEFUSDogLwogICAgICAgICAgVklURV9TVVBBQkFTRV9VUkw6ICR7eyBzZWNyZXRzLlZJVEVfU1VQQUJBU0VfVVJMIH19CiAgICAgICAgICBWSVRFX1NVUEFCQVNFX0FOT05fS0VZOiAke3sgc2VjcmV0cy5WSVRFX1NVUEFCQVNFX0FOT05fS0VZIH19CiAgICAgICAgICBWSVRFX1RVUk5TVElMRV9TSVRFX0tFWTogJHt7IHNlY3JldHMuVklURV9UVVJOU1RJTEVfU0lURV9LRVkgfX0KICAgICAgICBydW46IG5wbSBydW4gYnVpbGQ6Y2xvdWRmbGFyZQoKICAgICAgLSBuYW1lOiBWZXJpZnkgYXJ0aWZhY3QKICAgICAgICBydW46IHwKICAgICAgICAgIHNldCAtZXVvIHBpcGVmYWlsCiAgICAgICAgICB0ZXN0IC1mIGRpc3QvaW5kZXguaHRtbAogICAgICAgICAgdGVzdCAtZiBkaXN0L3N3LmpzCiAgICAgICAgICB0ZXN0IC1mIGRpc3QvX2hlYWRlcnMKICAgICAgICAgIHRlc3QgLWYgZGlzdC9fcmVkaXJlY3RzCiAgICAgICAgICB0ZXN0IC1mIGRpc3QvLm5vamVreWxsCiAgICAgICAgICAjIENsb3VkZmxhcmUgUGFnZXMgc2VydmVzIGZyb20gdGhlIGRvbWFpbiByb290LCBzbyBVUkxzIG11c3Qgbm90IGNhcnJ5CiAgICAgICAgICAjIHRoZSBHaXRIdWIgUGFnZXMgc3VicGF0aC4KICAgICAgICAgIGlmIGdyZXAgLXEgJ3NyYz0iL0NvdW50VXAvJyBkaXN0L2luZGV4Lmh0bWw7IHRoZW4KICAgICAgICAgICAgZWNobyAiOjplcnJvcjo6QnVpbGQgdXNlZCB0aGUgL0NvdW50VXAvIGJhc2UgcGF0aC4gU2V0IFZJVEVfQkFTRV9QQVRIPS8gZm9yIENsb3VkZmxhcmUgUGFnZXMuIgogICAgICAgICAgICBleGl0IDEKICAgICAgICAgIGZpCiAgICAgICAgICBncmVwIC1xICdzcmM9Ii9hc3NldHMvJyBkaXN0L2luZGV4Lmh0bWwKICAgICAgICAgIGVjaG8gIkFydGlmYWN0IE9LOiIKICAgICAgICAgIGZpbmQgZGlzdCAtdHlwZSBmIHwgc29ydAo="
