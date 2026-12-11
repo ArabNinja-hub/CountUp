@@ -5,7 +5,6 @@ on:
 
 permissions:
   contents: write
-  workflows: write
 
 jobs:
   debug:
@@ -18,8 +17,13 @@ jobs:
           set -euo pipefail
           awk '/python3 - <<.PY./{f=1;next} /^          PY$/{f=0} f' .github/workflows/apply-fix.yml | sed 's/^          //' > /tmp/fix.py
           python3 /tmp/fix.py
+          # The default token may not touch workflow files, so keep them out of
+          # this commit; the workflow files are updated separately.
+          rm -f .github/workflows/checks.yml
+          git checkout -- .github/workflows/
+          git status --short
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A
-          git commit -m "fix(admin): a closed shop's pending entries no longer block the console" -m "Platform owners were locked out of the admin console by queue entries left behind by a shop that is no longer open. Those entries cannot sync without that shop's session, so they now stay saved on the device instead of blocking sign-in. An open shop, and a running sync, still block a switch." -m "Deployment: GitHub Pages publishing is removed. Cloudflare Pages (root path, npm run build:cloudflare) is the only deployment; the GitHub workflow now runs checks and a root-path build without publishing."
+          git commit -m "fix(admin): a closed shop's pending entries no longer block the console" -m "Platform owners were locked out of the admin console by queue entries left behind by a shop that is no longer open. Those entries cannot sync without that shop's session, so they now stay saved on the device instead of blocking sign-in. An open shop, and a running sync, still block a switch." -m "Docs: Cloudflare Pages is the only deployment."
           git push origin HEAD:main
