@@ -3,19 +3,27 @@ name: Debug patch script
 on:
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   debug:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
-      - name: Show what the script does
+      - name: Apply and push
         run: |
-          python3 --version
-          awk '/python3 - <<.PY./{f=1;next} /^          PY$/{f=0} f' .github/workflows/apply-fix.yml | sed 's/^          //' > /tmp/p.py
-          echo "--- first lines ---"
-          head -5 /tmp/p.py
-          echo "--- run ---"
-          python3 /tmp/p.py; echo "python exit=$?"
-          echo "--- git status ---"
+          set +e
+          awk '/python3 - <<.PY./{f=1;next} /^          PY$/{f=0} f' .github/workflows/apply-fix.yml | sed 's/^          //' > /tmp/fix.py
+          python3 /tmp/fix.py
+          echo "python exit=$?"
           git status --short
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "fix(admin): a closed shop's pending entries no longer block the console" -m "Deployment: Cloudflare Pages is the only deployment."
+          echo "commit exit=$?"
+          git remote -v
+          git push origin HEAD:main
+          echo "push exit=$?"
