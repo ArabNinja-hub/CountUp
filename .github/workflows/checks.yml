@@ -1,0 +1,77 @@
+name: Checks
+
+# Runs the same gates that used to guard the GitHub Pages publish, without
+# publishing anything. Cloudflare Pages builds and serves the live site from
+# `main`, so this workflow only proves that a push is safe to ship.
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: Type-check, lint, test, build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install dependencies
+        run: |
+          set -euo pipefail
+          if [ -f package-lock.json ]; then
+            npm ci
+          else
+            echo "::warning::No package-lock.json committed — installing without a lockfile."
+            npm install --no-audit --no-fund
+          fi
+
+      - name: Type-check
+        run: npm run typecheck
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Check formatting
+        run: npm run format:check
+
+      - name: Test
+        run: npm test
+
+      # Cloudflare Pages runs `npm run build:cloudflare` (VITE_BASE_PATH=/).
+      # Mirror it here so a root-path build is proven before the deploy starts.
+      - name: Build (Cloudflare Pages settings)
+        env:
+          VITE_BASE_PATH: /
+          VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
+          VITE_TURNSTILE_SITE_KEY: ${{ secrets.VITE_TURNSTILE_SITE_KEY }}
+        run: npm run build:cloudflare
+
+      - name: Verify artifact
+        run: |
+          set -euo pipefail
+          test -f dist/index.html
+          test -f dist/sw.js
+          test -f dist/_headers
+          test -f dist/_redirects
+          test -f dist/.nojekyll
+          # Cloudflare Pages serves from the domain root, so URLs must not carry
+          # the GitHub Pages subpath.
+          if grep -q 'src="/CountUp/' dist/index.html; then
+            echo "::error::Build used the /CountUp/ base path. Set VITE_BASE_PATH=/ for Cloudflare Pages."
+            exit 1
+          fi
+          grep -q 'src="/assets/' dist/index.html
+          echo "Artifact OK:"
+          find dist -type f | sort
