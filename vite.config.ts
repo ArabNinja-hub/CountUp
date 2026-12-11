@@ -6,7 +6,7 @@ import type { Plugin } from 'vite';
 import { defineConfig, loadEnv } from 'vite';
 import { BASE_PATH } from './base-path.ts';
 import { writeOfflineWorker } from './scripts/offline-shell.ts';
-import { writeCloudflareHeadersFile } from './scripts/security-headers.ts';
+import { securityMetaPlugin, writeCloudflareHeadersFile } from './scripts/security-headers.ts';
 
 /**
  * Emits Cloudflare Pages security headers (`dist/_headers`, pinning `connect-src`
@@ -41,7 +41,7 @@ export default defineConfig(({ mode }) => {
 
   return {
     base: BASE_PATH,
-    plugins: [react(), tailwindcss(), spaFallback(supabaseUrl)],
+    plugins: [react(), tailwindcss(), spaFallback(supabaseUrl), securityMetaPlugin(supabaseUrl)],
     resolve: {
       alias: {
         '@': import.meta.dirname,

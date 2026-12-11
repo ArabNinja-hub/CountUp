@@ -1,5 +1,6 @@
 import { writeFile } from 'node:fs/promises';
 import path from 'node:path';
+import type { Plugin } from 'vite';
 
 /**
  * Resolves the exact HTTPS + WSS origins for `connect-src` from `VITE_SUPABASE_URL`
@@ -42,6 +43,48 @@ export function buildContentSecurityPolicy(rawSupabaseUrl?: string): string {
     "manifest-src 'self'",
     'upgrade-insecure-requests',
   ].join('; ');
+}
+
+/**
+ * The same policy for a `<meta http-equiv="Content-Security-Policy">` tag.
+ *
+ * GitHub Pages cannot send response headers, so the built page carries the
+ * policy itself. Browsers ignore `frame-ancestors` in a meta policy, so that
+ * directive is dropped here; `src/utils/frameGuard.ts` covers framing instead.
+ */
+export function buildMetaContentSecurityPolicy(rawSupabaseUrl?: string): string {
+  return buildContentSecurityPolicy(rawSupabaseUrl)
+    .split('; ')
+    .filter((directive) => !directive.startsWith('frame-ancestors'))
+    .join('; ');
+}
+
+/**
+ * Injects the security `<meta>` tags into the built `index.html` only, so the
+ * Vite dev server (inline React refresh scripts, HMR sockets) keeps working.
+ */
+export function securityMetaPlugin(rawSupabaseUrl?: string): Plugin {
+  return {
+    name: 'countup:security-meta',
+    apply: 'build',
+    transformIndexHtml() {
+      return [
+        {
+          tag: 'meta',
+          attrs: {
+            'http-equiv': 'Content-Security-Policy',
+            content: buildMetaContentSecurityPolicy(rawSupabaseUrl),
+          },
+          injectTo: 'head-prepend',
+        },
+        {
+          tag: 'meta',
+          attrs: { name: 'referrer', content: 'strict-origin-when-cross-origin' },
+          injectTo: 'head-prepend',
+        },
+      ];
+    },
+  };
 }
 
 export function buildCloudflareHeadersFile(rawSupabaseUrl?: string): string {
