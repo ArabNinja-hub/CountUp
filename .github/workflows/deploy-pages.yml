@@ -1,0 +1,113 @@
+name: Build & Deploy GitHub Pages
+
+# Temporary stopgap: publishes the Vite build to the gh-pages branch so
+# https://ArabNinja-hub.github.io/CountUp/ keeps working while the Cloudflare
+# deployment is being fixed. Remove this workflow once Cloudflare serves the
+# current build (it then becomes the only deployment again).
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: pages-deploy
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  deploy:
+    name: Build and publish
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      # `cache: npm` is deliberately not used: it requires a package-lock.json,
+      # and the repository has none committed, which made this workflow fail
+      # before it installed anything.
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install dependencies
+        run: |
+          set -euo pipefail
+          if [ -f package-lock.json ]; then
+            npm ci
+          else
+            echo "::warning::No package-lock.json committed — installing without a lockfile."
+            npm install --no-audit --no-fund
+          fi
+
+      # Gate the publish on the checks that would otherwise ship a broken site.
+      - name: Type-check
+        run: npm run typecheck
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Check formatting
+        run: npm run format:check
+
+      - name: Test
+        run: npm test
+
+      # Vite inlines VITE_* variables at build time. Without these secrets the
+      # bundle falls back to http://127.0.0.1:54321 and a placeholder anon key.
+      - name: Build
+        env:
+          VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
+          VITE_TURNSTILE_SITE_KEY: ${{ secrets.VITE_TURNSTILE_SITE_KEY }}
+        run: npm run build
+
+      - name: Verify Supabase configuration was baked into the bundle
+        run: |
+          set -euo pipefail
+          if grep -Rqs "127.0.0.1:54321" dist/assets; then
+            echo "::error::The build fell back to the local Supabase URL. Add the repository secret VITE_SUPABASE_URL and re-run."
+            exit 1
+          fi
+          if grep -Rqs "countup-dev-anon-key-placeholder" dist/assets; then
+            echo "::error::The build fell back to the placeholder Supabase anon key. Add the repository secret VITE_SUPABASE_ANON_KEY and re-run."
+            exit 1
+          fi
+          echo "Supabase URL and anon key are present in the build."
+
+      - name: Verify artifact
+        run: |
+          set -euo pipefail
+          test -f dist/index.html
+          test -f dist/404.html
+          # Offline reopening requires the built static-shell worker.
+          test -f dist/sw.js
+          grep -q '"index.html"' dist/sw.js
+          # Without this, Pages post-processes the build with Jekyll (~80s slower).
+          test -f dist/.nojekyll
+          # The base path must be baked into the emitted URLs, or Pages renders
+          # a blank screen.
+          grep -q 'src="/CountUp/assets/' dist/index.html
+          grep -q '/CountUp/brand/' dist/index.html
+          if [ "${GITHUB_REPOSITORY#*/}" != "CountUp" ]; then
+            echo "::error::repo is ${GITHUB_REPOSITORY}, but base is hardcoded /CountUp/ — update base-path.ts"
+            exit 1
+          fi
+          echo "Artifact OK:"
+          find dist -type f | sort
+
+      - name: Publish to gh-pages
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          cd dist
+          git init -q -b gh-pages
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -q -m "Deploy ${GITHUB_SHA} (build from ${GITHUB_REF_NAME})"
+          git push --force "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" HEAD:gh-pages
