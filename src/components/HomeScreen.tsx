@@ -7,6 +7,7 @@ import {
   BarChart3,
   BookOpen,
   BookUser,
+  ChevronDown,
   Clock3,
   Plus,
   ShoppingBag,
@@ -17,7 +18,11 @@ import { summarizeLedger } from '../utils/ledger';
 import { addKwacha, localDateKey } from '../utils/money';
 import { formatKwacha, formatWhen } from '../utils/format';
 
-/** Practical shop overview built from the live ledger and inventory records. */
+/**
+ * Plain, action-first shop overview.
+ * A new shop sees three short steps; a busy shop sees today's money and the
+ * one button that records a sale. Detailed numbers stay one tap away.
+ */
 export const HomeScreen: React.FC<{ onAddProduct: () => void; onOpenHelp: () => void }> = ({
   onAddProduct,
   onOpenHelp,
@@ -53,17 +58,11 @@ export const HomeScreen: React.FC<{ onAddProduct: () => void; onOpenHelp: () => 
     .sort((a, b) => new Date(b.record.createdAt).getTime() - new Date(a.record.createdAt).getTime())
     .slice(0, 5);
   const hasKnownProfit = totals.sales > 0 && totals.missingCostRevenue < totals.sales;
-
-  const actions = [
-    { label: 'Record a sale', icon: ShoppingBag, run: () => setActiveTab('sell'), primary: true },
-    { label: 'Add a product', icon: Plus, run: onAddProduct },
-    { label: 'View credit', icon: BookUser, run: () => setActiveTab('credit') },
-    { label: 'View reports', icon: BarChart3, run: () => setActiveTab('reports') },
-  ];
+  const isNewShop = items.length === 0 && sales.length === 0 && creditPayments.length === 0;
 
   return (
-    <div className="space-y-7">
-      <header className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 border-b border-slate-200 pb-5">
+    <div className="space-y-6">
+      <header className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 border-b border-slate-200 pb-4">
         <div className="min-w-0">
           <h1 className="break-words text-xl font-semibold tracking-tight text-slate-950 sm:text-2xl">
             Welcome, {shop?.name || 'back'}
@@ -99,7 +98,7 @@ export const HomeScreen: React.FC<{ onAddProduct: () => void; onOpenHelp: () => 
       {conflicts.length > 0 && (
         <button
           onClick={() => setActiveTab('stock')}
-          className="flex min-h-11 w-full items-center gap-2 border-y border-amber-200 bg-amber-50/70 px-3 text-left text-sm text-amber-950"
+          className="flex min-h-11 w-full items-center gap-2 rounded-xl border border-amber-200 bg-amber-50 px-3 text-left text-sm text-amber-950"
         >
           <AlertTriangle className="h-4 w-4 shrink-0 text-amber-800" />
           <span className="flex-1">
@@ -111,23 +110,66 @@ export const HomeScreen: React.FC<{ onAddProduct: () => void; onOpenHelp: () => 
         </button>
       )}
 
-      {items.length === 0 && (
-        <section className="flex flex-wrap items-center justify-between gap-3 border border-emerald-200 bg-emerald-50/60 px-4 py-3">
-          <div>
-            <h2 className="text-base font-semibold text-slate-950">Add your first product</h2>
-            <p className="mt-0.5 text-sm text-slate-600">Your stock list is ready when you are.</p>
-          </div>
+      {isNewShop && (
+        <section className="rounded-2xl border border-emerald-200 bg-emerald-50/70 p-4">
+          <h2 className="text-base font-semibold text-slate-950">Add your first product</h2>
+          <p className="mt-0.5 text-sm text-slate-600">Your stock list is ready when you are.</p>
+          <ol className="mt-3 space-y-2">
+            {[
+              { step: '1', text: 'Add the goods you sell.' },
+              { step: '2', text: 'Tap a product in Sell to record a sale.' },
+              { step: '3', text: "Come back here to see today's money." },
+            ].map(({ step, text }) => (
+              <li key={step} className="flex items-start gap-2 text-sm text-slate-700">
+                <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-emerald-800 text-[11px] font-bold text-white">
+                  {step}
+                </span>
+                <span>{text}</span>
+              </li>
+            ))}
+          </ol>
           <button
             onClick={onAddProduct}
-            className="flex min-h-11 items-center gap-2 rounded-md bg-emerald-800 px-4 text-sm font-semibold text-white hover:bg-emerald-900"
+            className="mt-4 flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-emerald-800 px-4 text-sm font-semibold text-white hover:bg-emerald-900"
           >
             <Plus className="h-4 w-4" /> Add product
           </button>
         </section>
       )}
 
+      <section aria-labelledby="home-actions-title">
+        <h2 id="home-actions-title" className="sr-only">
+          Quick actions
+        </h2>
+        <div className="space-y-2">
+          <button
+            onClick={() => setActiveTab('sell')}
+            className="flex min-h-14 w-full items-center justify-center gap-2 rounded-2xl bg-emerald-800 px-4 text-base font-bold text-white shadow-sm hover:bg-emerald-900"
+          >
+            <ShoppingBag className="h-5 w-5 shrink-0" />
+            Record a sale
+          </button>
+          <div className="grid grid-cols-3 gap-2">
+            {[
+              { label: 'Add a product', icon: Plus, run: onAddProduct },
+              { label: 'View credit', icon: BookUser, run: () => setActiveTab('credit') },
+              { label: 'View reports', icon: BarChart3, run: () => setActiveTab('reports') },
+            ].map(({ label, icon: Icon, run }) => (
+              <button
+                key={label}
+                onClick={run}
+                className="flex min-h-12 flex-col items-center justify-center gap-1 rounded-xl border border-slate-200 bg-white px-2 text-center text-xs font-semibold text-slate-700 hover:border-slate-300 hover:bg-slate-50"
+              >
+                <Icon className="h-4 w-4 shrink-0" />
+                {label}
+              </button>
+            ))}
+          </div>
+        </div>
+      </section>
+
       <section aria-labelledby="home-summary-title">
-        <div className="mb-3 flex flex-wrap items-end justify-between gap-2">
+        <div className="mb-2 flex flex-wrap items-end justify-between gap-2">
           <div>
             <h2 id="home-summary-title" className="text-base font-semibold text-slate-950">
               Today
@@ -143,21 +185,34 @@ export const HomeScreen: React.FC<{ onAddProduct: () => void; onOpenHelp: () => 
             Open report <ArrowRight className="h-4 w-4" />
           </button>
         </div>
-        <div className="border-y border-slate-200 py-4 sm:flex sm:items-center sm:gap-8">
-          <div className="min-w-0 flex-1 pb-4 sm:border-r sm:border-slate-200 sm:pb-0 sm:pr-8">
+
+        <div className="rounded-2xl border border-slate-200 bg-white p-4">
+          <div className="pb-3">
             <p className="text-sm font-medium text-slate-600">Sales</p>
             <p className="mt-1 break-words text-3xl font-semibold tracking-tight tabular-nums text-slate-950">
               {formatKwacha(totals.sales)}
             </p>
-            <p className="mt-1 text-sm text-slate-500">Today’s recorded sales</p>
+            <p className="mt-1 text-sm text-slate-500">What you sold today</p>
           </div>
-          <dl className="grid grid-cols-2 gap-x-5 gap-y-4 sm:flex sm:flex-1 sm:justify-between sm:gap-4">
-            <div>
-              <dt className="text-xs font-medium text-slate-500">Money received</dt>
-              <dd className="mt-1 text-lg font-semibold tabular-nums text-slate-900">
-                {formatKwacha(totals.moneyReceived)}
-              </dd>
-              <div className="mt-1 space-y-0.5 text-xs leading-4 text-slate-500">
+
+          <div className="border-t border-slate-100 pt-3">
+            <p className="text-sm font-medium text-slate-600">Money received</p>
+            <p className="mt-1 text-xl font-semibold tabular-nums text-slate-900">
+              {formatKwacha(totals.moneyReceived)}
+            </p>
+            <p className="mt-0.5 text-xs text-slate-500">Cash and Mobile Money in today</p>
+          </div>
+        </div>
+
+        <details className="group mt-2 rounded-2xl border border-slate-200 bg-white">
+          <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-2 px-4 text-sm font-semibold text-slate-700 [&::-webkit-details-marker]:hidden">
+            More numbers
+            <ChevronDown className="h-4 w-4 shrink-0 text-slate-400 transition-transform group-open:rotate-180" />
+          </summary>
+          <dl className="grid grid-cols-2 gap-x-5 gap-y-4 border-t border-slate-100 px-4 py-4">
+            <div className="col-span-2">
+              <dt className="text-xs font-medium text-slate-500">Cash and Mobile Money</dt>
+              <dd className="mt-1 space-y-0.5 text-xs leading-4 text-slate-500">
                 <p>
                   Cash {formatKwacha(totals.cashReceived)} · MoMo{' '}
                   {formatKwacha(totals.momoReceived)}
@@ -166,7 +221,7 @@ export const HomeScreen: React.FC<{ onAddProduct: () => void; onOpenHelp: () => 
                   Credit sales {formatKwacha(totals.creditSales)} · Repayments{' '}
                   {formatKwacha(addKwacha(totals.cashRepayments, totals.momoRepayments))}
                 </p>
-              </div>
+              </dd>
             </div>
             <div>
               <dt>
@@ -181,7 +236,7 @@ export const HomeScreen: React.FC<{ onAddProduct: () => void; onOpenHelp: () => 
                 {formatKwacha(totals.outstanding)}
               </dd>
               <p className="mt-0.5 text-xs text-slate-500">
-                {owingCustomers} {owingCustomers === 1 ? 'customer' : 'customers'} owing
+                {owingCustomers} {owingCustomers === 1 ? 'customer owes' : 'customers owe'} you
               </p>
             </div>
             <div>
@@ -200,34 +255,10 @@ export const HomeScreen: React.FC<{ onAddProduct: () => void; onOpenHelp: () => 
               </p>
             </div>
           </dl>
-        </div>
+        </details>
       </section>
 
-      <section aria-labelledby="home-actions-title">
-        <div className="mb-2">
-          <h2 id="home-actions-title" className="text-base font-semibold text-slate-950">
-            Quick actions
-          </h2>
-        </div>
-        <div className="grid grid-cols-2 gap-x-3 gap-y-1 sm:flex sm:flex-wrap sm:gap-2">
-          {actions.map(({ label, icon: Icon, run, primary }) => (
-            <button
-              key={label}
-              onClick={run}
-              className={`flex min-h-11 items-center justify-start gap-2 rounded-md px-3 text-left text-sm font-semibold transition-colors sm:justify-center ${
-                primary
-                  ? 'bg-emerald-800 text-white hover:bg-emerald-900'
-                  : 'border border-slate-200 bg-white text-slate-700 hover:border-slate-300 hover:bg-slate-50'
-              }`}
-            >
-              <Icon className="h-4 w-4 shrink-0" />
-              {label}
-            </button>
-          ))}
-        </div>
-      </section>
-
-      <div className="grid gap-7 border-t border-slate-200 pt-5 lg:grid-cols-2 lg:gap-10">
+      {low.length > 0 && (
         <section aria-labelledby="low-stock-title">
           <div className="mb-2 flex items-center justify-between gap-2">
             <h2
@@ -243,31 +274,27 @@ export const HomeScreen: React.FC<{ onAddProduct: () => void; onOpenHelp: () => 
               View stock <ArrowRight className="h-4 w-4" />
             </button>
           </div>
-          {low.length === 0 ? (
-            <p className="py-3 text-sm text-slate-500">No items are running low.</p>
-          ) : (
-            <ul className="divide-y divide-slate-100">
-              {low.slice(0, 5).map((item) => (
-                <li
-                  key={item.id}
-                  className="flex min-h-11 items-center justify-between gap-3 py-2 text-sm"
-                >
-                  <span className="min-w-0 truncate font-medium text-slate-800">
-                    {item.name}
-                    {item.unitLabel ? ` · ${item.unitLabel}` : ''}
-                  </span>
-                  <span className="shrink-0 font-semibold text-amber-800">
-                    {item.quantity} left
-                  </span>
-                </li>
-              ))}
-            </ul>
-          )}
+          <ul className="divide-y divide-slate-100 rounded-2xl border border-slate-200 bg-white px-4">
+            {low.slice(0, 5).map((item) => (
+              <li
+                key={item.id}
+                className="flex min-h-11 items-center justify-between gap-3 py-2 text-sm"
+              >
+                <span className="min-w-0 truncate font-medium text-slate-800">
+                  {item.name}
+                  {item.unitLabel ? ` · ${item.unitLabel}` : ''}
+                </span>
+                <span className="shrink-0 font-semibold text-amber-800">{item.quantity} left</span>
+              </li>
+            ))}
+          </ul>
           {low.length > 5 && (
             <p className="mt-2 text-xs text-slate-500">And {low.length - 5} more in Stock.</p>
           )}
         </section>
+      )}
 
+      {latestActivity.length > 0 && (
         <section aria-labelledby="recent-sales-title">
           <div className="mb-2 flex items-center justify-between gap-2">
             <h2
@@ -283,20 +310,13 @@ export const HomeScreen: React.FC<{ onAddProduct: () => void; onOpenHelp: () => 
               All reports <ArrowRight className="h-4 w-4" />
             </button>
           </div>
-          {latestActivity.length === 0 ? (
-            <p className="py-3 text-sm text-slate-500">Sales and repayments will appear here.</p>
-          ) : (
-            <ul className="divide-y divide-slate-100">
-              {latestActivity.map((activity) => (
-                <RecentActivity
-                  key={`${activity.kind}-${activity.record.id}`}
-                  activity={activity}
-                />
-              ))}
-            </ul>
-          )}
+          <ul className="divide-y divide-slate-100 rounded-2xl border border-slate-200 bg-white px-4">
+            {latestActivity.map((activity) => (
+              <RecentActivity key={`${activity.kind}-${activity.record.id}`} activity={activity} />
+            ))}
+          </ul>
         </section>
-      </div>
+      )}
 
       <button
         onClick={onOpenHelp}
