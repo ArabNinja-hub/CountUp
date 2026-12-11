@@ -1626,8 +1626,10 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
       throw new Error('Connect to the internet to verify administrator access.');
     if (shopRef.current)
       throw new Error('Sign out of the shop before switching to platform administration.');
-    if (queueRef.current.length || syncingRef.current)
-      throw new Error('Sync pending shop entries before switching accounts.');
+    // Entries left by a shop that is no longer open stay saved on this phone.
+    // They cannot sync without that shop's session, so they must not lock the
+    // platform owner out of the admin console. Only a running sync blocks.
+    if (syncingRef.current) throw new Error('Wait for the current sync to finish, then try again.');
   };
 
   const applyAuthenticatedAdmin = (identity: AuthUserIdentity) => {

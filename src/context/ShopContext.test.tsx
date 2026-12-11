@@ -2221,31 +2221,32 @@ describe('CountUp integrated business and authentication flows (mock Firebase)',
     expect(current.isAdmin).toBe(false);
   });
 
-  it('protects an open shop and pending queue when entering admin sign-in', async () => {
+  it('protects an open shop but keeps a closed shop’s pending queue saved for admin sign-in', async () => {
     await mount();
     online(true);
     await expect(current.loginAsAdmin('admin@example.com', 'password')).rejects.toThrow(
       /Sign out of the shop/
     );
     expect(fake.auth.currentUser?.id).toBe('owner-1');
-    online(false);
-    // An offline pending queue must also block a switch, even without a shop.
     cleanup();
     localStorage.removeItem('countup_active_shop');
     localStorage.removeItem(activeShopCacheKey());
     fake.auth.currentUser = null;
-    localStorage.setItem(
-      'countup_pending_queue',
-      JSON.stringify([
-        { id: 'pending', type: 'item', path: 'shops/a/items/b', data: {}, timestamp: 1 },
-      ])
-    );
+    // A closed shop's entries cannot sync without that shop, so they stay saved
+    // on the device and must not lock the platform owner out of the console.
+    const pending = [
+      { id: 'pending', type: 'item', path: 'shops/a/items/b', data: {}, timestamp: 1 },
+    ];
+    localStorage.setItem('countup_pending_queue', JSON.stringify(pending));
+    fake.accounts.set('admin@example.com', { uid: 'admin-queue', password: 'strongpass123' });
+    fake.adminUids.add('admin-queue');
     await mount();
     online(true);
-    await expect(current.loginAsAdmin('admin@example.com', 'password')).rejects.toThrow(
-      /Sync pending shop entries/
-    );
-    expect(fake.auth.currentUser).toBeNull();
+    await act(async () => {
+      await current.loginAsAdmin('admin@example.com', 'strongpass123');
+    });
+    await waitFor(() => expect(current.isAdmin).toBe(true));
+    expect(JSON.parse(localStorage.getItem('countup_pending_queue') ?? '[]')).toEqual(pending);
   });
 
   it('requires a live admin grant for changes and never reports failed or offline writes as saved', async () => {

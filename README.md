@@ -123,7 +123,7 @@ npm run dev
 npm run build      # outputs to ./dist (+ 404.html, .nojekyll, sw.js)
 npm run start      # serves dist/ via Express at the same base path
 npm run preview    # Vite preview server
-npm run deploy     # publish dist/ to the gh-pages branch (see Deployment)
+npm run build:cloudflare # root-path build used by Cloudflare Pages (VITE_BASE_PATH=/)
 ```
 
 ### Checks
@@ -299,38 +299,33 @@ CountUp currently has no separate owner/cashier role system.
 
 ## Deployment
 
-The live site is https://arabninja-hub.github.io/CountUp/, served by GitHub Pages
-**from the `gh-pages` branch** (Settings → Pages → "Deploy from a branch").
+**Cloudflare Pages** is the only deployment. GitHub Pages is no longer used: the
+`deploy-pages.yml` workflow is gone, so nothing publishes to `gh-pages` any more.
 
-`gh-pages` holds **only build output**. Never hand-edit it: it is overwritten on every
-deploy, and editing it is how the deployed site drifts into a state the repository
-cannot rebuild.
+### How a release happens
+1. Cloudflare Pages is connected to `ArabNinja-hub/CountUp` (production branch `main`).
+2. Each push to `main` builds with `npm run build:cloudflare` (`VITE_BASE_PATH=/`) into
+   `dist/` and serves it at the Pages URL within a few minutes.
+3. In parallel, `.github/workflows/checks.yml` runs type-check, lint, format, tests and a
+   root-path build on GitHub Actions. It publishes nothing; it only proves the push is
+   safe to ship.
 
-### Automatic (recommended)
-Pushing to `main` runs `.github/workflows/deploy-pages.yml`, which type-checks, builds,
-asserts the artifact is publishable, and force-updates `gh-pages`. Pages then serves it
-within about a minute.
+Setup steps, environment variables, Turnstile and WAF rules are in
+[`docs/CLOUDFLARE_SETUP.md`](docs/CLOUDFLARE_SETUP.md).
 
-### Manual
-```bash
-npm run build && npm run deploy   # gh-pages -d dist
-```
+### What keeps a Cloudflare Pages deploy working
+1. **Base path.** Pages serves from the domain root, so the build must use `base: '/'`.
+   `npm run build:cloudflare` sets `VITE_BASE_PATH=/`; `CF_PAGES=1` is also detected by
+   `base-path.ts`. A build that kept `/CountUp/` would request `/CountUp/assets/...` and
+   render a blank screen.
+2. **SPA routing.** `public/_redirects` (`/* /index.html 200`) makes deep links work.
+3. **Headers.** `public/_headers` plus `scripts/security-headers.ts` emit the CSP and
+   other security headers, which Cloudflare serves directly.
+4. **Images referenced from JS** must be imported (`import icon from '/brand/icon.png'`)
+   rather than written as string literals, so the bundler rewrites the URL.
 
-### What keeps a Pages deploy working
-1. **Base path.** Pages serves this repo under `/CountUp/`, so `base` in `vite.config.ts`
-   must be `/CountUp/`. A build with `base: '/'` publishes HTML requesting
-   `/assets/...`, which Pages 404s — the page loads and renders a blank screen.
-2. **Images referenced from JS** must be imported (`import icon from '/brand/icon.png'`)
-   rather than written as string literals. Vite only rewrites URLs it can resolve, so a
-   literal `src="/brand/icon.png"` 404s under the subpath.
-3. **`public/.nojekyll`** ships in `dist/` so Pages does not post-process the build with
-   Jekyll (that step added ~80s per deploy and can drop files).
-4. **`404.html`** is emitted as a copy of the shell so a deep link that Pages cannot
-   rewrite still boots the app.
-
-If you switch Pages to the **GitHub Actions** deployment source instead of a branch,
-replace the publish step in the workflow with `actions/upload-pages-artifact` +
-`actions/deploy-pages` and delete the `gh-pages` branch.
+GitHub Pages can be switched off for good in the repository's
+**Settings → Pages → Source → None** (and the old `gh-pages` branch deleted).
 
 ---
 
@@ -390,7 +385,7 @@ CountUp/
 ├── index.html               # App shell + fonts + meta
 ├── vite.config.ts           # base + spaFallback() emit of 404.html
 ├── public/                  # Copied verbatim into dist/ (.nojekyll, brand images)
-├── .github/workflows/deploy-pages.yml  # main -> typecheck/lint/test -> build -> gh-pages
+├── .github/workflows/checks.yml        # main -> typecheck/lint/test/format + root-path build
 ├── .github/workflows/firestore-rules.yml # firestore.rules -> live rules (needs FIREBASE_TOKEN)
 ├── eslint.config.js          # ESLint 9 flat config (React + TypeScript)
 ├── .prettierrc               # Prettier formatting rules
