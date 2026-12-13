@@ -21,6 +21,7 @@ import { ToastProvider, useToast } from './components/Toast';
 import { LegalPages } from './components/LegalPages';
 import { HelpGuide } from './components/HelpGuide';
 import { RecoveryCodeModal } from './components/RecoveryCodeModal';
+import { WelcomeTransition } from './components/WelcomeTransition';
 import icon from '/brand/icon.png';
 
 const MainAppContent: React.FC = () => {
@@ -32,6 +33,8 @@ const MainAppContent: React.FC = () => {
     isScreenLocked,
     pendingRecoveryCode,
     clearPendingRecoveryCode,
+    welcomeShopName,
+    closeWelcome,
     cancelEmailLogin,
     activeTab,
     setActiveTab,
@@ -200,6 +203,11 @@ const MainAppContent: React.FC = () => {
     return withHelp(
       <AuthScreen onOpenHelp={openHelp} onAdminSignedIn={() => setIsAdminOpen(true)} />
     );
+  }
+
+  // A brand-new shop greets its owner once, then opens on its own.
+  if (welcomeShopName) {
+    return <WelcomeTransition shopName={welcomeShopName} onDone={closeWelcome} />;
   }
 
   if (legalPage) {
