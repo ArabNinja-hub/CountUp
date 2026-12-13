@@ -3,9 +3,11 @@ import {
   deriveSecretHashHex,
   generateOneTimeRecoveryCode,
   generateSaltHex,
+  hashEmailForTrialGuard,
   hashPhoneForTrialGuard,
   hashRateLimitIdentifier,
   isValidFourDigitPin,
+  normalizeEmailAddress,
   normalizeRecoveryCode,
   normalizeZambianPhoneE164,
   SERVER_PBKDF2_ITERATIONS,
@@ -56,7 +58,10 @@ export interface DomainShopRecord {
   id: string;
   owner_user_id: string;
   name: string;
-  owner_phone: string;
+  /** Verified phone in +260 E.164 form. Null for email-only shop accounts. */
+  owner_phone: string | null;
+  /** Verified lowercase email address. Null for phone-only shop accounts. */
+  owner_email?: string | null;
   plan_status:
     'trial' | 'pending_payment' | 'active' | 'grace' | 'expired' | 'rejected' | 'suspended';
   plan_type: 'trial' | 'monthly' | 'quarterly' | 'biannual';
@@ -129,6 +134,7 @@ export interface PendingPinResetSummary {
 export interface EdgeAuthRepository {
   findShopByOwnerUserId(userId: string): Promise<DomainShopRecord | null>;
   findShopByPhone(ownerPhone: string): Promise<DomainShopRecord | null>;
+  findShopByEmail(ownerEmail: string): Promise<DomainShopRecord | null>;
   findShopById(shopId: string): Promise<DomainShopRecord | null>;
   findUsedTrialPhone(phoneHash: string): Promise<DomainUsedTrialPhone | null>;
   createShopRegistration(params: {
@@ -659,11 +665,44 @@ export async function handleCheckAndRecordSmsAllowance(
   return { allowed: true, canonicalPhone, resolvedPurpose };
 }
 
+/**
+ * Trial-abuse guard digest for a shop owner. Uses the verified phone when one
+ * exists, otherwise the verified email address. Both land in the same opaque
+ * `used_trial_phones.phone_hash` column, so one shop per identity is enforced.
+ */
+async function hashOwnerIdentityForTrialGuard(input: {
+  phone?: string | null;
+  email?: string | null;
+  pepper: string;
+  saltHex?: string;
+  iterations?: number;
+}): Promise<string> {
+  if (input.phone) {
+    return hashPhoneForTrialGuard(input.phone, input.pepper, {
+      saltHex: input.saltHex,
+      iterations: input.iterations,
+    });
+  }
+  if (input.email) {
+    return hashEmailForTrialGuard(input.email, input.pepper, {
+      iterations: input.iterations,
+    });
+  }
+  throw new EdgeDomainError(
+    403,
+    'identity_not_verified',
+    'Confirm your email code before creating a shop.'
+  );
+}
+
 export async function handleRegisterShop(
   repo: EdgeAuthRepository,
   input: {
     userId: string;
-    verifiedPhone: string | undefined | null;
+    /** Verified phone, when the account confirmed an SMS code. */
+    verifiedPhone?: string | null;
+    /** Verified email, when the account confirmed an email code. */
+    verifiedEmail?: string | null;
     sessionId: string;
     shopName: string;
     pin: string;
@@ -675,24 +714,29 @@ export async function handleRegisterShop(
 ): Promise<{ shop: DomainShopRecord; recoveryCode: string; trialGranted: boolean }> {
   const pepper = requirePepper(input.pepper);
   const sessionId = requireSessionId(input.sessionId);
-  if (!input.verifiedPhone) {
+  if (!input.verifiedPhone && !input.verifiedEmail) {
     throw new EdgeDomainError(
-      400,
-      'phone_not_verified',
-      'Verify your phone number with the SMS code before creating a shop.'
+      403,
+      'identity_not_verified',
+      'Confirm the email code we sent you before creating a shop.'
     );
   }
 
-  let canonicalPhone: string;
+  let canonicalPhone: string | null = null;
+  let cleanEmail: string | null = null;
   let cleanName: string;
   try {
-    canonicalPhone = normalizeZambianPhoneE164(input.verifiedPhone);
+    if (input.verifiedPhone) {
+      canonicalPhone = normalizeZambianPhoneE164(input.verifiedPhone);
+    } else if (input.verifiedEmail) {
+      cleanEmail = normalizeEmailAddress(input.verifiedEmail);
+    }
     cleanName = validateShopName(input.shopName);
   } catch (err) {
     throw new EdgeDomainError(
       400,
       'invalid_input',
-      err instanceof Error ? err.message : 'Enter a valid shop name and Zambian phone number.'
+      err instanceof Error ? err.message : 'Enter a valid shop name.'
     );
   }
 
@@ -701,21 +745,25 @@ export async function handleRegisterShop(
   }
 
   const iterations = input.iterations ?? SERVER_PBKDF2_ITERATIONS;
-  const phoneHash = await hashPhoneForTrialGuard(canonicalPhone, pepper, {
+  const identityHash = await hashOwnerIdentityForTrialGuard({
+    phone: canonicalPhone,
+    email: cleanEmail,
+    pepper,
     saltHex: input.phoneHashSalt,
     iterations,
   });
 
-  const [byOwner, byPhone, usedPhone] = await Promise.all([
+  const [byOwner, byPhone, byEmail, usedPhone] = await Promise.all([
     repo.findShopByOwnerUserId(input.userId),
-    repo.findShopByPhone(canonicalPhone),
-    repo.findUsedTrialPhone(phoneHash),
+    canonicalPhone ? repo.findShopByPhone(canonicalPhone) : Promise.resolve(null),
+    cleanEmail ? repo.findShopByEmail(cleanEmail) : Promise.resolve(null),
+    repo.findUsedTrialPhone(identityHash),
   ]);
-  if (byOwner || byPhone) {
+  if (byOwner || byPhone || byEmail) {
     throw new EdgeDomainError(
       409,
       'shop_already_exists',
-      'A shop is already registered for this phone number. Sign in instead.'
+      'A shop is already registered for this account. Sign in instead.'
     );
   }
 
@@ -773,6 +821,7 @@ export async function handleRegisterShop(
       owner_user_id: input.userId,
       name: cleanName,
       owner_phone: canonicalPhone,
+      owner_email: cleanEmail,
       plan_status: planStatus,
       plan_type: 'trial',
       trial_ends_at: trialEndsIso,
@@ -799,7 +848,7 @@ export async function handleRegisterShop(
       recovery_hash: recoveryHash,
     },
     sessionId,
-    trialPhoneHash: usedPhone ? null : phoneHash,
+    trialPhoneHash: usedPhone ? null : identityHash,
   });
 
   return { shop, recoveryCode, trialGranted };
@@ -1086,10 +1135,11 @@ export async function handleRecoverShopPin(
     shopId: shop.id,
   });
 
-  if (input.sendSms) {
+  const ownerPhone = shop.owner_phone;
+  if (input.sendSms && ownerPhone) {
     try {
       await handleCheckAndRecordSmsAllowance(repo, {
-        phone: shop.owner_phone,
+        phone: ownerPhone,
         purpose: 'recovery_code_notice',
         stage: 'dispatch',
         pepper,
@@ -1098,7 +1148,7 @@ export async function handleRecoverShopPin(
         now,
       });
       await input.sendSms({
-        toE164: shop.owner_phone,
+        toE164: ownerPhone,
         message: `CountUp Security Alert: Your one-time recovery code was used to unlock "${shop.name}" on a new device and change the PIN. If this was not you, open Settings in CountUp immediately to sign out other devices.`,
       });
     } catch {
@@ -1301,7 +1351,17 @@ export async function handleDeleteShop(
     throw new EdgeDomainError(401, 'incorrect_pin', 'Incorrect PIN. Shop was not deleted.');
   }
 
-  const phoneHash = await hashPhoneForTrialGuard(shop.owner_phone, pepper, {
+  if (!shop.owner_phone && !shop.owner_email) {
+    throw new EdgeDomainError(
+      409,
+      'owner_identity_missing',
+      'This shop has no contact on file. Contact support.'
+    );
+  }
+  const phoneHash = await hashOwnerIdentityForTrialGuard({
+    phone: shop.owner_phone,
+    email: shop.owner_email,
+    pepper,
     saltHex: input.phoneHashSalt,
     iterations: input.iterations ?? creds.pin_iterations ?? SERVER_PBKDF2_ITERATIONS,
   });
@@ -1479,22 +1539,27 @@ export async function handleAdminInitiatePinReset72h(
     availableAt.getTime() + PIN_RESET_COMPLETION_WINDOW_MS
   ).toISOString();
 
-  // Check global daily SMS cap & send owner warning SMS during the wait
-  await handleCheckAndRecordSmsAllowance(repo, {
-    phone: shop.owner_phone,
-    purpose: 'pin_reset_notice',
-    stage: 'dispatch',
-    pepper,
-    policy: input.smsPolicy,
-    actorUserId: input.adminUserId,
-    now,
-  });
+  // Check global daily SMS cap & send owner warning SMS during the wait.
+  // Email-only shop accounts have no phone, so the in-app notice is the alert.
+  let smsNotifiedAtIso: string | null = null;
+  if (shop.owner_phone) {
+    await handleCheckAndRecordSmsAllowance(repo, {
+      phone: shop.owner_phone,
+      purpose: 'pin_reset_notice',
+      stage: 'dispatch',
+      pepper,
+      policy: input.smsPolicy,
+      actorUserId: input.adminUserId,
+      now,
+    });
 
-  const smsMessage = `CountUp Security Alert: Support approved a 72-hour PIN reset for "${shop.name}". A new PIN can be set after ${availableAtIso.slice(0, 16).replace('T', ' ')} UTC. If you did NOT request this, open CountUp on your shop phone to cancel immediately.`;
-  await input.sendSms({
-    toE164: shop.owner_phone,
-    message: smsMessage,
-  });
+    const smsMessage = `CountUp Security Alert: Support approved a 72-hour PIN reset for "${shop.name}". A new PIN can be set after ${availableAtIso.slice(0, 16).replace('T', ' ')} UTC. If you did NOT request this, open CountUp on your shop phone to cancel immediately.`;
+    await input.sendSms({
+      toE164: shop.owner_phone,
+      message: smsMessage,
+    });
+    smsNotifiedAtIso = initiatedAtIso;
+  }
 
   const deviceSecurityNotice =
     'URGENT SECURITY ALERT: Support approved a 72-hour shop PIN reset. If you still have your shop phone and did NOT request this, tap "Cancel Reset" immediately or change your PIN.';
@@ -1506,7 +1571,7 @@ export async function handleAdminInitiatePinReset72h(
     initiatedAtIso,
     availableAtIso,
     expiresAtIso,
-    smsNotifiedAtIso: initiatedAtIso,
+    smsNotifiedAtIso,
   });
 
   await repo.setShopSecurityNotice({

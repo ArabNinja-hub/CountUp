@@ -25,7 +25,8 @@ export interface ShopRow {
   id: string;
   owner_user_id: string;
   name: string;
-  owner_phone: string;
+  owner_phone: string | null;
+  owner_email: string | null;
   plan_status: PlanStatus;
   plan_type: PlanBillingCycle | 'trial';
   trial_ends_at: string;

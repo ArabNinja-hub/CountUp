@@ -193,7 +193,7 @@ export function mapDomainShopToClientShop(record: DomainShopRecord): Shop {
   return {
     id: record.id,
     name: record.name,
-    ownerPhone: record.owner_phone,
+    ownerPhone: record.owner_phone ?? '',
     ownerUid: record.owner_user_id,
     planStatus: record.plan_status,
     planType: record.plan_type,
