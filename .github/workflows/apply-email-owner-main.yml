@@ -1,0 +1,36 @@
+name: Apply email-owner patch
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  patch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Apply patch, check hash, build function bundle
+        run: |
+          set -euo pipefail
+          for f in .patch/s1.b64 .patch/s2.b64 .patch/s3.b64 .patch/s4.b64; do sed '1d' "$f"; done | tr -d '\n' | base64 -d | xz -d > /tmp/all.patch
+          echo "e733f1395e93f40406c5cb3fd896199a1016032692177300cdae0c92eae6a101  /tmp/all.patch" | sha256sum -c -
+          if git apply --check /tmp/all.patch; then
+            git apply --whitespace=nowarn /tmp/all.patch
+          else
+            patch -p1 --fuzz=3 --no-backup-if-mismatch < /tmp/all.patch
+          fi
+          npx --yes esbuild@0.28.2 supabase/functions/register-shop/index.ts \
+            --bundle --format=esm --platform=neutral --external:'npm:*' --minify \
+            --outfile=supabase/functions/register-shop/bundle.mjs
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git rm -r .patch
+          git rm .github/workflows/apply-email-owner.yml
+          git add -A
+          git commit -m "feat(auth): create shops from a verified email account" -m "Email sign-up can now own a shop: the server accepts a verified email when there is no verified phone, hashes the email for the trial guard, requires one contact per shop, and skips SMS alerts when no phone exists."
+          git push
+          git show --stat --oneline HEAD
