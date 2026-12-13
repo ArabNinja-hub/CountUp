@@ -15,6 +15,31 @@ export class AuthServiceError extends Error {
   }
 }
 
+/**
+ * Turns the technical errors Supabase returns into plain words a shopkeeper can
+ * act on. A raw string such as "Unable to get SMS provider" must never reach
+ * the screen.
+ */
+export function friendlySmsSendError(message: string): string {
+  const lower = message.toLowerCase();
+  if (lower.includes('captcha') || lower.includes('security check')) {
+    return 'The security check expired. Complete it again, then try once more.';
+  }
+  if (lower.includes('rate limit') || lower.includes('too many') || lower.includes('429')) {
+    return 'Too many codes were requested. Wait a few minutes, then try again.';
+  }
+  return 'We could not send the SMS code right now. Try again in a few minutes. If it still fails, contact CountUp support.';
+}
+
+/** Plain words for a wrong or expired SMS code. */
+export function friendlySmsVerifyError(message: string): string {
+  const lower = message.toLowerCase();
+  if (lower.includes('rate limit') || lower.includes('too many') || lower.includes('429')) {
+    return 'Too many wrong codes. Wait a few minutes, then ask for a new code.';
+  }
+  return 'That code is wrong or has expired. Ask for a new code, then try again.';
+}
+
 export interface AuthUserIdentity {
   id: string;
   phone: string | null;
@@ -212,7 +237,10 @@ export async function requestPhoneOtp(
     options: captchaToken ? { captchaToken } : undefined,
   });
   if (error) {
-    throw new AuthServiceError(error.message, error.code ?? 'otp_send_failed');
+    throw new AuthServiceError(
+      friendlySmsSendError(error.message),
+      error.code ?? 'otp_send_failed'
+    );
   }
   return { phoneE164 };
 }
@@ -233,7 +261,7 @@ export async function verifyPhoneOtp(
   });
   if (error || !data.session) {
     throw new AuthServiceError(
-      error?.message ?? 'Invalid or expired SMS verification code.',
+      friendlySmsVerifyError(error?.message ?? ''),
       error?.code ?? 'otp_verify_failed'
     );
   }
@@ -476,7 +504,10 @@ export async function completePlatformAdminMfa(
 export async function sendAdminPasswordReset(email: string): Promise<void> {
   const { error } = await supabase.auth.resetPasswordForEmail(email.trim());
   if (error) {
-    throw new AuthServiceError(error.message, error.code ?? 'reset_failed');
+    throw new AuthServiceError(
+      'We could not send the reset email. Contact CountUp support to reset your password.',
+      error.code ?? 'reset_failed'
+    );
   }
 }
 
