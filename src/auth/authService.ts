@@ -40,6 +40,70 @@ export function friendlySmsVerifyError(message: string): string {
   return 'That code is wrong or has expired. Ask for a new code, then try again.';
 }
 
+/**
+ * Plain words for a problem sending an email with a code or a reset link.
+ * The shopkeeper must never see a raw Supabase string.
+ */
+export function friendlyEmailSendError(message: string): string {
+  const lower = message.toLowerCase();
+  if (lower.includes('captcha') || lower.includes('security check')) {
+    return 'The security check expired. Complete it again, then try once more.';
+  }
+  if (lower.includes('rate limit') || lower.includes('too many') || lower.includes('429')) {
+    return 'Too many emails were requested. Wait a few minutes, then try again.';
+  }
+  if (lower.includes('smtp') || lower.includes('sending') || lower.includes('email provider')) {
+    return 'We could not send the email right now. CountUp is still setting up its mail sender. Try again later, or contact CountUp support.';
+  }
+  return 'We could not send the email right now. Check the address, then try again in a few minutes.';
+}
+
+/** Plain words for a wrong or expired 6-digit email code. */
+export function friendlyEmailCodeError(message: string): string {
+  const lower = message.toLowerCase();
+  if (lower.includes('rate limit') || lower.includes('too many') || lower.includes('429')) {
+    return 'Too many wrong codes. Wait a few minutes, then ask for a new code.';
+  }
+  if (lower.includes('expired')) {
+    return 'That code has expired. Ask for a new code, then try again.';
+  }
+  return 'That code is wrong or has expired. Ask for a new code, then try again.';
+}
+
+/** Plain words for a refused sign-up. */
+export function friendlySignUpError(message: string): string {
+  const lower = message.toLowerCase();
+  if (lower.includes('already') || lower.includes('registered') || lower.includes('exists')) {
+    return 'An account already uses this email. Sign in instead, or reset the password.';
+  }
+  if (lower.includes('password')) {
+    return 'Choose a longer password: at least 8 characters.';
+  }
+  if (lower.includes('captcha') || lower.includes('security check')) {
+    return 'Complete the security check, then try again.';
+  }
+  return 'We could not create the account right now. Try again in a few minutes.';
+}
+
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+
+/** Trims and checks an email address, in a plain-word error. */
+export function normalizeEmail(raw: string): string {
+  const email = raw.trim().toLowerCase();
+  if (!EMAIL_PATTERN.test(email)) {
+    throw new AuthServiceError(
+      'Enter your email address, for example name@gmail.com.',
+      'invalid_email'
+    );
+  }
+  return email;
+}
+
+/** Phone numbers are no longer the account. Keep this only for old records. */
+export function normalizePhoneFallback(raw: string): string {
+  return normalizeZambianPhoneE164(raw);
+}
+
 export interface AuthUserIdentity {
   id: string;
   phone: string | null;
@@ -601,4 +665,176 @@ export async function fetchAllShopsForAdmin(): Promise<Shop[]> {
 
 export async function signOutSupabase(): Promise<void> {
   await supabase.auth.signOut();
+}
+
+/* ------------------------------------------------------------------ *
+ * Email sign-in: code, password, Google and password reset.
+ * Email is the account. The 4-digit shop PIN still locks the shop.
+ * ------------------------------------------------------------------ */
+
+function appReturnUrl(): string {
+  if (typeof window === 'undefined') return '';
+  return `${window.location.origin}${import.meta.env.BASE_URL ?? '/'}`;
+}
+
+/** Sends a 6-digit sign-in code to an email address. */
+export async function requestEmailCode(
+  rawEmail: string,
+  captchaToken?: string
+): Promise<{ email: string }> {
+  const email = normalizeEmail(rawEmail);
+  const { error } = await supabase.auth.signInWithOtp({
+    email,
+    options: {
+      shouldCreateUser: false,
+      ...(captchaToken ? { captchaToken } : {}),
+    },
+  });
+  if (error) {
+    throw new AuthServiceError(
+      friendlyEmailSendError(error.message),
+      error.code ?? 'email_code_failed'
+    );
+  }
+  return { email };
+}
+
+/** Checks the 6-digit code from the email and opens a signed-in session. */
+export async function verifyEmailCode(rawEmail: string, code: string): Promise<AuthUserIdentity> {
+  const email = normalizeEmail(rawEmail);
+  const cleanCode = code.replace(/\s+/g, '');
+  if (!/^\d{6}$/.test(cleanCode)) {
+    throw new AuthServiceError('Enter the 6-digit code from the email.', 'invalid_code');
+  }
+  const { data, error } = await supabase.auth.verifyOtp({
+    email,
+    token: cleanCode,
+    type: 'email',
+  });
+  if (error || !data.session) {
+    throw new AuthServiceError(
+      friendlyEmailCodeError(error?.message ?? ''),
+      error?.code ?? 'email_verify_failed'
+    );
+  }
+  const identity = mapSessionToIdentity(data.session);
+  if (!identity) {
+    throw new AuthServiceError('Could not open a session. Try signing in again.', 'no_session');
+  }
+  return identity;
+}
+
+/**
+ * Creates an email + password account.
+ * When Supabase asks for email confirmation, no session comes back and the
+ * screen must ask for the 6-digit code.
+ */
+export async function signUpWithShopEmail(
+  rawEmail: string,
+  password: string
+): Promise<{ needsEmailCode: boolean; identity: AuthUserIdentity | null }> {
+  const email = normalizeEmail(rawEmail);
+  if (password.length < 8) {
+    throw new AuthServiceError('Use at least 8 characters for your password.', 'weak_password');
+  }
+  const { data, error } = await supabase.auth.signUp({
+    email,
+    password,
+    options: { emailRedirectTo: appReturnUrl() || undefined },
+  });
+  if (error) {
+    throw new AuthServiceError(friendlySignUpError(error.message), error.code ?? 'signup_failed');
+  }
+  const identity = mapSessionToIdentity(data.session);
+  return { needsEmailCode: !identity, identity };
+}
+
+/** Signs in with email and password. */
+export async function signInWithShopEmailPassword(
+  rawEmail: string,
+  password: string,
+  captchaToken?: string
+): Promise<AuthUserIdentity> {
+  const email = normalizeEmail(rawEmail);
+  if (!password) {
+    throw new AuthServiceError('Enter your password.', 'missing_password');
+  }
+  const { data, error } = await supabase.auth.signInWithPassword({
+    email,
+    password,
+    ...(captchaToken ? { options: { captchaToken } } : {}),
+  });
+  if (error || !data.session) {
+    const message = (error?.message ?? '').toLowerCase();
+    if (message.includes('email not confirmed')) {
+      throw new AuthServiceError(
+        'Confirm your email first: use the 6-digit code we sent you.',
+        'email_not_confirmed'
+      );
+    }
+    if (message.includes('captcha')) {
+      throw new AuthServiceError('Complete the security check, then try again.', 'captcha_failed');
+    }
+    throw new AuthServiceError(
+      'That email and password do not match. Check them, or reset the password.',
+      error?.code ?? 'invalid_credentials'
+    );
+  }
+  const identity = mapSessionToIdentity(data.session);
+  if (!identity) {
+    throw new AuthServiceError('Could not open a session. Try signing in again.', 'no_session');
+  }
+  return identity;
+}
+
+/** Sends a password reset link to the email address. */
+export async function sendShopPasswordResetEmail(
+  rawEmail: string,
+  captchaToken?: string
+): Promise<void> {
+  const email = normalizeEmail(rawEmail);
+  const { error } = await supabase.auth.resetPasswordForEmail(email, {
+    redirectTo: appReturnUrl() || undefined,
+    ...(captchaToken ? { captchaToken } : {}),
+  });
+  if (error) {
+    throw new AuthServiceError(friendlyEmailSendError(error.message), error.code ?? 'reset_failed');
+  }
+}
+
+/** Sets a new password after the person follows the reset link. */
+export async function updatePasswordAfterReset(password: string): Promise<void> {
+  if (password.length < 8) {
+    throw new AuthServiceError('Use at least 8 characters for your password.', 'weak_password');
+  }
+  const { error } = await supabase.auth.updateUser({ password });
+  if (error) {
+    throw new AuthServiceError(
+      friendlyEmailSendError(error.message),
+      error.code ?? 'password_update_failed'
+    );
+  }
+  await supabase.auth.refreshSession().catch(() => undefined);
+}
+
+/** Optional: hands the browser to Google, then Supabase returns a session. */
+export async function startGoogleSignIn(): Promise<void> {
+  const { error } = await supabase.auth.signInWithOAuth({
+    provider: 'google',
+    options: {
+      redirectTo: appReturnUrl() || undefined,
+      queryParams: { prompt: 'select_account' },
+    },
+  });
+  if (error) {
+    throw new AuthServiceError(
+      'Google sign-in is not ready yet. Use your email for now.',
+      error.code ?? 'google_sign_in_failed'
+    );
+  }
+}
+
+/** Signs out of every device, not only this one. */
+export async function signOutEverywhere(): Promise<void> {
+  await supabase.auth.signOut({ scope: 'global' }).catch(() => undefined);
 }
