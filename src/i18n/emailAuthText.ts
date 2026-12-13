@@ -14,6 +14,11 @@ export interface EmailAuthCopy {
   emailLabel: string;
   passwordLabel: string;
   passwordHint: string;
+  confirmPasswordLabel: string;
+  passwordsDontMatch: string;
+  termsPrefix: string;
+  termsAnd: string;
+  mustAcceptTerms: string;
   ctaCreateAccount: string;
   ctaSignIn: string;
   creatingAccount: string;
@@ -51,6 +56,11 @@ export const emailAuthCopy: Record<Language, EmailAuthCopy> = {
     emailLabel: 'Email address',
     passwordLabel: 'Password',
     passwordHint: 'Use at least 12 characters. Keep it secret.',
+    confirmPasswordLabel: 'Repeat password',
+    passwordsDontMatch: 'The two passwords do not match.',
+    termsPrefix: 'I agree to the',
+    termsAnd: 'and',
+    mustAcceptTerms: 'Tick the box to agree to the terms before you continue.',
     ctaCreateAccount: 'Create account',
     ctaSignIn: 'Sign in',
     creatingAccount: 'Creating account…',
@@ -87,6 +97,11 @@ export const emailAuthCopy: Record<Language, EmailAuthCopy> = {
     emailLabel: 'Imeyili',
     passwordLabel: 'Password',
     passwordHint: 'Bomfisheni amabala 12 nangako. Mwisambilile umuntu.',
+    confirmPasswordLabel: 'Bwelezeleni password',
+    passwordsDontMatch: 'Ama password yabili tayafwanana.',
+    termsPrefix: 'Ndakumininko ku',
+    termsAnd: 'ne',
+    mustAcceptTerms: 'Cekeleni ibokoshi pakusumina amafyo asele mukupitilila.',
     ctaCreateAccount: 'Pangeni akaunti',
     ctaSignIn: 'Ingileni',
     creatingAccount: 'Tupanga akaunti…',
@@ -123,6 +138,11 @@ export const emailAuthCopy: Record<Language, EmailAuthCopy> = {
     emailLabel: 'Imelo',
     passwordLabel: 'Password',
     passwordHint: 'Gwiritsani zilembo 12 kapena zambiri. Musauze aliyense.',
+    confirmPasswordLabel: 'Bwerezani password',
+    passwordsDontMatch: 'Ma password awiriwa sakufanana.',
+    termsPrefix: 'Ndikuvomereza',
+    termsAnd: 'ndi',
+    mustAcceptTerms: 'Chongani bokosi kuvomereza malamulo musanapitirize.',
     ctaCreateAccount: 'Pangani akaunti',
     ctaSignIn: 'Lowani',
     creatingAccount: 'Tikupanga akaunti…',
