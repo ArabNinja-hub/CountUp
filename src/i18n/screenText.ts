@@ -86,6 +86,14 @@ export interface AuthCopy {
   adminSignIn: string;
   securityCheck: string;
   protectedNote: string;
+  /** Marketing headline beside the auth form on wide screens. */
+  asideTitle: string;
+  /** Short feature lines shown beside the auth form on wider screens. */
+  asideSell: string;
+  asideStock: string;
+  asideCredit: string;
+  asideOffline: string;
+  trustNote: string;
 }
 
 export const authCopy: Record<Language, AuthCopy> = {
@@ -174,6 +182,12 @@ export const authCopy: Record<Language, AuthCopy> = {
     adminSignIn: 'Admin sign in',
     securityCheck: 'Security check',
     protectedNote: 'Protected by SMS one-time verification code',
+    asideTitle: 'Everything your shop needs, in one simple book.',
+    asideSell: 'Record a sale in seconds — cash, Mobile Money or credit.',
+    asideStock: 'See what is running low before a customer asks.',
+    asideCredit: 'Know who still owes you and what they have paid.',
+    asideOffline: 'Keeps working when the network drops.',
+    trustNote: 'Built for kiosks, market stalls and small shops in Zambia.',
   },
   bem: {
     help: 'Ubwafwilisho',
@@ -261,6 +275,12 @@ export const authCopy: Record<Language, AuthCopy> = {
     adminSignIn: 'Ingileni nga Admin',
     securityCheck: 'Ukusuminisha',
     protectedNote: 'Kucingililwa ne code ya SMS ya kapamo',
+    asideTitle: 'Fyonse ifyo shopu yenu ilomba, mu citabo cimo cabwino.',
+    asideSell: 'Lembeni amalonda mu kasekase — cash, MoMo nelyo pa kongole.',
+    asideStock: 'Moneni ifipe ifili pepi kupwa pa nshita.',
+    asideCredit: 'Ishibeni abashita abakukwetele ne fyo balipila.',
+    asideOffline: 'Kalacita nangu neti tapali.',
+    trustNote: 'Yapangilwa mashopu, amashitelo ne fikwebo fya Zambia.',
   },
   nya: {
     help: 'Chithandizo',
@@ -350,6 +370,12 @@ export const authCopy: Record<Language, AuthCopy> = {
     adminSignIn: 'Lowani ngati Admin',
     securityCheck: 'Chitetezo',
     protectedNote: 'Kutetezedwa ndi code ya SMS ya kamodzi',
+    asideTitle: 'Zonse zimene sitolo yanu ikufuna, mu buku limodzi losavuta.',
+    asideSell: 'Lembani malonda mwachangu — cash, MoMo kapena mangawa.',
+    asideStock: "Onani zomwe zatsala pang'ono pamaso pa kasitomala.",
+    asideCredit: 'Dziwani amene ali ndi mangawa ndi zomwe alipira.',
+    asideOffline: 'Zimagwirabe ntchito ngakhale net igwe.',
+    trustNote: "Yapangidwira mashopu, misika ndi masitolo ang'ono a ku Zambia.",
   },
 };
 
