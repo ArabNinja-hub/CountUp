@@ -231,6 +231,7 @@ export const AuthScreen: React.FC<{ onOpenHelp: () => void; onAdminSignedIn: () 
                   label={t.pin}
                   icon={Lock}
                   numeric
+                  digits={4}
                   mono
                   align="center"
                   type="password"
@@ -432,7 +433,7 @@ export const AuthScreen: React.FC<{ onOpenHelp: () => void; onAdminSignedIn: () 
       return;
     }
     if (password !== confirmPin) {
-      setError(c.pinsDontMatch);
+      setError(e.newPasswordsDontMatch);
       return;
     }
     setBusy(true);
@@ -509,8 +510,8 @@ export const AuthScreen: React.FC<{ onOpenHelp: () => void; onAdminSignedIn: () 
     try {
       const status =
         emailCodeChannel === 'sms'
-          ? await verifyPhoneVerificationCode(verifiedPhoneE164 || phone, otpCode)
-          : await signInWithEmailCode(verifiedEmail || email, otpCode);
+          ? await verifyPhoneVerificationCode(verifiedPhoneE164 || phone, otpCode.trim())
+          : await signInWithEmailCode(verifiedEmail || email, otpCode.trim());
       setOtpCode('');
       applyUnlockStatus(
         status,
@@ -932,17 +933,26 @@ export const AuthScreen: React.FC<{ onOpenHelp: () => void; onAdminSignedIn: () 
 
             <PasswordField
               inputId="repeat-new-password"
-              label={c.pinRepeat}
+              label={e.confirmPasswordLabelAgain}
               icon={Lock}
               autoComplete="new-password"
               minLength={12}
               placeholder="••••••••"
+              error={
+                confirmPin.length > 0 && confirmPin !== password
+                  ? e.newPasswordsDontMatch
+                  : undefined
+              }
               value={confirmPin}
               onChange={(evt) => setConfirmPin(evt.target.value)}
               required
             />
 
-            <SubmitButton busy={busy} icon={ArrowRight} disabled={password.length < 12}>
+            <SubmitButton
+              busy={busy}
+              icon={ArrowRight}
+              disabled={password.length < 12 || confirmPin.length < 12 || password !== confirmPin}
+            >
               {busy ? e.savingPassword : e.savePassword}
             </SubmitButton>
           </form>
@@ -1002,10 +1012,11 @@ export const AuthScreen: React.FC<{ onOpenHelp: () => void; onAdminSignedIn: () 
               label={emailCodeChannel === 'sms' ? c.otpLabel : e.otpEmailLabel}
               icon={MessageSquareCode}
               numeric
+              digits={6}
               mono
               align="center"
-              maxLength={6}
               autoComplete="one-time-code"
+              maxLength={6}
               placeholder="123456"
               value={otpCode}
               onChange={(evt) => setOtpCode(evt.target.value)}
@@ -1026,6 +1037,7 @@ export const AuthScreen: React.FC<{ onOpenHelp: () => void; onAdminSignedIn: () 
               label={t.pin}
               icon={Lock}
               numeric
+              digits={4}
               mono
               align="center"
               type="password"
@@ -1079,6 +1091,7 @@ export const AuthScreen: React.FC<{ onOpenHelp: () => void; onAdminSignedIn: () 
               label={c.pinLabel}
               icon={Lock}
               numeric
+              digits={4}
               mono
               align="center"
               type="password"
@@ -1094,6 +1107,7 @@ export const AuthScreen: React.FC<{ onOpenHelp: () => void; onAdminSignedIn: () 
               label={c.pinRepeat}
               icon={Lock}
               numeric
+              digits={4}
               mono
               align="center"
               type="password"
@@ -1134,6 +1148,7 @@ export const AuthScreen: React.FC<{ onOpenHelp: () => void; onAdminSignedIn: () 
               label={c.newPin}
               icon={Lock}
               numeric
+              digits={4}
               mono
               align="center"
               type="password"
@@ -1149,6 +1164,7 @@ export const AuthScreen: React.FC<{ onOpenHelp: () => void; onAdminSignedIn: () 
               label={c.repeatNewPin}
               icon={Lock}
               numeric
+              digits={4}
               mono
               align="center"
               type="password"
@@ -1223,6 +1239,7 @@ export const AuthScreen: React.FC<{ onOpenHelp: () => void; onAdminSignedIn: () 
               label={c.newPin}
               icon={Lock}
               numeric
+              digits={4}
               mono
               align="center"
               type="password"
@@ -1238,6 +1255,7 @@ export const AuthScreen: React.FC<{ onOpenHelp: () => void; onAdminSignedIn: () 
               label={c.repeatNewPin}
               icon={Lock}
               numeric
+              digits={4}
               mono
               align="center"
               type="password"

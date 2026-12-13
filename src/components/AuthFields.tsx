@@ -20,6 +20,8 @@ interface FieldProps {
   label: string;
   /** Matching "digits only" keyboard on phones; keeps the desktop type as text. */
   numeric?: boolean;
+  /** Digits allowed in a numeric field (PINs and one-time codes). */
+  digits?: number;
   /** Extra guidance under the label, above the control. */
   hint?: string;
   /** Message below the control; turns the control red when set. */
@@ -52,6 +54,7 @@ export const Field = React.forwardRef<HTMLInputElement, FieldProps & NativeInput
       align = 'left',
       mono = false,
       numeric = false,
+      digits = Infinity,
       inputClassName = '',
       inputId,
       type = 'text',
@@ -90,7 +93,9 @@ export const Field = React.forwardRef<HTMLInputElement, FieldProps & NativeInput
             onChange={
               numeric
                 ? (event) => {
-                    event.target.value = event.target.value.replace(/\D/g, '');
+                    // `maxLength` is only enforced on user typing, so trim here
+                    // as well: browser autofill and tests can write longer values.
+                    event.target.value = event.target.value.replace(/\D/g, '').slice(0, digits);
                     onChange?.(event);
                   }
                 : onChange

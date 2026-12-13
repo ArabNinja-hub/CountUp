@@ -31,10 +31,13 @@ export const AuthWordmark: React.FC<{ muted?: boolean }> = ({ muted = false }) =
 
 interface LanguageSwitchProps {
   language: Language;
-  setLanguage: (language: Language) => void;
+  /** Optional: without it the pills render read-only rather than crash. */
+  setLanguage?: (language: Language) => void;
   ariaLabel: string;
   /** Light pill for the emerald story panel; dark ink for white backgrounds. */
   tone?: 'light' | 'dark';
+  /** Removes the control from the tab order (used for the visually hidden duplicate). */
+  inert?: boolean;
 }
 
 /** Three-way language control used by every auth screen header. */
@@ -43,6 +46,7 @@ export const LanguageSwitch: React.FC<LanguageSwitchProps> = ({
   setLanguage,
   ariaLabel,
   tone = 'dark',
+  inert = false,
 }) => {
   const light = tone === 'light';
   return (
@@ -63,9 +67,11 @@ export const LanguageSwitch: React.FC<LanguageSwitchProps> = ({
           <button
             key={opt.code}
             type="button"
-            onClick={() => setLanguage(opt.code)}
+            onClick={() => setLanguage?.(opt.code)}
             aria-pressed={active}
             aria-label={opt.label}
+            tabIndex={inert ? -1 : undefined}
+            disabled={!setLanguage}
             className={`min-h-[30px] rounded-full px-2.5 text-[11px] font-semibold transition-colors ${
               active
                 ? light
@@ -87,7 +93,8 @@ export const LanguageSwitch: React.FC<LanguageSwitchProps> = ({
 
 interface AuthShellProps {
   language: Language;
-  setLanguage: (language: Language) => void;
+  /** Optional: without it the language pills render read-only rather than crash. */
+  setLanguage?: (language: Language) => void;
   isRegistering: boolean;
   /**
    * When false, a calm amber strip sits above the form reminding the shopkeeper
@@ -138,13 +145,13 @@ export const AuthShell: React.FC<AuthShellProps> = ({
   const hasLegal = Boolean(onOpenPrivacy && onOpenTerms && onOpenSecurity);
 
   return (
-    <div className="min-h-screen bg-[#f6f7f9] text-slate-900 lg:flex">
+    <div className="min-h-screen overflow-x-hidden bg-[#f6f7f9] text-slate-900 lg:flex">
       {/* ---------------------------------------------------------------
           STORY PANEL — desktop and up
           --------------------------------------------------------------- */}
       <aside
         aria-label="CountUp"
-        className="relative hidden w-[46%] max-w-[40rem] shrink-0 overflow-hidden bg-emerald-950 lg:sticky lg:top-0 lg:flex lg:h-screen lg:flex-col"
+        className="relative hidden w-[46%] max-w-[40rem] shrink-0 overflow-x-hidden overflow-y-auto bg-emerald-950 lg:sticky lg:top-0 lg:flex lg:h-screen lg:flex-col"
       >
         {/* Layered emerald light so the panel reads as depth, not a flat block */}
         <div
@@ -170,15 +177,19 @@ export const AuthShell: React.FC<AuthShellProps> = ({
           }}
         />
 
-        <div className="relative flex flex-1 flex-col justify-between p-10 xl:p-14">
+        <div className="relative flex min-h-full flex-1 flex-col justify-between gap-10 p-10 xl:p-14">
           <div className="flex items-center justify-between gap-4">
             <AuthWordmark muted />
-            <LanguageSwitch
-              language={language}
-              setLanguage={setLanguage}
-              ariaLabel={m.changeLanguage}
-              tone="light"
-            />
+            {/* Phone header carries the only screen-reader/tab-visible switch. */}
+            <div aria-hidden="true">
+              <LanguageSwitch
+                language={language}
+                setLanguage={setLanguage}
+                ariaLabel={m.changeLanguage}
+                tone="light"
+                inert
+              />
+            </div>
           </div>
 
           <div className="max-w-md py-12">
@@ -219,7 +230,7 @@ export const AuthShell: React.FC<AuthShellProps> = ({
                 {c.footer}
               </p>
             </div>
-            <p className="text-[11.5px] font-medium text-emerald-100/50">{c.trustNote}</p>
+            <p className="text-[11.5px] font-medium text-emerald-100/70">{c.trustNote}</p>
           </div>
         </div>
       </aside>
@@ -239,7 +250,7 @@ export const AuthShell: React.FC<AuthShellProps> = ({
                 'radial-gradient(22rem 16rem at 100% 120%, rgba(45,212,191,0.25), transparent 60%)',
             }}
           />
-          <div className="relative flex items-center justify-between gap-2">
+          <div className="relative flex flex-wrap items-center justify-between gap-2">
             <AuthWordmark muted />
             <LanguageSwitch
               language={language}

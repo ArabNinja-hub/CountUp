@@ -48,6 +48,10 @@ export interface EmailAuthCopy {
   otpEmailLabel: string;
   /** Word between the password sign-in and the Google button ("or"). */
   orDivider: string;
+  /** "Repeat password" — used when confirming a new password, not a PIN. */
+  confirmPasswordLabelAgain: string;
+  /** Mismatch message for two new passwords (PINs have their own wording). */
+  newPasswordsDontMatch: string;
   /** Shown beside the form when the shopkeeper is creating an account. */
   asideCreate: string;
   /** Shown beside the form when the shopkeeper is signing in. */
@@ -96,6 +100,8 @@ export const emailAuthCopy: Record<Language, EmailAuthCopy> = {
     newPasswordSaved: 'New password saved. Open your shop below.',
     otpEmailLabel: '6-digit code',
     orDivider: 'or',
+    confirmPasswordLabelAgain: 'Repeat new password',
+    newPasswordsDontMatch: 'The two new passwords do not match.',
     asideCreate:
       'Set up your shop book once. Record sales, stock and credit every day, even when the network is down.',
     asideSignIn: 'Your records stay on this phone and sync when the network returns.',
@@ -142,6 +148,8 @@ export const emailAuthCopy: Record<Language, EmailAuthCopy> = {
     newPasswordSaved: 'Password ipya yabikwa. Isuleni shopu muno.',
     otpEmailLabel: 'Code ya manambala 6',
     orDivider: 'nelyo',
+    confirmPasswordLabelAgain: 'Bwelezeleni password ipya',
+    newPasswordsDontMatch: 'Ama password yabili yapya tayafwanana.',
     asideCreate:
       'Bikeni icitalo ca malonda kapamo. Lembeni amalonda, ifipe ne makongole cila bushiku, nangu tapali neti.',
     asideSignIn: 'Ifyebo fyenu fishala pa foni iyi kabili filebikwa nga neti yabwela.',
@@ -188,6 +196,8 @@ export const emailAuthCopy: Record<Language, EmailAuthCopy> = {
     newPasswordSaved: 'Password yatsopano yasungidwa. Tsegulani sitolo pansipa.',
     otpEmailLabel: 'Code ya manambala 6',
     orDivider: 'kapena',
+    confirmPasswordLabelAgain: 'Bwerezani password yatsopano',
+    newPasswordsDontMatch: 'Ma password awiri atsopano sakugwirizana.',
     asideCreate:
       'Konzani buku la sitolo kamodzi. Lembani malonda, katundu ndi mangawa tsiku lililonse, ngakhale palibe net.',
     asideSignIn: 'Zolembedwa zanu zimakhala pa foni pano ndipo zimasungidwa net ikabweranso.',

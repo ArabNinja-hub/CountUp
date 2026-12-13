@@ -59,6 +59,9 @@ export const AdminLoginPanel: React.FC<AdminLoginPanelProps> = ({
     language,
     setLanguage,
   } = useShop();
+  // Older hosts and test harnesses may not expose the language setter; the
+  // panel must still render rather than crash on a missing optional control.
+  const changeLanguage = typeof setLanguage === 'function' ? setLanguage : undefined;
   const m = menuCopy[language] ?? menuCopy.en;
   const c = authCopy[language] ?? authCopy.en;
   const [email, setEmail] = useState('');
@@ -157,7 +160,7 @@ export const AdminLoginPanel: React.FC<AdminLoginPanelProps> = ({
   return (
     <AuthShell
       language={language}
-      setLanguage={setLanguage}
+      setLanguage={changeLanguage}
       isRegistering={false}
       onOpenHelp={onOpenHelp}
       formLabel={m.adminTitle}
@@ -243,6 +246,7 @@ export const AdminLoginPanel: React.FC<AdminLoginPanelProps> = ({
             label={m.totpLabel}
             icon={Smartphone}
             numeric
+            digits={6}
             mono
             align="center"
             autoComplete="one-time-code"
