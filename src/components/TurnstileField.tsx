@@ -25,6 +25,8 @@ declare global {
 interface TurnstileFieldProps {
   onTokenChange: (token: string | undefined, ready: boolean) => void;
   resetSignal?: number;
+  securityCheck?: string;
+  protectedNote?: string;
 }
 
 const TURNSTILE_SCRIPT_SRC =
@@ -33,6 +35,8 @@ const TURNSTILE_SCRIPT_SRC =
 export const TurnstileField: React.FC<TurnstileFieldProps> = ({
   onTokenChange,
   resetSignal = 0,
+  securityCheck = 'Security check',
+  protectedNote = 'Protected by SMS one-time verification code',
 }) => {
   const siteKey = getTurnstileSiteKey();
   const containerRef = useRef<HTMLDivElement>(null);
@@ -103,14 +107,14 @@ export const TurnstileField: React.FC<TurnstileFieldProps> = ({
     return (
       <div className="flex items-center gap-2 rounded-xl border border-emerald-100 bg-emerald-50/70 px-3 py-2 text-xs text-emerald-900">
         <ShieldCheck className="h-4 w-4 shrink-0 text-emerald-700" />
-        <span>Protected by SMS one-time verification code</span>
+        <span>{protectedNote}</span>
       </div>
     );
   }
 
   return (
     <div className="space-y-1.5">
-      <p className="text-xs font-semibold text-slate-600">Security check</p>
+      <p className="text-xs font-semibold text-slate-600">{securityCheck}</p>
       <div
         ref={containerRef}
         data-testid="turnstile-widget"

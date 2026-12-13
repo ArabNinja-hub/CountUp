@@ -21,6 +21,7 @@ import {
   CircleHelp,
 } from 'lucide-react';
 import { Language } from '../types';
+import { menuCopy } from '../i18n/screenText';
 import { DeleteShopModal } from './DeleteShopModal';
 import { ChangePinModal } from './ChangePinModal';
 import { DataTools } from './DataTools';
@@ -77,6 +78,8 @@ export const Header: React.FC<{ onOpenHelp: () => void }> = ({ onOpenHelp }) => 
     nya: { label: 'Chinyanja' },
   };
 
+  const m = menuCopy[language] ?? menuCopy.en;
+
   const lowStockCount = items.filter((i) => i.quantity <= i.lowStockThreshold).length;
   const debtCustomerCount = customers.filter((c) => c.totalOwed > 0).length;
 
@@ -124,10 +127,10 @@ export const Header: React.FC<{ onOpenHelp: () => void }> = ({ onOpenHelp }) => 
             )}
             <span className="hidden sm:inline text-[11px]">
               {!isOnline
-                ? 'Offline'
+                ? m.offline
                 : pendingSyncCount > 0
-                  ? `${pendingSyncCount} unsynced`
-                  : 'Synced'}
+                  ? m.unsynced(pendingSyncCount)
+                  : m.synced}
             </span>
           </button>
 
@@ -138,7 +141,7 @@ export const Header: React.FC<{ onOpenHelp: () => void }> = ({ onOpenHelp }) => 
                 setShowLangMenu(!showLangMenu);
                 setShowSettingsMenu(false);
               }}
-              aria-label="Change language"
+              aria-label={m.changeLanguage}
               className="flex min-h-[36px] items-center gap-1 bg-emerald-800/60 hover:bg-emerald-800 border border-emerald-700/60 px-2 sm:px-2.5 py-1.5 rounded-lg text-xs font-semibold uppercase tracking-wider text-white"
             >
               <Globe className="hidden sm:block w-3.5 h-3.5 text-emerald-300" />
@@ -150,7 +153,7 @@ export const Header: React.FC<{ onOpenHelp: () => void }> = ({ onOpenHelp }) => 
               <div className="absolute right-0 mt-2 w-40 bg-white rounded-xl shadow-xl border border-slate-200 py-1.5 text-slate-900 z-50">
                 <div className="px-3 py-1.5 border-b border-slate-100">
                   <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">
-                    Language
+                    {m.language}
                   </span>
                 </div>
                 {(Object.keys(langNames) as Language[]).map((langKey) => (
@@ -179,8 +182,8 @@ export const Header: React.FC<{ onOpenHelp: () => void }> = ({ onOpenHelp }) => 
           <button
             type="button"
             onClick={onOpenHelp}
-            aria-label="Open instruction guide"
-            title="Help guide"
+            aria-label={m.helpGuide}
+            title={m.helpGuide}
             className="h-9 w-9 rounded-lg hover:bg-emerald-700 flex items-center justify-center text-emerald-100 transition-colors"
           >
             <CircleHelp className="w-5 h-5" />
@@ -194,7 +197,7 @@ export const Header: React.FC<{ onOpenHelp: () => void }> = ({ onOpenHelp }) => 
                 setShowLangMenu(false);
               }}
               className="w-9 h-9 rounded-lg bg-emerald-800 hover:bg-emerald-700 flex items-center justify-center border border-emerald-700/80 text-white transition-colors"
-              aria-label="Settings"
+              aria-label={m.settings}
             >
               <Settings className="w-4 h-4" />
             </button>
@@ -217,8 +220,8 @@ export const Header: React.FC<{ onOpenHelp: () => void }> = ({ onOpenHelp }) => 
                   >
                     <Store className="w-4 h-4 text-emerald-600" />
                     <div className="flex-1">
-                      <p className="font-semibold">Subscription Plan</p>
-                      <p className="text-[10px] text-slate-400">Manage your plan & billing</p>
+                      <p className="font-semibold">{m.subscription}</p>
+                      <p className="text-[10px] text-slate-400">{m.subscriptionHint}</p>
                     </div>
                   </button>
 
@@ -231,7 +234,7 @@ export const Header: React.FC<{ onOpenHelp: () => void }> = ({ onOpenHelp }) => 
                     className="w-full text-left px-3.5 py-2 text-xs flex items-center space-x-2.5 hover:bg-slate-50 text-slate-700 transition-colors"
                   >
                     <FileText className="w-4 h-4 text-slate-500" />
-                    <span>Privacy Policy</span>
+                    <span>{m.privacy}</span>
                   </button>
 
                   <button
@@ -242,7 +245,7 @@ export const Header: React.FC<{ onOpenHelp: () => void }> = ({ onOpenHelp }) => 
                     className="w-full text-left px-3.5 py-2 text-xs flex items-center space-x-2.5 hover:bg-slate-50 text-slate-700 transition-colors"
                   >
                     <Shield className="w-4 h-4 text-slate-500" />
-                    <span>Terms of Service</span>
+                    <span>{m.terms}</span>
                   </button>
 
                   <button
@@ -253,7 +256,7 @@ export const Header: React.FC<{ onOpenHelp: () => void }> = ({ onOpenHelp }) => 
                     className="w-full text-left px-3.5 py-2 text-xs flex items-center space-x-2.5 hover:bg-slate-50 text-slate-700 transition-colors"
                   >
                     <Lock className="w-4 h-4 text-slate-500" />
-                    <span>Security</span>
+                    <span>{m.security}</span>
                   </button>
 
                   {isAdmin && (
@@ -266,8 +269,8 @@ export const Header: React.FC<{ onOpenHelp: () => void }> = ({ onOpenHelp }) => 
                     >
                       <ShieldCheck className="w-4 h-4 text-emerald-700" />
                       <div className="flex-1">
-                        <p className="font-semibold">Platform Admin</p>
-                        <p className="text-[10px] text-slate-400">Shops, plans & deactivation</p>
+                        <p className="font-semibold">{m.platformAdmin}</p>
+                        <p className="text-[10px] text-slate-400">{m.platformAdminHint}</p>
                       </div>
                     </button>
                   )}
@@ -280,7 +283,7 @@ export const Header: React.FC<{ onOpenHelp: () => void }> = ({ onOpenHelp }) => 
                     className="w-full text-left px-3.5 py-2 text-xs flex items-center space-x-2.5 hover:bg-slate-50 text-slate-700 transition-colors"
                   >
                     <KeyRound className="w-4 h-4 text-emerald-700" />
-                    <span>Account &amp; cloud access</span>
+                    <span>{m.accountAccess}</span>
                   </button>
 
                   {/* Change PIN */}
@@ -292,7 +295,7 @@ export const Header: React.FC<{ onOpenHelp: () => void }> = ({ onOpenHelp }) => 
                     className="w-full text-left px-3.5 py-2 text-xs flex items-center space-x-2.5 hover:bg-slate-50 text-slate-700 transition-colors"
                   >
                     <KeyRound className="w-4 h-4 text-slate-500" />
-                    <span>Change PIN</span>
+                    <span>{m.changePin}</span>
                   </button>
 
                   {/* One place for backups, CSV exports and legacy import. */}
@@ -304,7 +307,7 @@ export const Header: React.FC<{ onOpenHelp: () => void }> = ({ onOpenHelp }) => 
                     className="w-full text-left px-3.5 py-2 text-xs flex items-center space-x-2.5 hover:bg-slate-50 text-slate-700 transition-colors"
                   >
                     <Download className="w-4 h-4 text-slate-500" />
-                    <span>Data &amp; backups</span>
+                    <span>{m.dataBackups}</span>
                   </button>
                 </div>
 
@@ -318,7 +321,7 @@ export const Header: React.FC<{ onOpenHelp: () => void }> = ({ onOpenHelp }) => 
                   className="w-full text-left px-3.5 py-2 text-xs flex items-center space-x-2.5 text-slate-700 hover:bg-slate-50 transition-colors font-medium"
                 >
                   <Lock className="w-4 h-4 text-emerald-700" />
-                  <span>Lock screen</span>
+                  <span>{m.lockScreen}</span>
                 </button>
 
                 <button
@@ -329,7 +332,7 @@ export const Header: React.FC<{ onOpenHelp: () => void }> = ({ onOpenHelp }) => 
                   className="w-full text-left px-3.5 py-2 text-xs flex items-center space-x-2.5 text-slate-700 hover:bg-rose-50 hover:text-rose-700 transition-colors"
                 >
                   <Trash2 className="w-4 h-4" />
-                  <span>Delete Shop &amp; Data</span>
+                  <span>{m.deleteShop}</span>
                 </button>
 
                 <button
@@ -441,18 +444,13 @@ export const Header: React.FC<{ onOpenHelp: () => void }> = ({ onOpenHelp }) => 
             {lowStockCount > 0 && (
               <span className="flex items-center space-x-1 text-amber-800 bg-amber-100 px-2 py-0.5 rounded">
                 <AlertTriangle className="w-3 h-3" />
-                <span>
-                  {lowStockCount} item{lowStockCount > 1 ? 's' : ''} low on stock
-                </span>
+                <span>{m.lowOnStock(lowStockCount)}</span>
               </span>
             )}
             {debtCustomerCount > 0 && (
               <span className="flex items-center space-x-1 text-amber-800 bg-amber-100 px-2 py-0.5 rounded">
                 <BookUser className="w-3 h-3" />
-                <span>
-                  {debtCustomerCount} {debtCustomerCount === 1 ? 'customer owes' : 'customers owe'}{' '}
-                  you money
-                </span>
+                <span>{m.owesYou(debtCustomerCount)}</span>
               </span>
             )}
           </div>
