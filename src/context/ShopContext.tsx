@@ -192,7 +192,8 @@ interface ShopContextType {
   ) => Promise<ShopUnlockStatus>;
   registerShopEmailAccount: (
     email: string,
-    password: string
+    password: string,
+    captchaToken?: string
   ) => Promise<{ needsEmailCode: boolean }>;
   sendShopResetEmail: (email: string, captchaToken?: string) => Promise<void>;
   saveNewShopPassword: (password: string) => Promise<ShopUnlockStatus>;
@@ -1486,12 +1487,13 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const registerShopEmailAccount = async (
     email: string,
-    password: string
+    password: string,
+    captchaToken?: string
   ): Promise<{ needsEmailCode: boolean }> => {
     if (!navigator.onLine) {
       throw new Error('Connect to the internet to create your account.');
     }
-    const result = await signUpWithShopEmail(email, password);
+    const result = await signUpWithShopEmail(email, password, captchaToken);
     if (result.identity) {
       await applyVerifiedIdentity(result.identity);
     }
