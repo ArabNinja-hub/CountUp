@@ -674,9 +674,7 @@ export const StockScreen: React.FC<{ initialAdd?: boolean; onConsumedInitialAdd?
                 (previewMargin.isLoss ? (
                   <div className="p-2 bg-amber-50 rounded-xl border border-amber-300 text-[11px] text-amber-900 flex items-start gap-1.5">
                     <AlertTriangle className="w-3.5 h-3.5 shrink-0 mt-0.5" />
-                    <span>
-                      {s.wouldLose(formatKwacha(Math.abs(previewMargin.profit)))}
-                    </span>
+                    <span>{s.wouldLose(formatKwacha(Math.abs(previewMargin.profit)))}</span>
                   </div>
                 ) : (
                   <div className="p-2 bg-emerald-50 rounded-xl border border-emerald-200 text-[11px] text-emerald-900 flex items-center justify-between">

@@ -448,9 +448,7 @@ export const SellScreen: React.FC<SellScreenProps> = ({ onOpenPlan, onGoToStock 
       {/* If MoMo is selected: Zambian Operator Selection */}
       {paymentType === 'momo' && (
         <div className="p-2.5 bg-sky-50/80 border border-sky-200 rounded-xl space-y-1.5">
-          <span className="text-[11px] font-semibold text-sky-950 block">
-            {c.whichNetwork}
-          </span>
+          <span className="text-[11px] font-semibold text-sky-950 block">{c.whichNetwork}</span>
           <div className="grid grid-cols-3 gap-2">
             {(
               [
@@ -1028,9 +1026,7 @@ export const SellScreen: React.FC<SellScreenProps> = ({ onOpenPlan, onGoToStock 
                     <span className="tabular-nums font-medium">{formatKwacha(totalAmount)}</span>
                   </div>
                   <div className="flex justify-between text-slate-500">
-                    <span>
-                      {missingCostRevenue > 0 ? c.profitKnownCosts : c.profitOnSale}
-                    </span>
+                    <span>{missingCostRevenue > 0 ? c.profitKnownCosts : c.profitOnSale}</span>
                     <span className="tabular-nums text-emerald-700 font-semibold">
                       {formatKwacha(estimatedProfit)}
                     </span>
@@ -1166,9 +1162,7 @@ export const SellScreen: React.FC<SellScreenProps> = ({ onOpenPlan, onGoToStock 
             <div className="w-14 h-14 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center mx-auto mb-3">
               <CheckCircle2 className="w-8 h-8" />
             </div>
-            <h3 className="text-lg font-black text-slate-900 tracking-tight">
-              {c.saleRecorded}
-            </h3>
+            <h3 className="text-lg font-black text-slate-900 tracking-tight">{c.saleRecorded}</h3>
             {lastCompletedSale.receiptNumber && (
               <p className="mt-1 text-[10px] text-slate-500 break-all">
                 {c.receiptNo(lastCompletedSale.receiptNumber)}

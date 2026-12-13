@@ -948,8 +948,7 @@ export const sellCopy: Record<Language, SellCopy> = {
     payQuestion: 'Umushiti alipila shani?',
     cashNow: 'Indalama shalipilwa nomba.',
     momoNote: (operator) => `Ulupapulo lwalembwa na ${operator}.`,
-    creditNote:
-      'Takuli ndalama nomba. Indalama shonse shiikwa ku ngongole ya umushiti.',
+    creditNote: 'Takuli ndalama nomba. Indalama shonse shiikwa ku ngongole ya umushiti.',
     cashGiven: 'Indalama ishapokelewa (tekesha)',
     cashGivenAria: 'Indalama ishalipilwa',
     changeToReturn: 'Cilipo cakubwesha',
@@ -964,8 +963,7 @@ export const sellCopy: Record<Language, SellCopy> = {
     andOwes: (amount) => ` no akwete ${amount}`,
     addToSameAccount: '. Ongeleni uku kushitisha ku aka ka akawunti, te kubwatila akabi.',
     useName: (name) => `Bomfeni ${name}`,
-    noCreditCustomers:
-      'Takuli bashiti ba ngongole. Konenkeleni Umushiti mupya no kwisa ishina.',
+    noCreditCustomers: 'Takuli bashiti ba ngongole. Konenkeleni Umushiti mupya no kwisa ishina.',
     searchCustomer: 'Loleni umushiti…',
     owes: (amount) => `akwete ${amount}`,
     cleared: 'shapwa',
@@ -1078,8 +1076,7 @@ export const sellCopy: Record<Language, SellCopy> = {
     subtotal: 'Zonse',
     profitOnSale: 'Pindu pa malonda awa',
     profitKnownCosts: 'Pindu pa mitengo yodziwika',
-    profitExcludes: (amount) =>
-      `Pindu sikuphatikiza ${amount} mu malonda osadziwika mtengo.`,
+    profitExcludes: (amount) => `Pindu sikuphatikiza ${amount} mu malonda osadziwika mtengo.`,
     totalDue: 'Zonse zolipira',
     each: (amount) => `${amount} chilichonse`,
     remove: 'Chotsani',
@@ -1198,8 +1195,7 @@ export const stockCopy: Record<Language, StockCopy> = {
     noArchived: 'No archived products',
     nothingLow: 'Nothing is running low',
     archivedHint: 'Archived products stay available here and can be restored at any time.',
-    lowHint:
-      'Every product is above its warning level. You will see it here when stock drops.',
+    lowHint: 'Every product is above its warning level. You will see it here when stock drops.',
     productName: 'Product Name',
     sellingCol: 'Selling Price',
     costCol: 'Cost Price',
