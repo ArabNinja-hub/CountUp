@@ -15,6 +15,7 @@ import {
   WifiOff,
 } from 'lucide-react';
 import { Language } from '../types';
+import { authCopy } from '../i18n/screenText';
 import type { PendingPinResetSummary } from '../../shared/edgeAuthDomain';
 import { BrandMark } from './BrandMark';
 import { LegalPages } from './LegalPages';
@@ -80,6 +81,8 @@ export const AuthScreen: React.FC<{ onOpenHelp: () => void; onAdminSignedIn: () 
     { code: 'nya', label: 'Chinyanja' },
   ];
 
+  const c = authCopy[language] ?? authCopy.en;
+
   // ---------------------------------------------------------------
   // MODE 1: OFFLINE SAME-DEVICE SCREEN LOCK
   // ---------------------------------------------------------------
@@ -88,7 +91,7 @@ export const AuthScreen: React.FC<{ onOpenHelp: () => void; onAdminSignedIn: () 
       e.preventDefault();
       setError('');
       if (!/^\d{4}$/.test(pin)) {
-        setError('Enter your 4-digit shop PIN.');
+        setError(c.enterPin4);
         return;
       }
       setBusy(true);
@@ -97,11 +100,9 @@ export const AuthScreen: React.FC<{ onOpenHelp: () => void; onAdminSignedIn: () 
         if (!res.unlocked) {
           setPin('');
           if (res.lockedOut && res.remainingLockoutMs > 0) {
-            setError(
-              `Too many incorrect PIN tries on this phone. Wait ${formatLockoutDuration(res.remainingLockoutMs)} before trying again.`
-            );
+            setError(c.tooManyTries(formatLockoutDuration(res.remainingLockoutMs)));
           } else {
-            setError('Incorrect PIN. Check your 4-digit PIN and try again.');
+            setError(c.wrongPin);
           }
         }
       } finally {
@@ -114,7 +115,7 @@ export const AuthScreen: React.FC<{ onOpenHelp: () => void; onAdminSignedIn: () 
         <div className="mx-auto flex w-full max-w-md items-center justify-between gap-2 px-4 pt-3 sm:pt-5">
           <div className="flex items-center gap-1.5 rounded-xl bg-white/90 px-3 py-1.5 text-xs font-semibold text-slate-600 shadow-xs ring-1 ring-slate-200/80">
             <Lock className="h-3.5 w-3.5 text-emerald-700" />
-            <span>Screen locked</span>
+            <span>{c.lockedBadge}</span>
           </div>
           <button
             type="button"
@@ -122,20 +123,18 @@ export const AuthScreen: React.FC<{ onOpenHelp: () => void; onAdminSignedIn: () 
             className="flex min-h-[40px] items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-bold text-emerald-800 hover:bg-emerald-100 transition-colors"
           >
             <BookOpen className="h-4 w-4" />
-            <span>Help</span>
+            <span>{c.help}</span>
           </button>
         </div>
 
         <div className="px-4 pt-3 pb-4 text-center sm:pt-5 sm:pb-6">
           <BrandMark />
-          <p className="mt-1 text-xs font-medium text-slate-500">
-            Unlock works offline on this phone
-          </p>
+          <p className="mt-1 text-xs font-medium text-slate-500">{c.unlockOfflineNote}</p>
         </div>
 
         <div className="flex-1 flex flex-col justify-start px-4 pb-6">
           <div className="mx-auto w-full max-w-md rounded-2xl border border-slate-200/90 bg-white p-5 shadow-sm sm:p-6">
-            <h2 className="text-lg font-extrabold text-slate-900">Unlock {shop.name}</h2>
+            <h2 className="text-lg font-extrabold text-slate-900">{c.unlockShop(shop.name)}</h2>
             <p className="mt-1 text-xs text-slate-500 font-mono">{shop.ownerPhone}</p>
 
             {error && (
@@ -173,7 +172,7 @@ export const AuthScreen: React.FC<{ onOpenHelp: () => void; onAdminSignedIn: () 
                 disabled={busy || pin.length !== 4}
                 className="flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl bg-emerald-900 py-3 text-sm font-bold text-white shadow-sm hover:bg-emerald-950 disabled:opacity-50"
               >
-                <span>{busy ? 'Unlocking…' : 'Unlock shop'}</span>
+                <span>{busy ? c.unlocking : c.unlockBtn}</span>
                 <ArrowRight className="h-4 w-4" />
               </button>
 
@@ -184,7 +183,7 @@ export const AuthScreen: React.FC<{ onOpenHelp: () => void; onAdminSignedIn: () 
                 className="flex min-h-[40px] w-full items-center justify-center gap-1.5 text-xs font-semibold text-rose-700 hover:text-rose-900"
               >
                 <LogOut className="h-3.5 w-3.5" />
-                <span>Sign out of this shop</span>
+                <span>{c.signOutShop}</span>
               </button>
             </form>
           </div>
@@ -228,11 +227,11 @@ export const AuthScreen: React.FC<{ onOpenHelp: () => void; onAdminSignedIn: () 
     setError('');
     setInfoMessage('');
     if (!isOnline) {
-      setError('Connect to the internet to receive your SMS verification code.');
+      setError(c.needInternet);
       return;
     }
     if (!captchaReady) {
-      setError('Complete the security check first.');
+      setError(c.captchaFirst);
       return;
     }
     setBusy(true);
@@ -240,9 +239,9 @@ export const AuthScreen: React.FC<{ onOpenHelp: () => void; onAdminSignedIn: () 
       const { phoneE164 } = await sendPhoneVerificationCode(phone, captchaToken);
       setVerifiedPhoneE164(phoneE164);
       setStep('otp');
-      setInfoMessage(`We sent a 6-digit SMS code to ${phoneE164}.`);
+      setInfoMessage(c.codeSent(phoneE164));
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not send SMS code. Try again.');
+      setError(err instanceof Error ? err.message : c.smsFailed);
       setCaptchaReset((n) => n + 1);
     } finally {
       setBusy(false);
@@ -254,7 +253,7 @@ export const AuthScreen: React.FC<{ onOpenHelp: () => void; onAdminSignedIn: () 
     setError('');
     setInfoMessage('');
     if (!/^\d{6}$/.test(otpCode.trim())) {
-      setError('Enter the 6-digit SMS verification code.');
+      setError(c.enterOtp6);
       return;
     }
     setBusy(true);
@@ -266,27 +265,21 @@ export const AuthScreen: React.FC<{ onOpenHelp: () => void; onAdminSignedIn: () 
         setIsRegistering(false);
         if (status.pendingPinReset?.status === 'ready') {
           setStep('complete_approved_reset');
-          setInfoMessage(
-            'Your 72-hour support-approved PIN reset is ready. Choose a new 4-digit shop PIN below.'
-          );
+          setInfoMessage(c.msgApprovedReady);
         } else if (status.isLockedOut) {
           setStep('recover_pin');
-          setInfoMessage(
-            status.isRecoveryLockedOut
-              ? 'Both PIN and recovery-code entry are temporarily locked for this shop. Wait for the cooldown or contact support for a 72-hour PIN reset.'
-              : 'New-device PIN sign-in is currently locked for this shop. Enter your one-time recovery code to set a new PIN.'
-          );
+          setInfoMessage(status.isRecoveryLockedOut ? c.msgBothLocked : c.msgPinLocked);
         } else {
           setStep('unlock_pin');
-          setInfoMessage('Phone verified. Enter your 4-digit shop PIN to unlock your shop.');
+          setInfoMessage(c.msgPhoneVerified);
         }
       } else {
         setIsRegistering(true);
         setStep('register_details');
-        setInfoMessage('Phone verified. Choose your shop name and 4-digit PIN.');
+        setInfoMessage(c.msgPhoneVerifiedRegister);
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Invalid or expired SMS code.');
+      setError(err instanceof Error ? err.message : c.invalidCode);
     } finally {
       setBusy(false);
     }
@@ -296,22 +289,22 @@ export const AuthScreen: React.FC<{ onOpenHelp: () => void; onAdminSignedIn: () 
     e.preventDefault();
     setError('');
     if (!shopName.trim()) {
-      setError('Enter your shop name.');
+      setError(c.enterShopName);
       return;
     }
     if (!/^\d{4}$/.test(pin)) {
-      setError('Choose a PIN with exactly 4 numbers.');
+      setError(c.pinFourNumbers);
       return;
     }
     if (pin !== confirmPin) {
-      setError('The two PINs do not match.');
+      setError(c.pinsDontMatch);
       return;
     }
     setBusy(true);
     try {
       await completeShopRegistration(shopName.trim(), pin);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not register shop. Try again.');
+      setError(err instanceof Error ? err.message : c.registerFailed);
     } finally {
       setBusy(false);
     }
@@ -329,7 +322,7 @@ export const AuthScreen: React.FC<{ onOpenHelp: () => void; onAdminSignedIn: () 
       await unlockCloudShopWithPin(pin);
     } catch (err) {
       setPin('');
-      setError(err instanceof Error ? err.message : 'Incorrect PIN. Try again.');
+      setError(err instanceof Error ? err.message : c.wrongPinRetry);
     } finally {
       setBusy(false);
     }
@@ -339,22 +332,22 @@ export const AuthScreen: React.FC<{ onOpenHelp: () => void; onAdminSignedIn: () 
     e.preventDefault();
     setError('');
     if (!recoveryCode.trim()) {
-      setError('Enter your one-time recovery code.');
+      setError(c.enterRecovery);
       return;
     }
     if (!/^\d{4}$/.test(newPinValue(pin))) {
-      setError('Choose a new PIN with exactly 4 numbers.');
+      setError(c.pinFourNumbers);
       return;
     }
     if (pin !== confirmPin) {
-      setError('The two new PINs do not match.');
+      setError(c.newPinsDontMatch);
       return;
     }
     setBusy(true);
     try {
       await recoverCloudShopPin(recoveryCode, pin);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Recovery code could not be verified.');
+      setError(err instanceof Error ? err.message : c.recoveryFailed);
     } finally {
       setBusy(false);
     }
@@ -368,20 +361,18 @@ export const AuthScreen: React.FC<{ onOpenHelp: () => void; onAdminSignedIn: () 
     e.preventDefault();
     setError('');
     if (!/^\d{4}$/.test(newPinValue(pin))) {
-      setError('Choose a new PIN with exactly 4 numbers.');
+      setError(c.pinFourNumbers);
       return;
     }
     if (pin !== confirmPin) {
-      setError('The two new PINs do not match.');
+      setError(c.newPinsDontMatch);
       return;
     }
     setBusy(true);
     try {
       await completeApprovedCloudPinReset(pin);
     } catch (err) {
-      setError(
-        err instanceof Error ? err.message : 'Could not complete approved PIN reset. Try again.'
-      );
+      setError(err instanceof Error ? err.message : c.resetFailed);
     } finally {
       setBusy(false);
     }
@@ -414,16 +405,14 @@ export const AuthScreen: React.FC<{ onOpenHelp: () => void; onAdminSignedIn: () 
           className="flex min-h-[40px] items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-bold text-emerald-800 hover:bg-emerald-100 transition-colors"
         >
           <BookOpen className="h-4 w-4" />
-          <span>Help</span>
+          <span>{c.help}</span>
         </button>
       </div>
 
       {/* Brand Header */}
       <div className="px-4 pt-3 pb-4 text-center sm:pt-5 sm:pb-6">
         <BrandMark />
-        <p className="mt-1 text-xs font-medium text-slate-500">
-          Simple sales, stock &amp; credit for Zambian shops
-        </p>
+        <p className="mt-1 text-xs font-medium text-slate-500">{c.tagline}</p>
       </div>
 
       <div className="flex-1 flex flex-col justify-start px-4 pb-6">
@@ -442,7 +431,7 @@ export const AuthScreen: React.FC<{ onOpenHelp: () => void; onAdminSignedIn: () 
                     : 'text-slate-500 hover:text-slate-700'
                 }`}
               >
-                New shop
+                {c.newShop}
               </button>
               <button
                 type="button"
@@ -456,7 +445,7 @@ export const AuthScreen: React.FC<{ onOpenHelp: () => void; onAdminSignedIn: () 
                     : 'text-slate-500 hover:text-slate-700'
                 }`}
               >
-                {t.logInBtn}
+                {c.login}
               </button>
             </div>
           )}
@@ -469,7 +458,7 @@ export const AuthScreen: React.FC<{ onOpenHelp: () => void; onAdminSignedIn: () 
               className="mb-3 inline-flex min-h-[36px] items-center gap-1.5 text-xs font-bold text-emerald-800 hover:text-emerald-950"
             >
               <ArrowLeft className="h-3.5 w-3.5" />
-              <span>Change phone number ({verifiedPhoneE164 || phone})</span>
+              <span>{c.changePhone(verifiedPhoneE164 || phone)}</span>
             </button>
           )}
 
@@ -477,35 +466,35 @@ export const AuthScreen: React.FC<{ onOpenHelp: () => void; onAdminSignedIn: () 
             <h2 className="text-lg font-extrabold text-slate-900">
               {step === 'phone'
                 ? isRegistering
-                  ? 'Create your shop'
-                  : 'Sign in to your shop'
+                  ? c.titleCreate
+                  : c.titleSignIn
                 : step === 'otp'
-                  ? 'Enter SMS verification code'
+                  ? c.titleOtp
                   : step === 'register_details'
-                    ? 'Set up your shop & PIN'
+                    ? c.titleRegister
                     : step === 'unlock_pin'
-                      ? 'Enter your shop PIN'
-                      : 'Recover shop PIN'}
+                      ? c.titleUnlock
+                      : c.titleRecover}
             </h2>
             <p className="text-xs text-slate-500 mt-0.5">
               {step === 'phone'
                 ? isRegistering
-                  ? 'Verify your MTN, Airtel, or Zamtel number to start your free trial.'
-                  : 'Verify your mobile number with an SMS code, then enter your 4-digit PIN.'
+                  ? c.subCreate
+                  : c.subSignIn
                 : step === 'otp'
-                  ? 'Enter the 6-digit code sent to your phone.'
+                  ? c.subOtp
                   : step === 'register_details'
-                    ? 'Choose a 4-digit PIN for fast daily offline unlocking.'
+                    ? c.subRegister
                     : step === 'unlock_pin'
-                      ? 'Your PIN protects your shop even if someone swaps your SIM card.'
-                      : 'Enter the one-time recovery code saved when you created your shop.'}
+                      ? c.subUnlock
+                      : c.subRecover}
             </p>
           </div>
 
           {!isOnline && (
             <div className="mb-3 flex items-center gap-2 rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs font-medium text-amber-900">
               <WifiOff className="h-4 w-4 shrink-0 text-amber-700" />
-              <span>Connect to the internet for SMS verification on a new session.</span>
+              <span>{c.offlineNeedNet}</span>
             </div>
           )}
 
@@ -553,6 +542,8 @@ export const AuthScreen: React.FC<{ onOpenHelp: () => void; onAdminSignedIn: () 
 
               <TurnstileField
                 resetSignal={captchaReset}
+                securityCheck={c.securityCheck}
+                protectedNote={c.protectedNote}
                 onTokenChange={(token, ready) => {
                   setCaptchaToken(token);
                   setCaptchaReady(ready);
@@ -564,7 +555,7 @@ export const AuthScreen: React.FC<{ onOpenHelp: () => void; onAdminSignedIn: () 
                 disabled={busy || !captchaReady}
                 className="w-full min-h-[48px] bg-emerald-900 hover:bg-emerald-950 disabled:opacity-50 text-white font-bold py-3 rounded-xl shadow-sm flex items-center justify-center space-x-2 text-sm transition-colors"
               >
-                <span>{busy ? 'Sending code…' : 'Send SMS code'}</span>
+                <span>{busy ? c.sendingCode : c.sendCode}</span>
                 <ArrowRight className="w-4 h-4" />
               </button>
             </form>
@@ -578,7 +569,7 @@ export const AuthScreen: React.FC<{ onOpenHelp: () => void; onAdminSignedIn: () 
                   htmlFor="auth-otp"
                   className="block text-xs font-semibold text-slate-700 mb-1"
                 >
-                  6-digit SMS code
+                  {c.otpLabel}
                 </label>
                 <div className="relative">
                   <MessageSquareCode className="w-4 h-4 text-slate-400 absolute left-3.5 top-3" />
@@ -601,7 +592,7 @@ export const AuthScreen: React.FC<{ onOpenHelp: () => void; onAdminSignedIn: () 
                 disabled={busy || otpCode.length !== 6}
                 className="w-full min-h-[48px] bg-emerald-900 hover:bg-emerald-950 disabled:opacity-50 text-white font-bold py-3 rounded-xl shadow-sm flex items-center justify-center space-x-2 text-sm transition-colors"
               >
-                <span>{busy ? 'Verifying…' : 'Verify SMS code'}</span>
+                <span>{busy ? c.verifying : c.verifyCode}</span>
                 <ArrowRight className="w-4 h-4" />
               </button>
             </form>
@@ -638,7 +629,7 @@ export const AuthScreen: React.FC<{ onOpenHelp: () => void; onAdminSignedIn: () 
                 disabled={busy || pin.length !== 4}
                 className="w-full min-h-[48px] bg-emerald-900 hover:bg-emerald-950 disabled:opacity-50 text-white font-bold py-3 rounded-xl shadow-sm flex items-center justify-center space-x-2 text-sm transition-colors"
               >
-                <span>{busy ? 'Unlocking…' : 'Open my shop'}</span>
+                <span>{busy ? c.unlocking : c.openShop}</span>
                 <ArrowRight className="w-4 h-4" />
               </button>
 
@@ -654,7 +645,7 @@ export const AuthScreen: React.FC<{ onOpenHelp: () => void; onAdminSignedIn: () 
                 className="flex min-h-[40px] w-full items-center justify-center gap-1.5 text-xs font-bold text-emerald-800 hover:text-emerald-950"
               >
                 <KeyRound className="h-3.5 w-3.5" />
-                <span>Forgot PIN or locked out? Use recovery code</span>
+                <span>{c.forgotPinLink}</span>
               </button>
             </form>
           )}
@@ -688,7 +679,7 @@ export const AuthScreen: React.FC<{ onOpenHelp: () => void; onAdminSignedIn: () 
                   htmlFor="register-pin"
                   className="block text-xs font-semibold text-slate-700 mb-1"
                 >
-                  Choose 4-Digit PIN
+                  {c.pinLabel}
                 </label>
                 <div className="relative">
                   <Lock className="w-4 h-4 text-slate-400 absolute left-3.5 top-3" />
@@ -711,7 +702,7 @@ export const AuthScreen: React.FC<{ onOpenHelp: () => void; onAdminSignedIn: () 
                   htmlFor="register-confirm-pin"
                   className="block text-xs font-semibold text-slate-700 mb-1"
                 >
-                  Repeat 4-Digit PIN
+                  {c.pinRepeat}
                 </label>
                 <div className="relative">
                   <Lock className="w-4 h-4 text-slate-400 absolute left-3.5 top-3" />
@@ -734,7 +725,7 @@ export const AuthScreen: React.FC<{ onOpenHelp: () => void; onAdminSignedIn: () 
                 disabled={busy || pin.length !== 4 || confirmPin.length !== 4}
                 className="w-full min-h-[48px] bg-emerald-900 hover:bg-emerald-950 disabled:opacity-50 text-white font-bold py-3 rounded-xl shadow-sm flex items-center justify-center space-x-2 text-sm transition-colors"
               >
-                <span>{busy ? 'Creating shop…' : t.registerBtn}</span>
+                <span>{busy ? c.creatingShop : c.createShop}</span>
                 <ArrowRight className="w-4 h-4" />
               </button>
             </form>
@@ -748,7 +739,7 @@ export const AuthScreen: React.FC<{ onOpenHelp: () => void; onAdminSignedIn: () 
                   htmlFor="recovery-code-input"
                   className="block text-xs font-semibold text-slate-700 mb-1"
                 >
-                  One-time recovery code
+                  {c.recoveryCodeLabel}
                 </label>
                 <div className="relative">
                   <KeyRound className="w-4 h-4 text-slate-400 absolute left-3.5 top-3" />
@@ -769,7 +760,7 @@ export const AuthScreen: React.FC<{ onOpenHelp: () => void; onAdminSignedIn: () 
                   htmlFor="recover-new-pin"
                   className="block text-xs font-semibold text-slate-700 mb-1"
                 >
-                  New 4-Digit PIN
+                  {c.newPin}
                 </label>
                 <input
                   id="recover-new-pin"
@@ -789,7 +780,7 @@ export const AuthScreen: React.FC<{ onOpenHelp: () => void; onAdminSignedIn: () 
                   htmlFor="recover-confirm-pin"
                   className="block text-xs font-semibold text-slate-700 mb-1"
                 >
-                  Repeat New PIN
+                  {c.repeatNewPin}
                 </label>
                 <input
                   id="recover-confirm-pin"
@@ -809,7 +800,7 @@ export const AuthScreen: React.FC<{ onOpenHelp: () => void; onAdminSignedIn: () 
                 disabled={busy || pin.length !== 4 || confirmPin.length !== 4}
                 className="w-full min-h-[48px] bg-emerald-900 hover:bg-emerald-950 disabled:opacity-50 text-white font-bold py-3 rounded-xl shadow-sm flex items-center justify-center space-x-2 text-sm transition-colors"
               >
-                <span>{busy ? 'Resetting PIN…' : 'Reset PIN & open shop'}</span>
+                <span>{busy ? c.resetting : c.resetPinOpen}</span>
                 <ArrowRight className="w-4 h-4" />
               </button>
 
@@ -822,15 +813,14 @@ export const AuthScreen: React.FC<{ onOpenHelp: () => void; onAdminSignedIn: () 
                 }}
                 className="flex min-h-[38px] w-full items-center justify-center text-xs font-semibold text-slate-600 hover:text-slate-900"
               >
-                Back to 4-digit PIN entry
+                {c.backToPin}
               </button>
 
               {pendingPinReset?.status === 'pending_wait' && (
                 <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs leading-relaxed text-amber-950">
-                  <p className="font-bold">72-hour support PIN reset in waiting period</p>
+                  <p className="font-bold">{c.waitingTitle}</p>
                   <p className="mt-1">
-                    You can set a new PIN without a recovery code after{' '}
-                    <strong>{new Date(pendingPinReset.availableAt).toLocaleString()}</strong>.
+                    {c.waitingBody(new Date(pendingPinReset.availableAt).toLocaleString())}
                   </p>
                 </div>
               )}
@@ -847,7 +837,7 @@ export const AuthScreen: React.FC<{ onOpenHelp: () => void; onAdminSignedIn: () 
                   }}
                   className="flex min-h-[40px] w-full items-center justify-center rounded-xl border border-emerald-300 bg-emerald-50 px-3 text-xs font-bold text-emerald-900 hover:bg-emerald-100"
                 >
-                  Complete 72-hour approved PIN reset
+                  {c.completeApproved}
                 </button>
               )}
             </form>
@@ -857,11 +847,8 @@ export const AuthScreen: React.FC<{ onOpenHelp: () => void; onAdminSignedIn: () 
           {step === 'complete_approved_reset' && (
             <form onSubmit={(e) => void handleCompleteApprovedReset(e)} className="space-y-3.5">
               <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-xs leading-relaxed text-emerald-950">
-                <p className="font-bold">Approved 72-hour PIN reset ready</p>
-                <p className="mt-1">
-                  The 72-hour safety waiting period has finished. Choose a new 4-digit PIN below —
-                  CountUp will also give you a brand-new one-time recovery code to write down.
-                </p>
+                <p className="font-bold">{c.approvedTitle}</p>
+                <p className="mt-1">{c.approvedBody}</p>
               </div>
 
               <div>
@@ -869,7 +856,7 @@ export const AuthScreen: React.FC<{ onOpenHelp: () => void; onAdminSignedIn: () 
                   htmlFor="approved-reset-new-pin"
                   className="block text-xs font-semibold text-slate-700 mb-1"
                 >
-                  New 4-Digit PIN
+                  {c.newPin}
                 </label>
                 <input
                   id="approved-reset-new-pin"
@@ -889,7 +876,7 @@ export const AuthScreen: React.FC<{ onOpenHelp: () => void; onAdminSignedIn: () 
                   htmlFor="approved-reset-confirm-pin"
                   className="block text-xs font-semibold text-slate-700 mb-1"
                 >
-                  Repeat New PIN
+                  {c.repeatNewPin}
                 </label>
                 <input
                   id="approved-reset-confirm-pin"
@@ -909,7 +896,7 @@ export const AuthScreen: React.FC<{ onOpenHelp: () => void; onAdminSignedIn: () 
                 disabled={busy || pin.length !== 4 || confirmPin.length !== 4}
                 className="w-full min-h-[48px] bg-emerald-900 hover:bg-emerald-950 disabled:opacity-50 text-white font-bold py-3 rounded-xl shadow-sm flex items-center justify-center space-x-2 text-sm transition-colors"
               >
-                <span>{busy ? 'Saving new PIN…' : 'Set new PIN & open shop'}</span>
+                <span>{busy ? c.savingPin : c.setNewPin}</span>
                 <ArrowRight className="w-4 h-4" />
               </button>
             </form>
@@ -918,16 +905,14 @@ export const AuthScreen: React.FC<{ onOpenHelp: () => void; onAdminSignedIn: () 
 
         {/* Footer notes + legal links */}
         <div className="max-w-md w-full mx-auto mt-5 text-center space-y-2">
-          <p className="text-xs text-slate-500">
-            Works offline after setup · All amounts in ZMW (Kwacha)
-          </p>
+          <p className="text-xs text-slate-500">{c.footer}</p>
           <div className="flex items-center justify-center space-x-3 text-[11px] text-slate-500">
             <button
               type="button"
               onClick={() => setLegalDoc('privacy')}
               className="hover:text-emerald-700 underline"
             >
-              Privacy Policy
+              {c.privacy}
             </button>
             <span>·</span>
             <button
@@ -935,7 +920,7 @@ export const AuthScreen: React.FC<{ onOpenHelp: () => void; onAdminSignedIn: () 
               onClick={() => setLegalDoc('terms')}
               className="hover:text-emerald-700 underline"
             >
-              Terms
+              {c.terms}
             </button>
             <span>·</span>
             <button
@@ -943,7 +928,7 @@ export const AuthScreen: React.FC<{ onOpenHelp: () => void; onAdminSignedIn: () 
               onClick={() => setLegalDoc('security')}
               className="hover:text-emerald-700 underline"
             >
-              Security
+              {c.security}
             </button>
           </div>
           <div className="pt-1">
@@ -953,7 +938,7 @@ export const AuthScreen: React.FC<{ onOpenHelp: () => void; onAdminSignedIn: () 
               className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg px-2.5 text-xs font-semibold text-slate-500 hover:bg-white/70 hover:text-emerald-800"
             >
               <ShieldCheck className="h-3.5 w-3.5" />
-              Admin sign in
+              {c.adminSignIn}
             </button>
           </div>
         </div>
