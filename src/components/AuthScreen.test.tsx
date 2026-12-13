@@ -5,6 +5,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import { useShop } from '../context/ShopContext';
 import { translations } from '../i18n/translations';
 import { AuthScreen } from './AuthScreen';
+import { emailAuthCopy } from '../i18n/emailAuthText';
 
 vi.mock('../context/ShopContext', () => ({ useShop: vi.fn() }));
 vi.mock('./Toast', () => ({ useToast: () => ({ notify: vi.fn() }) }));
@@ -253,5 +254,101 @@ describe('Shop and admin sign in (Supabase SMS OTP + PIN + Recovery)', () => {
     expect(
       screen.getByRole('tab', { name: 'Terms of Service' }).getAttribute('aria-selected')
     ).toBe('true');
+  });
+
+  it('keeps one language control in the tab order and exposes it to screen readers', () => {
+    render(<AuthScreen onOpenHelp={vi.fn()} onAdminSignedIn={vi.fn()} />);
+    // The desktop story panel and the phone header each render a switch, but the
+    // desktop copy is a paint-only duplicate: aria-hidden plus tabIndex -1, so
+    // assistive tech and the tab order see exactly one control.
+    const accessible = screen.getAllByRole('button', { name: 'Ichibemba' });
+    expect(accessible).toHaveLength(1);
+    expect(accessible[0].tabIndex).not.toBe(-1);
+
+    const allPills = document.querySelectorAll('[aria-label="Ichibemba"]');
+    expect(allPills).toHaveLength(2);
+    expect(Array.from(allPills).filter((b) => (b as HTMLElement).tabIndex === -1)).toHaveLength(1);
+  });
+
+  it('trims PINs and one-time codes to their exact length', async () => {
+    registerShopEmailAccount.mockResolvedValueOnce({ needsEmailCode: true });
+    render(<AuthScreen onOpenHelp={vi.fn()} onAdminSignedIn={vi.fn()} />);
+    fireEvent.change(screen.getByLabelText('Email address'), {
+      target: { value: 'bwino@shop.co.zm' },
+    });
+    fireEvent.change(screen.getByLabelText('Password'), {
+      target: { value: 'bwino-kiosk-pass' },
+    });
+    fireEvent.change(screen.getByLabelText('Repeat password'), {
+      target: { value: 'bwino-kiosk-pass' },
+    });
+    fireEvent.click(screen.getByRole('checkbox'));
+    fireEvent.click(screen.getByRole('button', { name: 'Create account' }));
+
+    const otp = (await screen.findByLabelText('6-digit code')) as HTMLInputElement;
+    fireEvent.change(otp, { target: { value: '12ab3456789' } });
+    expect(otp.value).toBe('123456');
+  });
+
+  it('labels the new-password screen as passwords, not PINs, and blocks a mismatch', async () => {
+    window.location.hash = '#access_token=abc&type=recovery';
+    const save = saveNewShopPassword;
+    save.mockResolvedValueOnce({
+      hasShop: true,
+      sessionVerified: true,
+      isLockedOut: false,
+      lockedUntil: null,
+    });
+    const { container } = render(<AuthScreen onOpenHelp={vi.fn()} onAdminSignedIn={vi.fn()} />);
+    window.location.hash = '';
+
+    expect(screen.getByLabelText('Repeat new password')).toBeTruthy();
+    expect(screen.queryByLabelText('Repeat 4-Digit PIN')).toBeNull();
+
+    fireEvent.change(screen.getByLabelText('Set a new password', { selector: 'input' }), {
+      target: { value: 'twelve-chars!!' },
+    });
+    fireEvent.change(screen.getByLabelText('Repeat new password'), {
+      target: { value: 'sixteen-chars!!!' },
+    });
+
+    expect(screen.getByText(emailAuthCopy.en.newPasswordsDontMatch)).toBeTruthy();
+    const cta = screen.getByRole('button', { name: 'Save new password' }) as HTMLButtonElement;
+    expect(cta.disabled).toBe(true);
+
+    fireEvent.submit(container.querySelector('form')!);
+    expect(await screen.findByRole('alert')).toHaveProperty(
+      'textContent',
+      emailAuthCopy.en.newPasswordsDontMatch
+    );
+    expect(save).not.toHaveBeenCalled();
+
+    fireEvent.change(screen.getByLabelText('Repeat new password'), {
+      target: { value: 'twelve-chars!!' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Save new password' }));
+    await waitFor(() => expect(save).toHaveBeenCalledWith('twelve-chars!!'));
+  });
+
+  it('still renders the admin panel when the host omits setLanguage', () => {
+    // Deliberately no `setLanguage`: older hosts must not crash the panel.
+    const base = {
+      shop: null,
+      isScreenLocked: false,
+      isOnline: true,
+      t: translations.en,
+      language: 'en',
+      isLoading: false,
+      loginAsAdmin,
+      resetEmailPassword,
+      completeAdminMfa: vi.fn(),
+      cancelEmailLogin: vi.fn(),
+    };
+    vi.mocked(useShop).mockReturnValue(base as unknown as ReturnType<typeof useShop>);
+    render(<AuthScreen onOpenHelp={vi.fn()} onAdminSignedIn={vi.fn()} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Admin sign in' }));
+    expect(screen.getByRole('heading', { name: 'Admin sign in' })).toBeTruthy();
+    const pills = screen.getAllByRole('button', { name: 'Chinyanja' });
+    expect(pills.every((pill) => (pill as HTMLButtonElement).disabled)).toBe(true);
   });
 });

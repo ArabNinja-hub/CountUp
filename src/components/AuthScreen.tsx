@@ -5,7 +5,6 @@ import {
   ArrowRight,
   AtSign,
   BookOpen,
-  Globe,
   KeyRound,
   Lock,
   LogOut,
@@ -16,15 +15,46 @@ import {
   Store,
   WifiOff,
 } from 'lucide-react';
-import { Language } from '../types';
 import { authCopy } from '../i18n/screenText';
 import { emailAuthCopy } from '../i18n/emailAuthText';
 import type { ShopUnlockStatus } from '../auth/authService';
 import type { PendingPinResetSummary } from '../../shared/edgeAuthDomain';
-import { BrandMark } from './BrandMark';
 import { LegalPages } from './LegalPages';
 import { AdminLoginPanel } from './AdminLoginPanel';
 import { TurnstileField } from './TurnstileField';
+import { AuthShell, AuthWordmark } from './AuthShell';
+import {
+  Divider,
+  Field,
+  LinkButton,
+  Notice,
+  PasswordField,
+  SecondaryButton,
+  SegmentedToggle,
+  SubmitButton,
+} from './AuthFields';
+
+/** Google's four-colour "G" as inline SVG — crisp at any size, no extra request. */
+const GoogleGlyph: React.FC = () => (
+  <svg viewBox="0 0 24 24" className="h-4 w-4" aria-hidden="true">
+    <path
+      fill="#4285F4"
+      d="M23.49 12.27c0-.79-.07-1.54-.19-2.27H12v4.51h6.47a5.53 5.53 0 0 1-2.4 3.63v3h3.86c2.26-2.09 3.56-5.17 3.56-8.87Z"
+    />
+    <path
+      fill="#34A853"
+      d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.86-3c-1.08.72-2.45 1.16-4.07 1.16-3.13 0-5.78-2.11-6.73-4.96H1.29v3.09A11.99 11.99 0 0 0 12 24Z"
+    />
+    <path
+      fill="#FBBC05"
+      d="M5.27 14.29a7.2 7.2 0 0 1 0-4.58V6.62H1.29a11.99 11.99 0 0 0 0 10.76l3.98-3.09Z"
+    />
+    <path
+      fill="#EA4335"
+      d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0A11.99 11.99 0 0 0 1.29 6.62l3.98 3.09C6.22 6.86 8.87 4.75 12 4.75Z"
+    />
+  </svg>
+);
 
 type CloudAuthStep =
   | 'email'
@@ -100,12 +130,6 @@ export const AuthScreen: React.FC<{ onOpenHelp: () => void; onAdminSignedIn: () 
   const [legalDoc, setLegalDoc] = useState<'privacy' | 'terms' | 'security' | null>(null);
   const [showAdminSignIn, setShowAdminSignIn] = useState(false);
 
-  const langOptions: { code: Language; label: string }[] = [
-    { code: 'en', label: 'English' },
-    { code: 'bem', label: 'Ichibemba' },
-    { code: 'nya', label: 'Chinyanja' },
-  ];
-
   const c = authCopy[language] ?? authCopy.en;
   const e = emailAuthCopy[language] ?? emailAuthCopy.en;
 
@@ -145,82 +169,102 @@ export const AuthScreen: React.FC<{ onOpenHelp: () => void; onAdminSignedIn: () 
     };
 
     return (
-      <div className="flex min-h-screen flex-col bg-slate-100 text-slate-900">
-        <div className="mx-auto flex w-full max-w-md items-center justify-between gap-2 px-4 pt-3 sm:pt-5">
-          <div className="flex items-center gap-1.5 rounded-xl bg-white/90 px-3 py-1.5 text-xs font-semibold text-slate-600 shadow-xs ring-1 ring-slate-200/80">
-            <Lock className="h-3.5 w-3.5 text-emerald-700" />
-            <span>{c.lockedBadge}</span>
-          </div>
-          <button
-            type="button"
-            onClick={onOpenHelp}
-            className="flex min-h-[40px] items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-bold text-emerald-800 hover:bg-emerald-100 transition-colors"
-          >
-            <BookOpen className="h-4 w-4" />
-            <span>{c.help}</span>
-          </button>
+      <div className="relative min-h-screen bg-slate-50 text-slate-900">
+        {/* Soft brand wash, matching the cloud sign-in screens */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 overflow-hidden"
+          style={{ background: 'linear-gradient(160deg, #ecfdf5 0%, #f8fafc 42%, #f1f5f9 100%)' }}
+        >
+          <div className="absolute -left-32 -top-40 h-[30rem] w-[30rem] rounded-full bg-emerald-200/40 blur-3xl" />
+          <div className="absolute -right-40 top-1/4 h-[34rem] w-[34rem] rounded-full bg-teal-100/60 blur-3xl" />
         </div>
 
-        <div className="px-4 pt-3 pb-4 text-center sm:pt-5 sm:pb-6">
-          <BrandMark />
-          <p className="mt-1 text-xs font-medium text-slate-500">{c.unlockOfflineNote}</p>
-        </div>
+        <div className="relative mx-auto flex min-h-screen w-full max-w-md flex-col px-4 py-4 sm:px-5">
+          <header className="flex items-center justify-between gap-3">
+            <AuthWordmark />
+            <button
+              type="button"
+              onClick={onOpenHelp}
+              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-slate-200 bg-white/80 px-3 text-[13px] font-semibold text-slate-700 shadow-xs transition-colors hover:bg-white hover:text-emerald-900"
+            >
+              <BookOpen className="h-4 w-4 text-emerald-800" aria-hidden="true" />
+              <span>{c.help}</span>
+            </button>
+          </header>
 
-        <div className="flex-1 flex flex-col justify-start px-4 pb-6">
-          <div className="mx-auto w-full max-w-md rounded-2xl border border-slate-200/90 bg-white p-5 shadow-sm sm:p-6">
-            <h2 className="text-lg font-extrabold text-slate-900">{c.unlockShop(shop.name)}</h2>
-            <p className="mt-1 text-xs text-slate-500 font-mono">{shop.ownerPhone}</p>
-
-            {error && (
-              <div
-                role="alert"
-                className="mt-3 rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs font-medium text-rose-800"
-              >
-                {error}
+          <main className="flex flex-1 flex-col justify-center py-8">
+            <div className="mx-auto w-full rounded-3xl border border-slate-200/80 bg-white/95 p-5 shadow-[0_24px_60px_-36px_rgba(15,23,42,0.45)] ring-1 ring-white/60 sm:p-7">
+              <div className="mb-5 flex justify-center">
+                <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-800 ring-1 ring-emerald-100">
+                  <Lock className="h-5 w-5" aria-hidden="true" />
+                </span>
               </div>
-            )}
 
-            <form onSubmit={(e) => void handleLocalUnlock(e)} className="mt-4 space-y-3.5">
-              <div>
-                <label className="mb-1 block text-xs font-semibold text-slate-700" htmlFor="pin">
-                  {t.pin}
-                </label>
-                <div className="relative">
-                  <Lock className="absolute left-3.5 top-3 h-4 w-4 text-slate-400" />
-                  <input
-                    id="pin"
-                    type="password"
-                    inputMode="numeric"
-                    maxLength={4}
-                    placeholder="4 digits"
-                    value={pin}
-                    onChange={(e) => setPin(e.target.value.replace(/\D/g, ''))}
-                    className="w-full rounded-xl border border-slate-300 bg-slate-50 py-2.5 pl-10 pr-3.5 text-center font-mono text-base tracking-widest text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-700"
-                    required
-                  />
+              <h1 className="text-center text-xl font-black tracking-tight text-slate-950">
+                {c.unlockShop(shop.name)}
+              </h1>
+              <p className="mt-1 text-center font-mono text-xs text-slate-500">{shop.ownerPhone}</p>
+
+              <div className="mt-4 flex flex-wrap items-center justify-center gap-1.5">
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-semibold text-slate-600">
+                  <Lock className="h-3 w-3 text-emerald-700" aria-hidden="true" />
+                  {c.lockedBadge}
+                </span>
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-medium text-slate-500">
+                  <WifiOff className="h-3 w-3 text-slate-400" aria-hidden="true" />
+                  {c.unlockOfflineNote}
+                </span>
+              </div>
+
+              {error && (
+                <div className="mt-4">
+                  <Notice tone="error" role="alert">
+                    {error}
+                  </Notice>
                 </div>
-              </div>
+              )}
 
-              <button
-                type="submit"
-                disabled={busy || pin.length !== 4}
-                className="flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl bg-emerald-900 py-3 text-sm font-bold text-white shadow-sm hover:bg-emerald-950 disabled:opacity-50"
-              >
-                <span>{busy ? c.unlocking : c.unlockBtn}</span>
-                <ArrowRight className="h-4 w-4" />
-              </button>
+              <form onSubmit={(e) => void handleLocalUnlock(e)} className="mt-5 space-y-4">
+                <Field
+                  inputId="pin"
+                  label={t.pin}
+                  icon={Lock}
+                  numeric
+                  digits={4}
+                  mono
+                  align="center"
+                  type="password"
+                  autoComplete="current-password"
+                  maxLength={4}
+                  placeholder="4 digits"
+                  value={pin}
+                  onChange={(e) => setPin(e.target.value)}
+                  required
+                />
 
-              <button
-                type="button"
-                onClick={() => void logout()}
-                disabled={busy}
-                className="flex min-h-[40px] w-full items-center justify-center gap-1.5 text-xs font-semibold text-rose-700 hover:text-rose-900"
-              >
-                <LogOut className="h-3.5 w-3.5" />
-                <span>{c.signOutShop}</span>
-              </button>
-            </form>
-          </div>
+                <SubmitButton busy={busy} icon={ArrowRight} disabled={pin.length !== 4}>
+                  {busy ? c.unlocking : c.unlockBtn}
+                </SubmitButton>
+
+                <div className="border-t border-slate-100 pt-2">
+                  <button
+                    type="button"
+                    onClick={() => void logout()}
+                    disabled={busy}
+                    className="mx-auto flex min-h-[38px] w-full items-center justify-center gap-1.5 rounded-lg px-2 text-[13px] font-semibold text-rose-700 transition-colors hover:bg-rose-50 hover:text-rose-900 disabled:opacity-50"
+                  >
+                    <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>{c.signOutShop}</span>
+                  </button>
+                </div>
+              </form>
+            </div>
+          </main>
+
+          <footer className="pb-2 text-center text-[11px] font-medium text-slate-400">
+            {c.footer}
+          </footer>
         </div>
       </div>
     );
@@ -389,7 +433,7 @@ export const AuthScreen: React.FC<{ onOpenHelp: () => void; onAdminSignedIn: () 
       return;
     }
     if (password !== confirmPin) {
-      setError(c.pinsDontMatch);
+      setError(e.newPasswordsDontMatch);
       return;
     }
     setBusy(true);
@@ -466,8 +510,8 @@ export const AuthScreen: React.FC<{ onOpenHelp: () => void; onAdminSignedIn: () 
     try {
       const status =
         emailCodeChannel === 'sms'
-          ? await verifyPhoneVerificationCode(verifiedPhoneE164 || phone, otpCode)
-          : await signInWithEmailCode(verifiedEmail || email, otpCode);
+          ? await verifyPhoneVerificationCode(verifiedPhoneE164 || phone, otpCode.trim())
+          : await signInWithEmailCode(verifiedEmail || email, otpCode.trim());
       setOtpCode('');
       applyUnlockStatus(
         status,
@@ -574,338 +618,256 @@ export const AuthScreen: React.FC<{ onOpenHelp: () => void; onAdminSignedIn: () 
     }
   };
 
+  const titleForStep: Record<CloudAuthStep, string> = {
+    email: isRegistering ? c.titleCreate : c.titleSignIn,
+    phone: isRegistering ? c.titleCreate : c.titleSignIn,
+    otp: c.titleOtp,
+    forgot_password: e.titleForgot,
+    new_password: e.titleNewPassword,
+    register_details: c.titleRegister,
+    unlock_pin: c.titleUnlock,
+    recover_pin: c.titleRecover,
+    complete_approved_reset: c.titleRecover,
+  };
+
+  const subtitleForStep: Record<CloudAuthStep, string> = {
+    email: isRegistering ? e.subCreateEmail : e.subSignInEmail,
+    phone: isRegistering ? c.subCreate : c.subSignIn,
+    otp: c.subOtp,
+    forgot_password: e.subForgot,
+    new_password: e.subNewPassword,
+    register_details: c.subRegister,
+    unlock_pin: c.subUnlock,
+    recover_pin: c.subRecover,
+    complete_approved_reset: c.subRecover,
+  };
+
+  const atEntry = step === 'email' || step === 'phone';
+
   return (
-    <div className="flex min-h-screen flex-col bg-slate-100 text-slate-900">
-      {/* Top Bar: Language + Help */}
-      <div className="mx-auto flex w-full max-w-md items-center justify-between gap-2 px-4 pt-3 sm:pt-5">
-        <div className="flex items-center space-x-1 rounded-xl bg-white/90 p-1 shadow-xs ring-1 ring-slate-200/80">
-          <Globe className="ml-2 h-3.5 w-3.5 text-slate-400" />
-          {langOptions.map((opt) => (
-            <button
-              key={opt.code}
-              type="button"
-              onClick={() => setLanguage(opt.code)}
-              className={`min-h-[36px] rounded-lg px-2.5 py-1 text-xs font-semibold transition-all ${
-                language === opt.code
-                  ? 'bg-emerald-900 text-white shadow-xs'
-                  : 'text-slate-600 hover:text-slate-900'
-              }`}
-            >
-              {opt.label}
-            </button>
-          ))}
-        </div>
-        <button
-          type="button"
-          onClick={onOpenHelp}
-          className="flex min-h-[40px] items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-bold text-emerald-800 hover:bg-emerald-100 transition-colors"
-        >
-          <BookOpen className="h-4 w-4" />
-          <span>{c.help}</span>
-        </button>
-      </div>
-
-      {/* Brand Header */}
-      <div className="px-4 pt-3 pb-4 text-center sm:pt-5 sm:pb-6">
-        <BrandMark />
-        <p className="mt-1 text-xs font-medium text-slate-500">{c.tagline}</p>
-      </div>
-
-      <div className="flex-1 flex flex-col justify-start px-4 pb-6">
-        <div className="mx-auto w-full max-w-md rounded-2xl border border-slate-200/90 bg-white p-5 shadow-sm sm:p-6">
-          {(step === 'email' || step === 'phone') && (
-            <div className="mb-5 flex rounded-xl bg-slate-100 p-1">
-              <button
-                type="button"
-                onClick={() => {
-                  setIsRegistering(true);
-                  setError('');
-                  setInfoMessage('');
-                }}
-                className={`flex-1 py-2 text-xs font-bold rounded-lg transition-all ${
-                  isRegistering
-                    ? 'bg-white text-slate-900 shadow-xs'
-                    : 'text-slate-500 hover:text-slate-700'
-                }`}
-              >
-                {c.newShop}
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setIsRegistering(false);
-                  setError('');
-                  setInfoMessage('');
-                  setAcceptedTerms(false);
-                }}
-                className={`flex-1 py-2 text-xs font-bold rounded-lg transition-all ${
-                  !isRegistering
-                    ? 'bg-white text-slate-900 shadow-xs'
-                    : 'text-slate-500 hover:text-slate-700'
-                }`}
-              >
-                {c.login}
-              </button>
-            </div>
-          )}
-
-          {step !== 'phone' && step !== 'email' && (
-            <button
-              type="button"
-              onClick={emailCodeChannel === 'sms' ? resetToPhoneStep : resetToEmailStep}
-              disabled={busy}
-              className="mb-3 inline-flex min-h-[36px] items-center gap-1.5 text-xs font-bold text-emerald-800 hover:text-emerald-950"
-            >
-              <ArrowLeft className="h-3.5 w-3.5" />
-              <span>
-                {emailCodeChannel === 'sms'
-                  ? c.changePhone(verifiedPhoneE164 || phone)
-                  : e.backToEmail}
-              </span>
-            </button>
-          )}
-
-          <div className="mb-4">
-            <h2 className="text-lg font-extrabold text-slate-900">
-              {step === 'email' || step === 'phone'
-                ? isRegistering
-                  ? c.titleCreate
-                  : c.titleSignIn
-                : step === 'otp'
-                  ? c.titleOtp
-                  : step === 'forgot_password'
-                    ? e.titleForgot
-                    : step === 'new_password'
-                      ? e.titleNewPassword
-                      : step === 'register_details'
-                        ? c.titleRegister
-                        : step === 'unlock_pin'
-                          ? c.titleUnlock
-                          : c.titleRecover}
-            </h2>
-            <p className="text-xs text-slate-500 mt-0.5">
-              {step === 'email'
-                ? isRegistering
-                  ? e.subCreateEmail
-                  : e.subSignInEmail
-                : step === 'phone'
-                  ? isRegistering
-                    ? c.subCreate
-                    : c.subSignIn
-                  : step === 'otp'
-                    ? c.subOtp
-                    : step === 'forgot_password'
-                      ? e.subForgot
-                      : step === 'new_password'
-                        ? e.subNewPassword
-                        : step === 'register_details'
-                          ? c.subRegister
-                          : step === 'unlock_pin'
-                            ? c.subUnlock
-                            : c.subRecover}
-            </p>
+    <>
+      <AuthShell
+        language={language}
+        setLanguage={setLanguage}
+        isRegistering={isRegistering}
+        isOnline={isOnline}
+        onOpenHelp={onOpenHelp}
+        onOpenAdmin={() => setShowAdminSignIn(true)}
+        onOpenPrivacy={() => setLegalDoc('privacy')}
+        onOpenTerms={() => setLegalDoc('terms')}
+        onOpenSecurity={() => setLegalDoc('security')}
+        formLabel={titleForStep[step]}
+      >
+        {/* SIGN UP / SIGN IN SWITCH */}
+        {atEntry && (
+          <div className="mb-5">
+            <SegmentedToggle
+              value={isRegistering ? 'register' : 'login'}
+              ariaLabel={`${c.newShop} / ${c.login}`}
+              onChange={(next) => {
+                const registering = next === 'register';
+                if (registering === isRegistering) return;
+                setIsRegistering(registering);
+                setError('');
+                setInfoMessage('');
+                setPassword('');
+                setConfirmPassword('');
+                setOtpCode('');
+                if (!registering) setAcceptedTerms(false);
+                setCaptchaReset((n) => n + 1);
+              }}
+              options={[
+                { value: 'register', label: c.newShop },
+                { value: 'login', label: c.login },
+              ]}
+            />
           </div>
+        )}
 
-          {!isOnline && (
-            <div className="mb-3 flex items-center gap-2 rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs font-medium text-amber-900">
-              <WifiOff className="h-4 w-4 shrink-0 text-amber-700" />
-              <span>{c.offlineNeedNet}</span>
-            </div>
-          )}
+        {/* BACK TO THE FIRST STEP OF A LATER SCREEN */}
+        {!atEntry && (
+          <button
+            type="button"
+            onClick={emailCodeChannel === 'sms' ? resetToPhoneStep : resetToEmailStep}
+            disabled={busy}
+            className="mb-4 inline-flex min-h-[34px] items-center gap-1.5 rounded-lg px-1.5 text-[13px] font-semibold text-slate-600 transition-colors hover:text-emerald-900 disabled:opacity-50"
+          >
+            <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>
+              {emailCodeChannel === 'sms'
+                ? c.changePhone(verifiedPhoneE164 || phone)
+                : e.backToEmail}
+            </span>
+          </button>
+        )}
 
+        {/* HEADING */}
+        <div className={atEntry ? 'mb-5' : 'mb-4'}>
+          <h1 className="text-[1.5rem] font-black leading-tight tracking-tight text-slate-950">
+            {titleForStep[step]}
+          </h1>
+          <p className="mt-1.5 text-[13px] leading-relaxed text-slate-500">
+            {subtitleForStep[step]}
+          </p>
+        </div>
+
+        {/* INLINE MESSAGES */}
+        <div className="mb-3 space-y-2.5 empty:mb-0">
           {infoMessage && (
-            <div
-              role="status"
-              className="mb-3 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-xs font-medium text-emerald-900"
-            >
+            <Notice tone="success" role="status">
               {infoMessage}
-            </div>
+            </Notice>
           )}
-
           {error && (
-            <div
-              role="alert"
-              className="mb-3 rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs font-medium text-rose-800"
-            >
+            <Notice tone="error" role="alert">
               {error}
-            </div>
+            </Notice>
           )}
+        </div>
 
-          {/* STEP 1: EMAIL + PASSWORD + TURNSTILE */}
-          {step === 'email' && (
-            <form onSubmit={(ev) => void handleEmailSubmit(ev)} className="space-y-3.5">
-              <div>
-                <label
-                  htmlFor="auth-email"
-                  className="block text-xs font-semibold text-slate-700 mb-1"
-                >
-                  {e.emailLabel}
-                </label>
-                <div className="relative">
-                  <AtSign className="w-4 h-4 text-slate-400 absolute left-3.5 top-3" />
-                  <input
-                    id="auth-email"
-                    type="email"
-                    autoComplete="email"
-                    inputMode="email"
-                    placeholder="name@gmail.com"
-                    value={email}
-                    onChange={(evt) => setEmail(evt.target.value)}
-                    className="w-full bg-slate-50 border border-slate-300 rounded-xl pl-10 pr-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-700 focus:bg-white transition-all"
-                    required
-                  />
-                </div>
-              </div>
+        {/* STEP 1: EMAIL + PASSWORD + TURNSTILE */}
+        {step === 'email' && (
+          <form onSubmit={(ev) => void handleEmailSubmit(ev)} className="mt-1 space-y-4">
+            <Field
+              inputId="auth-email"
+              label={e.emailLabel}
+              icon={AtSign}
+              type="email"
+              autoComplete="email"
+              inputMode="email"
+              placeholder="name@gmail.com"
+              value={email}
+              onChange={(evt) => setEmail(evt.target.value)}
+              required
+            />
 
-              <div>
-                <label
-                  htmlFor="auth-password"
-                  className="block text-xs font-semibold text-slate-700 mb-1"
-                >
-                  {e.passwordLabel}
-                </label>
-                <div className="relative">
-                  <Lock className="w-4 h-4 text-slate-400 absolute left-3.5 top-3" />
-                  <input
-                    id="auth-password"
-                    type="password"
-                    autoComplete={isRegistering ? 'new-password' : 'current-password'}
-                    minLength={12}
-                    placeholder="••••••••"
-                    value={password}
-                    onChange={(evt) => setPassword(evt.target.value)}
-                    className="w-full bg-slate-50 border border-slate-300 rounded-xl pl-10 pr-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-700 focus:bg-white transition-all"
-                    required
-                  />
-                </div>
-                <p className="mt-1 text-[11px] text-slate-500">{e.passwordHint}</p>
-              </div>
+            <PasswordField
+              inputId="auth-password"
+              label={e.passwordLabel}
+              icon={Lock}
+              autoComplete={isRegistering ? 'new-password' : 'current-password'}
+              minLength={12}
+              placeholder="••••••••"
+              hint={e.passwordHint}
+              value={password}
+              onChange={(evt) => setPassword(evt.target.value)}
+              required
+            />
 
-              {isRegistering && (
-                <div>
-                  <label
-                    htmlFor="auth-confirm-password"
-                    className="block text-xs font-semibold text-slate-700 mb-1"
-                  >
-                    {e.confirmPasswordLabel}
-                  </label>
-                  <div className="relative">
-                    <Lock className="w-4 h-4 text-slate-400 absolute left-3.5 top-3" />
-                    <input
-                      id="auth-confirm-password"
-                      type="password"
-                      autoComplete="new-password"
-                      minLength={12}
-                      placeholder="••••••••"
-                      value={confirmPassword}
-                      onChange={(evt) => setConfirmPassword(evt.target.value)}
-                      className="w-full bg-slate-50 border border-slate-300 rounded-xl pl-10 pr-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-700 focus:bg-white transition-all"
-                      required
-                    />
-                  </div>
-                </div>
-              )}
-
-              {isRegistering && (
-                <label className="flex items-start gap-2.5 rounded-xl bg-slate-50 p-3 text-[11px] leading-relaxed text-slate-700">
-                  <input
-                    type="checkbox"
-                    checked={acceptedTerms}
-                    onChange={(evt) => setAcceptedTerms(evt.target.checked)}
-                    className="mt-0.5 h-4 w-4 shrink-0 rounded border-slate-300 text-emerald-800 focus:ring-emerald-700"
-                  />
-                  <span>
-                    {e.termsPrefix}{' '}
-                    <button
-                      type="button"
-                      aria-label="Read the terms of service"
-                      onClick={() => setLegalDoc('terms')}
-                      className="font-semibold text-emerald-800 underline"
-                    >
-                      {c.terms}
-                    </button>{' '}
-                    {e.termsAnd}{' '}
-                    <button
-                      type="button"
-                      aria-label="Read the privacy policy"
-                      onClick={() => setLegalDoc('privacy')}
-                      className="font-semibold text-emerald-800 underline"
-                    >
-                      {c.privacy}
-                    </button>
-                  </span>
-                </label>
-              )}
-
-              <TurnstileField
-                resetSignal={captchaReset}
-                securityCheck={c.securityCheck}
-                protectedNote={e.protectedEmail}
-                onTokenChange={(token, ready) => {
-                  setCaptchaToken(token);
-                  setCaptchaReady(ready);
-                }}
-              />
-
-              <button
-                type="submit"
-                disabled={
-                  busy ||
-                  !captchaReady ||
-                  password.length < 12 ||
-                  (isRegistering && (confirmPassword.length < 12 || !acceptedTerms))
+            {isRegistering && (
+              <PasswordField
+                inputId="auth-confirm-password"
+                label={e.confirmPasswordLabel}
+                icon={Lock}
+                autoComplete="new-password"
+                minLength={12}
+                placeholder="••••••••"
+                error={
+                  confirmPassword.length > 0 && confirmPassword !== password
+                    ? e.passwordsDontMatch
+                    : undefined
                 }
-                className="w-full min-h-[48px] bg-emerald-900 hover:bg-emerald-950 disabled:opacity-50 text-white font-bold py-3 rounded-xl shadow-sm flex items-center justify-center space-x-2 text-sm transition-colors"
-              >
+                value={confirmPassword}
+                onChange={(evt) => setConfirmPassword(evt.target.value)}
+                required
+              />
+            )}
+
+            {isRegistering && (
+              <label className="flex cursor-pointer items-start gap-2.5 rounded-xl border border-slate-200 bg-slate-50/80 p-3 text-[11.5px] leading-relaxed text-slate-600 transition-colors hover:border-slate-300">
+                <input
+                  type="checkbox"
+                  checked={acceptedTerms}
+                  onChange={(evt) => setAcceptedTerms(evt.target.checked)}
+                  className="mt-0.5 h-4 w-4 shrink-0 rounded border-slate-300 accent-emerald-800 focus:ring-emerald-700"
+                />
                 <span>
-                  {busy
-                    ? isRegistering
-                      ? e.creatingAccount
-                      : e.signingIn
-                    : isRegistering
-                      ? e.ctaCreateAccount
-                      : e.ctaSignIn}
+                  {e.termsPrefix}{' '}
+                  <button
+                    type="button"
+                    aria-label="Read the terms of service"
+                    onClick={() => setLegalDoc('terms')}
+                    className="font-semibold text-emerald-800 underline underline-offset-2"
+                  >
+                    {c.terms}
+                  </button>{' '}
+                  {e.termsAnd}{' '}
+                  <button
+                    type="button"
+                    aria-label="Read the privacy policy"
+                    onClick={() => setLegalDoc('privacy')}
+                    className="font-semibold text-emerald-800 underline underline-offset-2"
+                  >
+                    {c.privacy}
+                  </button>
                 </span>
-                <ArrowRight className="w-4 h-4" />
-              </button>
+              </label>
+            )}
 
-              <button
-                type="button"
-                onClick={() => void handleSendEmailCode()}
-                disabled={busy}
-                className="flex min-h-[40px] w-full items-center justify-center gap-1.5 rounded-xl border border-slate-200 px-3 text-xs font-bold text-emerald-800 hover:bg-emerald-50"
-              >
-                <Mail className="h-3.5 w-3.5" />
-                <span>{e.sendCodeInstead}</span>
-              </button>
+            <TurnstileField
+              resetSignal={captchaReset}
+              securityCheck={c.securityCheck}
+              protectedNote={e.protectedEmail}
+              onTokenChange={(token, ready) => {
+                setCaptchaToken(token);
+                setCaptchaReady(ready);
+              }}
+            />
 
-              <button
-                type="button"
-                onClick={() => void signInWithGoogle()}
-                disabled={busy}
-                className="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-3 text-sm font-bold text-slate-700 hover:bg-slate-50"
-              >
-                <span className="text-base font-extrabold text-[#4285F4]">G</span>
-                <span>{e.googleBtn}</span>
-              </button>
+            <SubmitButton
+              busy={busy}
+              icon={ArrowRight}
+              disabled={
+                !captchaReady ||
+                password.length < 12 ||
+                (isRegistering && (confirmPassword.length < 12 || !acceptedTerms))
+              }
+            >
+              {busy
+                ? isRegistering
+                  ? e.creatingAccount
+                  : e.signingIn
+                : isRegistering
+                  ? e.ctaCreateAccount
+                  : e.ctaSignIn}
+            </SubmitButton>
 
-              {!isRegistering && (
-                <button
-                  type="button"
+            {!isRegistering && (
+              <div className="-mt-1">
+                <LinkButton
                   onClick={() => {
                     setError('');
                     setInfoMessage('');
                     setStep('forgot_password');
                   }}
                   disabled={busy}
-                  className="flex min-h-[36px] w-full items-center justify-center text-xs font-semibold text-slate-600 hover:text-emerald-900"
+                  className="w-full"
                 >
                   {e.forgotPassword}
-                </button>
-              )}
+                </LinkButton>
+              </div>
+            )}
 
-              <button
-                type="button"
+            <Divider>{e.orDivider}</Divider>
+
+            <SecondaryButton
+              onClick={() => void signInWithGoogle()}
+              disabled={busy}
+              icon={GoogleGlyph}
+            >
+              {e.googleBtn}
+            </SecondaryButton>
+
+            <div className="flex flex-col items-center gap-0.5 border-t border-slate-100 pt-3">
+              <LinkButton
+                onClick={() => void handleSendEmailCode()}
+                disabled={busy}
+                className="w-full"
+              >
+                <Mail className="h-3.5 w-3.5" aria-hidden="true" />
+                {e.sendCodeInstead}
+              </LinkButton>
+              <LinkButton
                 onClick={() => {
                   setError('');
                   setInfoMessage('');
@@ -913,253 +875,186 @@ export const AuthScreen: React.FC<{ onOpenHelp: () => void; onAdminSignedIn: () 
                   setStep('phone');
                 }}
                 disabled={busy}
-                className="flex min-h-[36px] w-full items-center justify-center gap-1.5 text-xs font-semibold text-slate-500 hover:text-emerald-900"
+                className="w-full text-slate-500 hover:text-emerald-900"
               >
-                <Phone className="h-3.5 w-3.5" />
-                <span>{e.usePhoneInstead}</span>
-              </button>
-            </form>
-          )}
+                <Phone className="h-3.5 w-3.5" aria-hidden="true" />
+                {e.usePhoneInstead}
+              </LinkButton>
+            </div>
+          </form>
+        )}
 
-          {/* FORGOT PASSWORD: SEND A RESET LINK BY EMAIL */}
-          {step === 'forgot_password' && (
-            <form onSubmit={(ev) => void handleForgotPassword(ev)} className="space-y-3.5">
-              <div>
-                <label
-                  htmlFor="reset-email"
-                  className="block text-xs font-semibold text-slate-700 mb-1"
-                >
-                  {e.emailLabel}
-                </label>
-                <div className="relative">
-                  <AtSign className="w-4 h-4 text-slate-400 absolute left-3.5 top-3" />
-                  <input
-                    id="reset-email"
-                    type="email"
-                    autoComplete="email"
-                    placeholder="name@gmail.com"
-                    value={email}
-                    onChange={(evt) => setEmail(evt.target.value)}
-                    className="w-full bg-slate-50 border border-slate-300 rounded-xl pl-10 pr-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-700 focus:bg-white"
-                    required
-                  />
-                </div>
-              </div>
+        {/* FORGOT PASSWORD: SEND A RESET LINK BY EMAIL */}
+        {step === 'forgot_password' && (
+          <form onSubmit={(ev) => void handleForgotPassword(ev)} className="mt-1 space-y-4">
+            <Field
+              inputId="reset-email"
+              label={e.emailLabel}
+              icon={AtSign}
+              type="email"
+              autoComplete="email"
+              placeholder="name@gmail.com"
+              value={email}
+              onChange={(evt) => setEmail(evt.target.value)}
+              required
+            />
 
-              <TurnstileField
-                resetSignal={captchaReset}
-                securityCheck={c.securityCheck}
-                protectedNote={e.protectedEmail}
-                onTokenChange={(token, ready) => {
-                  setCaptchaToken(token);
-                  setCaptchaReady(ready);
-                }}
-              />
+            <TurnstileField
+              resetSignal={captchaReset}
+              securityCheck={c.securityCheck}
+              protectedNote={e.protectedEmail}
+              onTokenChange={(token, ready) => {
+                setCaptchaToken(token);
+                setCaptchaReady(ready);
+              }}
+            />
 
-              <button
-                type="submit"
-                disabled={busy || !captchaReady}
-                className="w-full min-h-[48px] bg-emerald-900 hover:bg-emerald-950 disabled:opacity-50 text-white font-bold py-3 rounded-xl shadow-sm flex items-center justify-center space-x-2 text-sm transition-colors"
-              >
-                <span>{busy ? e.sendingResetLink : e.sendResetLink}</span>
-                <ArrowRight className="w-4 h-4" />
-              </button>
-            </form>
-          )}
+            <SubmitButton busy={busy} icon={ArrowRight} disabled={!captchaReady}>
+              {busy ? e.sendingResetLink : e.sendResetLink}
+            </SubmitButton>
+          </form>
+        )}
 
-          {/* NEW PASSWORD AFTER OPENING THE RESET LINK */}
-          {step === 'new_password' && (
-            <form onSubmit={(ev) => void handleSaveNewPassword(ev)} className="space-y-3.5">
-              <div>
-                <label
-                  htmlFor="new-password"
-                  className="block text-xs font-semibold text-slate-700 mb-1"
-                >
-                  {e.titleNewPassword}
-                </label>
-                <div className="relative">
-                  <Lock className="w-4 h-4 text-slate-400 absolute left-3.5 top-3" />
-                  <input
-                    id="new-password"
-                    type="password"
-                    autoComplete="new-password"
-                    minLength={12}
-                    placeholder="••••••••"
-                    value={password}
-                    onChange={(evt) => setPassword(evt.target.value)}
-                    className="w-full bg-slate-50 border border-slate-300 rounded-xl pl-10 pr-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-700 focus:bg-white"
-                    required
-                  />
-                </div>
-              </div>
+        {/* NEW PASSWORD AFTER OPENING THE RESET LINK */}
+        {step === 'new_password' && (
+          <form onSubmit={(ev) => void handleSaveNewPassword(ev)} className="mt-1 space-y-4">
+            <PasswordField
+              inputId="new-password"
+              label={e.titleNewPassword}
+              icon={Lock}
+              autoComplete="new-password"
+              minLength={12}
+              placeholder="••••••••"
+              hint={e.passwordHint}
+              value={password}
+              onChange={(evt) => setPassword(evt.target.value)}
+              required
+            />
 
-              <div>
-                <label
-                  htmlFor="repeat-new-password"
-                  className="block text-xs font-semibold text-slate-700 mb-1"
-                >
-                  {c.pinRepeat}
-                </label>
-                <div className="relative">
-                  <Lock className="w-4 h-4 text-slate-400 absolute left-3.5 top-3" />
-                  <input
-                    id="repeat-new-password"
-                    type="password"
-                    autoComplete="new-password"
-                    minLength={12}
-                    placeholder="••••••••"
-                    value={confirmPin}
-                    onChange={(evt) => setConfirmPin(evt.target.value)}
-                    className="w-full bg-slate-50 border border-slate-300 rounded-xl pl-10 pr-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-700 focus:bg-white"
-                    required
-                  />
-                </div>
-              </div>
+            <PasswordField
+              inputId="repeat-new-password"
+              label={e.confirmPasswordLabelAgain}
+              icon={Lock}
+              autoComplete="new-password"
+              minLength={12}
+              placeholder="••••••••"
+              error={
+                confirmPin.length > 0 && confirmPin !== password
+                  ? e.newPasswordsDontMatch
+                  : undefined
+              }
+              value={confirmPin}
+              onChange={(evt) => setConfirmPin(evt.target.value)}
+              required
+            />
 
-              <button
-                type="submit"
-                disabled={busy || password.length < 12}
-                className="w-full min-h-[48px] bg-emerald-900 hover:bg-emerald-950 disabled:opacity-50 text-white font-bold py-3 rounded-xl shadow-sm flex items-center justify-center space-x-2 text-sm transition-colors"
-              >
-                <span>{busy ? e.savingPassword : e.savePassword}</span>
-                <ArrowRight className="w-4 h-4" />
-              </button>
-            </form>
-          )}
+            <SubmitButton
+              busy={busy}
+              icon={ArrowRight}
+              disabled={password.length < 12 || confirmPin.length < 12 || password !== confirmPin}
+            >
+              {busy ? e.savingPassword : e.savePassword}
+            </SubmitButton>
+          </form>
+        )}
 
-          {/* STEP 1B: PHONE FALLBACK CODES */}
-          {step === 'phone' && (
-            <form onSubmit={(e) => void handleRequestOtp(e)} className="space-y-3.5">
-              <div>
-                <label
-                  htmlFor="auth-phone"
-                  className="block text-xs font-semibold text-slate-700 mb-1"
-                >
-                  {t.phoneNumber}
-                </label>
-                <div className="relative">
-                  <Phone className="w-4 h-4 text-slate-400 absolute left-3.5 top-3" />
-                  <input
-                    id="auth-phone"
-                    type="tel"
-                    placeholder="0977 123 456"
-                    value={phone}
-                    onChange={(e) => setPhone(e.target.value)}
-                    className="w-full bg-slate-50 border border-slate-300 rounded-xl pl-10 pr-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-700 focus:bg-white transition-all"
-                    required
-                  />
-                </div>
-              </div>
+        {/* STEP 1B: PHONE FALLBACK CODES */}
+        {step === 'phone' && (
+          <form onSubmit={(ev) => void handleRequestOtp(ev)} className="mt-1 space-y-4">
+            <Field
+              inputId="auth-phone"
+              label={t.phoneNumber}
+              icon={Phone}
+              type="tel"
+              autoComplete="tel"
+              placeholder="0977 123 456"
+              value={phone}
+              onChange={(evt) => setPhone(evt.target.value)}
+              required
+            />
 
-              <TurnstileField
-                resetSignal={captchaReset}
-                securityCheck={c.securityCheck}
-                protectedNote={c.protectedNote}
-                onTokenChange={(token, ready) => {
-                  setCaptchaToken(token);
-                  setCaptchaReady(ready);
-                }}
-              />
+            <TurnstileField
+              resetSignal={captchaReset}
+              securityCheck={c.securityCheck}
+              protectedNote={c.protectedNote}
+              onTokenChange={(token, ready) => {
+                setCaptchaToken(token);
+                setCaptchaReady(ready);
+              }}
+            />
 
-              <button
-                type="submit"
-                disabled={busy || !captchaReady}
-                className="w-full min-h-[48px] bg-emerald-900 hover:bg-emerald-950 disabled:opacity-50 text-white font-bold py-3 rounded-xl shadow-sm flex items-center justify-center space-x-2 text-sm transition-colors"
-              >
-                <span>{busy ? c.sendingCode : c.sendCode}</span>
-                <ArrowRight className="w-4 h-4" />
-              </button>
+            <SubmitButton busy={busy} icon={ArrowRight} disabled={!captchaReady}>
+              {busy ? c.sendingCode : c.sendCode}
+            </SubmitButton>
 
-              <button
-                type="button"
+            <div className="border-t border-slate-100 pt-3">
+              <LinkButton
                 onClick={() => {
                   setError('');
                   setInfoMessage('');
                   setStep('email');
                 }}
                 disabled={busy}
-                className="flex min-h-[36px] w-full items-center justify-center gap-1.5 text-xs font-semibold text-slate-500 hover:text-emerald-900"
+                className="w-full text-slate-500 hover:text-emerald-900"
               >
-                <AtSign className="h-3.5 w-3.5" />
-                <span>{e.useEmailInstead}</span>
-              </button>
-            </form>
-          )}
+                <AtSign className="h-3.5 w-3.5" aria-hidden="true" />
+                {e.useEmailInstead}
+              </LinkButton>
+            </div>
+          </form>
+        )}
 
-          {/* STEP 2: 6-DIGIT SMS OTP */}
-          {step === 'otp' && (
-            <form onSubmit={(e) => void handleVerifyOtp(e)} className="space-y-3.5">
-              <div>
-                <label
-                  htmlFor="auth-otp"
-                  className="block text-xs font-semibold text-slate-700 mb-1"
-                >
-                  {emailCodeChannel === 'sms' ? c.otpLabel : '6-digit code'}
-                </label>
-                <div className="relative">
-                  <MessageSquareCode className="w-4 h-4 text-slate-400 absolute left-3.5 top-3" />
-                  <input
-                    id="auth-otp"
-                    type="text"
-                    inputMode="numeric"
-                    maxLength={6}
-                    placeholder="123456"
-                    value={otpCode}
-                    onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, ''))}
-                    className="w-full bg-slate-50 border border-slate-300 rounded-xl pl-10 pr-3.5 py-2.5 text-base font-mono tracking-widest text-center text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-700 focus:bg-white"
-                    required
-                  />
-                </div>
-              </div>
+        {/* STEP 2: 6-DIGIT EMAIL OR SMS OTP */}
+        {step === 'otp' && (
+          <form onSubmit={(ev) => void handleVerifyOtp(ev)} className="mt-1 space-y-4">
+            <Field
+              inputId="auth-otp"
+              label={emailCodeChannel === 'sms' ? c.otpLabel : e.otpEmailLabel}
+              icon={MessageSquareCode}
+              numeric
+              digits={6}
+              mono
+              align="center"
+              autoComplete="one-time-code"
+              maxLength={6}
+              placeholder="123456"
+              value={otpCode}
+              onChange={(evt) => setOtpCode(evt.target.value)}
+              required
+            />
 
-              <button
-                type="submit"
-                disabled={busy || otpCode.length !== 6}
-                className="w-full min-h-[48px] bg-emerald-900 hover:bg-emerald-950 disabled:opacity-50 text-white font-bold py-3 rounded-xl shadow-sm flex items-center justify-center space-x-2 text-sm transition-colors"
-              >
-                <span>{busy ? c.verifying : c.verifyCode}</span>
-                <ArrowRight className="w-4 h-4" />
-              </button>
-            </form>
-          )}
+            <SubmitButton busy={busy} icon={ArrowRight} disabled={otpCode.length !== 6}>
+              {busy ? c.verifying : c.verifyCode}
+            </SubmitButton>
+          </form>
+        )}
 
-          {/* STEP 3A: UNLOCK EXISTING SHOP ON NEW DEVICE WITH PIN */}
-          {step === 'unlock_pin' && (
-            <form onSubmit={(e) => void handleUnlockPin(e)} className="space-y-3.5">
-              <div>
-                <label
-                  htmlFor="unlock-pin"
-                  className="block text-xs font-semibold text-slate-700 mb-1"
-                >
-                  {t.pin}
-                </label>
-                <div className="relative">
-                  <Lock className="w-4 h-4 text-slate-400 absolute left-3.5 top-3" />
-                  <input
-                    id="unlock-pin"
-                    type="password"
-                    inputMode="numeric"
-                    maxLength={4}
-                    placeholder="4 digits"
-                    value={pin}
-                    onChange={(e) => setPin(e.target.value.replace(/\D/g, ''))}
-                    className="w-full bg-slate-50 border border-slate-300 rounded-xl pl-10 pr-3.5 py-2.5 text-base font-mono tracking-widest text-center text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-700 focus:bg-white"
-                    required
-                  />
-                </div>
-              </div>
+        {/* STEP 3A: UNLOCK EXISTING SHOP ON NEW DEVICE WITH PIN */}
+        {step === 'unlock_pin' && (
+          <form onSubmit={(ev) => void handleUnlockPin(ev)} className="mt-1 space-y-4">
+            <Field
+              inputId="unlock-pin"
+              label={t.pin}
+              icon={Lock}
+              numeric
+              digits={4}
+              mono
+              align="center"
+              type="password"
+              maxLength={4}
+              autoComplete="off"
+              placeholder="4 digits"
+              value={pin}
+              onChange={(evt) => setPin(evt.target.value)}
+              required
+            />
 
-              <button
-                type="submit"
-                disabled={busy || pin.length !== 4}
-                className="w-full min-h-[48px] bg-emerald-900 hover:bg-emerald-950 disabled:opacity-50 text-white font-bold py-3 rounded-xl shadow-sm flex items-center justify-center space-x-2 text-sm transition-colors"
-              >
-                <span>{busy ? c.unlocking : c.openShop}</span>
-                <ArrowRight className="w-4 h-4" />
-              </button>
+            <SubmitButton busy={busy} icon={ArrowRight} disabled={pin.length !== 4}>
+              {busy ? c.unlocking : c.openShop}
+            </SubmitButton>
 
-              <button
-                type="button"
+            <div className="border-t border-slate-100 pt-3">
+              <LinkButton
                 disabled={busy}
                 onClick={() => {
                   setPin('');
@@ -1167,309 +1062,223 @@ export const AuthScreen: React.FC<{ onOpenHelp: () => void; onAdminSignedIn: () 
                   setError('');
                   setStep('recover_pin');
                 }}
-                className="flex min-h-[40px] w-full items-center justify-center gap-1.5 text-xs font-bold text-emerald-800 hover:text-emerald-950"
+                className="w-full"
               >
-                <KeyRound className="h-3.5 w-3.5" />
-                <span>{c.forgotPinLink}</span>
-              </button>
-            </form>
-          )}
+                <KeyRound className="h-3.5 w-3.5" aria-hidden="true" />
+                {c.forgotPinLink}
+              </LinkButton>
+            </div>
+          </form>
+        )}
 
-          {/* STEP 3B: COMPLETE NEW SHOP REGISTRATION */}
-          {step === 'register_details' && (
-            <form onSubmit={(e) => void handleCompleteRegistration(e)} className="space-y-3.5">
-              <div>
-                <label
-                  htmlFor="register-shop-name"
-                  className="block text-xs font-semibold text-slate-700 mb-1"
-                >
-                  {t.shopName}
-                </label>
-                <div className="relative">
-                  <Store className="w-4 h-4 text-slate-400 absolute left-3.5 top-3" />
-                  <input
-                    id="register-shop-name"
-                    type="text"
-                    placeholder="e.g., Bwalya's Grocery"
-                    value={shopName}
-                    onChange={(e) => setShopName(e.target.value)}
-                    className="w-full bg-slate-50 border border-slate-300 rounded-xl pl-10 pr-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-700 focus:bg-white"
-                    required
-                  />
-                </div>
-              </div>
+        {/* STEP 3B: COMPLETE NEW SHOP REGISTRATION */}
+        {step === 'register_details' && (
+          <form onSubmit={(ev) => void handleCompleteRegistration(ev)} className="mt-1 space-y-4">
+            <Field
+              inputId="register-shop-name"
+              label={t.shopName}
+              icon={Store}
+              type="text"
+              autoComplete="organization"
+              placeholder="e.g., Bwalya's Grocery"
+              value={shopName}
+              onChange={(evt) => setShopName(evt.target.value)}
+              required
+            />
 
-              <div>
-                <label
-                  htmlFor="register-pin"
-                  className="block text-xs font-semibold text-slate-700 mb-1"
-                >
-                  {c.pinLabel}
-                </label>
-                <div className="relative">
-                  <Lock className="w-4 h-4 text-slate-400 absolute left-3.5 top-3" />
-                  <input
-                    id="register-pin"
-                    type="password"
-                    inputMode="numeric"
-                    maxLength={4}
-                    placeholder="4 digits"
-                    value={pin}
-                    onChange={(e) => setPin(e.target.value.replace(/\D/g, ''))}
-                    className="w-full bg-slate-50 border border-slate-300 rounded-xl pl-10 pr-3.5 py-2.5 text-base font-mono tracking-widest text-center text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-700 focus:bg-white"
-                    required
-                  />
-                </div>
-              </div>
+            <Field
+              inputId="register-pin"
+              label={c.pinLabel}
+              icon={Lock}
+              numeric
+              digits={4}
+              mono
+              align="center"
+              type="password"
+              maxLength={4}
+              placeholder="4 digits"
+              value={pin}
+              onChange={(evt) => setPin(evt.target.value)}
+              required
+            />
 
-              <div>
-                <label
-                  htmlFor="register-confirm-pin"
-                  className="block text-xs font-semibold text-slate-700 mb-1"
-                >
-                  {c.pinRepeat}
-                </label>
-                <div className="relative">
-                  <Lock className="w-4 h-4 text-slate-400 absolute left-3.5 top-3" />
-                  <input
-                    id="register-confirm-pin"
-                    type="password"
-                    inputMode="numeric"
-                    maxLength={4}
-                    placeholder="4 digits"
-                    value={confirmPin}
-                    onChange={(e) => setConfirmPin(e.target.value.replace(/\D/g, ''))}
-                    className="w-full bg-slate-50 border border-slate-300 rounded-xl pl-10 pr-3.5 py-2.5 text-base font-mono tracking-widest text-center text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-700 focus:bg-white"
-                    required
-                  />
-                </div>
-              </div>
+            <Field
+              inputId="register-confirm-pin"
+              label={c.pinRepeat}
+              icon={Lock}
+              numeric
+              digits={4}
+              mono
+              align="center"
+              type="password"
+              maxLength={4}
+              placeholder="4 digits"
+              error={confirmPin.length === 4 && pin !== confirmPin ? c.pinsDontMatch : undefined}
+              value={confirmPin}
+              onChange={(evt) => setConfirmPin(evt.target.value)}
+              required
+            />
 
-              <button
-                type="submit"
-                disabled={busy || pin.length !== 4 || confirmPin.length !== 4}
-                className="w-full min-h-[48px] bg-emerald-900 hover:bg-emerald-950 disabled:opacity-50 text-white font-bold py-3 rounded-xl shadow-sm flex items-center justify-center space-x-2 text-sm transition-colors"
-              >
-                <span>{busy ? c.creatingShop : c.createShop}</span>
-                <ArrowRight className="w-4 h-4" />
-              </button>
-            </form>
-          )}
+            <SubmitButton
+              busy={busy}
+              icon={ArrowRight}
+              disabled={pin.length !== 4 || confirmPin.length !== 4}
+            >
+              {busy ? c.creatingShop : c.createShop}
+            </SubmitButton>
+          </form>
+        )}
 
-          {/* STEP 3C: RECOVER SHOP PIN WITH ONE-TIME RECOVERY CODE */}
-          {step === 'recover_pin' && (
-            <form onSubmit={(e) => void handleRecoverPin(e)} className="space-y-3.5">
-              <div>
-                <label
-                  htmlFor="recovery-code-input"
-                  className="block text-xs font-semibold text-slate-700 mb-1"
-                >
-                  {c.recoveryCodeLabel}
-                </label>
-                <div className="relative">
-                  <KeyRound className="w-4 h-4 text-slate-400 absolute left-3.5 top-3" />
-                  <input
-                    id="recovery-code-input"
-                    type="text"
-                    placeholder="CU-XXXX-XXXX-XXXX"
-                    value={recoveryCode}
-                    onChange={(e) => setRecoveryCode(e.target.value.toUpperCase())}
-                    className="w-full bg-slate-50 border border-slate-300 rounded-xl pl-10 pr-3.5 py-2.5 text-sm font-mono uppercase tracking-wider text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-700 focus:bg-white"
-                    required
-                  />
-                </div>
-              </div>
+        {/* STEP 3C: RECOVER SHOP PIN WITH ONE-TIME RECOVERY CODE */}
+        {step === 'recover_pin' && (
+          <form onSubmit={(ev) => void handleRecoverPin(ev)} className="mt-1 space-y-4">
+            <Field
+              inputId="recovery-code-input"
+              label={c.recoveryCodeLabel}
+              icon={KeyRound}
+              placeholder="CU-XXXX-XXXX-XXXX"
+              value={recoveryCode}
+              onChange={(evt) => setRecoveryCode(evt.target.value.toUpperCase())}
+              inputClassName="font-mono uppercase tracking-wider"
+              required
+            />
 
-              <div>
-                <label
-                  htmlFor="recover-new-pin"
-                  className="block text-xs font-semibold text-slate-700 mb-1"
-                >
-                  {c.newPin}
-                </label>
-                <input
-                  id="recover-new-pin"
-                  type="password"
-                  inputMode="numeric"
-                  maxLength={4}
-                  placeholder="4 digits"
-                  value={pin}
-                  onChange={(e) => setPin(e.target.value.replace(/\D/g, ''))}
-                  className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2.5 text-base font-mono tracking-widest text-center text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-700 focus:bg-white"
-                  required
-                />
-              </div>
+            <Field
+              inputId="recover-new-pin"
+              label={c.newPin}
+              icon={Lock}
+              numeric
+              digits={4}
+              mono
+              align="center"
+              type="password"
+              maxLength={4}
+              placeholder="4 digits"
+              value={pin}
+              onChange={(evt) => setPin(evt.target.value)}
+              required
+            />
 
-              <div>
-                <label
-                  htmlFor="recover-confirm-pin"
-                  className="block text-xs font-semibold text-slate-700 mb-1"
-                >
-                  {c.repeatNewPin}
-                </label>
-                <input
-                  id="recover-confirm-pin"
-                  type="password"
-                  inputMode="numeric"
-                  maxLength={4}
-                  placeholder="4 digits"
-                  value={confirmPin}
-                  onChange={(e) => setConfirmPin(e.target.value.replace(/\D/g, ''))}
-                  className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2.5 text-base font-mono tracking-widest text-center text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-700 focus:bg-white"
-                  required
-                />
-              </div>
+            <Field
+              inputId="recover-confirm-pin"
+              label={c.repeatNewPin}
+              icon={Lock}
+              numeric
+              digits={4}
+              mono
+              align="center"
+              type="password"
+              maxLength={4}
+              placeholder="4 digits"
+              error={confirmPin.length === 4 && pin !== confirmPin ? c.newPinsDontMatch : undefined}
+              value={confirmPin}
+              onChange={(evt) => setConfirmPin(evt.target.value)}
+              required
+            />
 
-              <button
-                type="submit"
-                disabled={busy || pin.length !== 4 || confirmPin.length !== 4}
-                className="w-full min-h-[48px] bg-emerald-900 hover:bg-emerald-950 disabled:opacity-50 text-white font-bold py-3 rounded-xl shadow-sm flex items-center justify-center space-x-2 text-sm transition-colors"
-              >
-                <span>{busy ? c.resetting : c.resetPinOpen}</span>
-                <ArrowRight className="w-4 h-4" />
-              </button>
+            <SubmitButton
+              busy={busy}
+              icon={ArrowRight}
+              disabled={pin.length !== 4 || confirmPin.length !== 4}
+            >
+              {busy ? c.resetting : c.resetPinOpen}
+            </SubmitButton>
 
-              <button
-                type="button"
+            <div className="space-y-2.5 border-t border-slate-100 pt-3">
+              <LinkButton
                 disabled={busy}
                 onClick={() => {
                   setError('');
                   setStep('unlock_pin');
                 }}
-                className="flex min-h-[38px] w-full items-center justify-center text-xs font-semibold text-slate-600 hover:text-slate-900"
+                className="w-full text-slate-500"
               >
                 {c.backToPin}
-              </button>
+              </LinkButton>
 
               {pendingPinReset?.status === 'pending_wait' && (
-                <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs leading-relaxed text-amber-950">
+                <Notice tone="warning">
                   <p className="font-bold">{c.waitingTitle}</p>
-                  <p className="mt-1">
+                  <p className="mt-1 font-medium">
                     {c.waitingBody(new Date(pendingPinReset.availableAt).toLocaleString())}
                   </p>
-                </div>
+                </Notice>
               )}
 
               {pendingPinReset?.status === 'ready' && (
-                <button
-                  type="button"
+                <SecondaryButton
                   disabled={busy}
+                  className="border-emerald-200 bg-emerald-50 font-bold text-emerald-900 hover:bg-emerald-100"
                   onClick={() => {
                     setError('');
                     setPin('');
                     setConfirmPin('');
                     setStep('complete_approved_reset');
                   }}
-                  className="flex min-h-[40px] w-full items-center justify-center rounded-xl border border-emerald-300 bg-emerald-50 px-3 text-xs font-bold text-emerald-900 hover:bg-emerald-100"
                 >
                   {c.completeApproved}
-                </button>
+                </SecondaryButton>
               )}
-            </form>
-          )}
+            </div>
+          </form>
+        )}
 
-          {/* STEP 3D: COMPLETE ADMIN-APPROVED 72-HOUR PIN RESET */}
-          {step === 'complete_approved_reset' && (
-            <form onSubmit={(e) => void handleCompleteApprovedReset(e)} className="space-y-3.5">
-              <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-xs leading-relaxed text-emerald-950">
-                <p className="font-bold">{c.approvedTitle}</p>
-                <p className="mt-1">{c.approvedBody}</p>
-              </div>
+        {/* STEP 3D: COMPLETE ADMIN-APPROVED 72-HOUR PIN RESET */}
+        {step === 'complete_approved_reset' && (
+          <form onSubmit={(ev) => void handleCompleteApprovedReset(ev)} className="mt-1 space-y-4">
+            <Notice tone="success">
+              <p className="flex items-center gap-1.5 font-bold">
+                <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
+                {c.approvedTitle}
+              </p>
+              <p className="mt-1 font-medium">{c.approvedBody}</p>
+            </Notice>
 
-              <div>
-                <label
-                  htmlFor="approved-reset-new-pin"
-                  className="block text-xs font-semibold text-slate-700 mb-1"
-                >
-                  {c.newPin}
-                </label>
-                <input
-                  id="approved-reset-new-pin"
-                  type="password"
-                  inputMode="numeric"
-                  maxLength={4}
-                  placeholder="4 digits"
-                  value={pin}
-                  onChange={(e) => setPin(e.target.value.replace(/\D/g, ''))}
-                  className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2.5 text-base font-mono tracking-widest text-center text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-700 focus:bg-white"
-                  required
-                />
-              </div>
+            <Field
+              inputId="approved-reset-new-pin"
+              label={c.newPin}
+              icon={Lock}
+              numeric
+              digits={4}
+              mono
+              align="center"
+              type="password"
+              maxLength={4}
+              placeholder="4 digits"
+              value={pin}
+              onChange={(evt) => setPin(evt.target.value)}
+              required
+            />
 
-              <div>
-                <label
-                  htmlFor="approved-reset-confirm-pin"
-                  className="block text-xs font-semibold text-slate-700 mb-1"
-                >
-                  {c.repeatNewPin}
-                </label>
-                <input
-                  id="approved-reset-confirm-pin"
-                  type="password"
-                  inputMode="numeric"
-                  maxLength={4}
-                  placeholder="4 digits"
-                  value={confirmPin}
-                  onChange={(e) => setConfirmPin(e.target.value.replace(/\D/g, ''))}
-                  className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2.5 text-base font-mono tracking-widest text-center text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-700 focus:bg-white"
-                  required
-                />
-              </div>
+            <Field
+              inputId="approved-reset-confirm-pin"
+              label={c.repeatNewPin}
+              icon={Lock}
+              numeric
+              digits={4}
+              mono
+              align="center"
+              type="password"
+              maxLength={4}
+              placeholder="4 digits"
+              error={confirmPin.length === 4 && pin !== confirmPin ? c.newPinsDontMatch : undefined}
+              value={confirmPin}
+              onChange={(evt) => setConfirmPin(evt.target.value)}
+              required
+            />
 
-              <button
-                type="submit"
-                disabled={busy || pin.length !== 4 || confirmPin.length !== 4}
-                className="w-full min-h-[48px] bg-emerald-900 hover:bg-emerald-950 disabled:opacity-50 text-white font-bold py-3 rounded-xl shadow-sm flex items-center justify-center space-x-2 text-sm transition-colors"
-              >
-                <span>{busy ? c.savingPin : c.setNewPin}</span>
-                <ArrowRight className="w-4 h-4" />
-              </button>
-            </form>
-          )}
-        </div>
-
-        {/* Footer notes + legal links */}
-        <div className="max-w-md w-full mx-auto mt-5 text-center space-y-2">
-          <p className="text-xs text-slate-500">{c.footer}</p>
-          <div className="flex items-center justify-center space-x-3 text-[11px] text-slate-500">
-            <button
-              type="button"
-              onClick={() => setLegalDoc('privacy')}
-              className="hover:text-emerald-700 underline"
+            <SubmitButton
+              busy={busy}
+              icon={ArrowRight}
+              disabled={pin.length !== 4 || confirmPin.length !== 4}
             >
-              {c.privacy}
-            </button>
-            <span>·</span>
-            <button
-              type="button"
-              onClick={() => setLegalDoc('terms')}
-              className="hover:text-emerald-700 underline"
-            >
-              {c.terms}
-            </button>
-            <span>·</span>
-            <button
-              type="button"
-              onClick={() => setLegalDoc('security')}
-              className="hover:text-emerald-700 underline"
-            >
-              {c.security}
-            </button>
-          </div>
-          <div className="pt-1">
-            <button
-              type="button"
-              onClick={() => setShowAdminSignIn(true)}
-              className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg px-2.5 text-xs font-semibold text-slate-500 hover:bg-white/70 hover:text-emerald-800"
-            >
-              <ShieldCheck className="h-3.5 w-3.5" />
-              {c.adminSignIn}
-            </button>
-          </div>
-        </div>
-      </div>
+              {busy ? c.savingPin : c.setNewPin}
+            </SubmitButton>
+          </form>
+        )}
+      </AuthShell>
 
       {legalDoc && <LegalPages initialDoc={legalDoc} onClose={() => setLegalDoc(null)} />}
-    </div>
+    </>
   );
 };

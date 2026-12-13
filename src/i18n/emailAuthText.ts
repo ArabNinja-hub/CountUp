@@ -44,6 +44,18 @@ export interface EmailAuthCopy {
   emailCodeSent: string;
   backToEmail: string;
   newPasswordSaved: string;
+  /** Label for the 6-digit code sent to an email inbox (the SMS label lives in authCopy). */
+  otpEmailLabel: string;
+  /** Word between the password sign-in and the Google button ("or"). */
+  orDivider: string;
+  /** "Repeat password" — used when confirming a new password, not a PIN. */
+  confirmPasswordLabelAgain: string;
+  /** Mismatch message for two new passwords (PINs have their own wording). */
+  newPasswordsDontMatch: string;
+  /** Shown beside the form when the shopkeeper is creating an account. */
+  asideCreate: string;
+  /** Shown beside the form when the shopkeeper is signing in. */
+  asideSignIn: string;
 }
 
 export const emailAuthCopy: Record<Language, EmailAuthCopy> = {
@@ -86,6 +98,13 @@ export const emailAuthCopy: Record<Language, EmailAuthCopy> = {
     emailCodeSent: 'Code sent. Check your email inbox and the spam folder.',
     backToEmail: 'Back to email',
     newPasswordSaved: 'New password saved. Open your shop below.',
+    otpEmailLabel: '6-digit code',
+    orDivider: 'or',
+    confirmPasswordLabelAgain: 'Repeat new password',
+    newPasswordsDontMatch: 'The two new passwords do not match.',
+    asideCreate:
+      'Set up your shop book once. Record sales, stock and credit every day, even when the network is down.',
+    asideSignIn: 'Your records stay on this phone and sync when the network returns.',
   },
   bem: {
     subCreateEmail: 'Pangeni akaunti ye shopu ne imeyili ne password.',
@@ -127,6 +146,13 @@ export const emailAuthCopy: Record<Language, EmailAuthCopy> = {
     emailCodeSent: 'Code yatumwa. Moneni imeyili ne spam.',
     backToEmail: 'Bweleleni ku imeyili',
     newPasswordSaved: 'Password ipya yabikwa. Isuleni shopu muno.',
+    otpEmailLabel: 'Code ya manambala 6',
+    orDivider: 'nelyo',
+    confirmPasswordLabelAgain: 'Bwelezeleni password ipya',
+    newPasswordsDontMatch: 'Ama password yabili yapya tayafwanana.',
+    asideCreate:
+      'Bikeni icitalo ca malonda kapamo. Lembeni amalonda, ifipe ne makongole cila bushiku, nangu tapali neti.',
+    asideSignIn: 'Ifyebo fyenu fishala pa foni iyi kabili filebikwa nga neti yabwela.',
   },
   nya: {
     subCreateEmail: 'Pangani akaunti ya sitolo ndi imelo ndi password.',
@@ -168,5 +194,12 @@ export const emailAuthCopy: Record<Language, EmailAuthCopy> = {
     emailCodeSent: 'Code yatumizidwa. Onani imelo ndi spam.',
     backToEmail: 'Bwererani ku imelo',
     newPasswordSaved: 'Password yatsopano yasungidwa. Tsegulani sitolo pansipa.',
+    otpEmailLabel: 'Code ya manambala 6',
+    orDivider: 'kapena',
+    confirmPasswordLabelAgain: 'Bwerezani password yatsopano',
+    newPasswordsDontMatch: 'Ma password awiri atsopano sakugwirizana.',
+    asideCreate:
+      'Konzani buku la sitolo kamodzi. Lembani malonda, katundu ndi mangawa tsiku lililonse, ngakhale palibe net.',
+    asideSignIn: 'Zolembedwa zanu zimakhala pa foni pano ndipo zimasungidwa net ikabweranso.',
   },
 };

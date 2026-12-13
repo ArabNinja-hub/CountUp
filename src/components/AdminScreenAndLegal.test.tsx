@@ -212,4 +212,56 @@ describe('Pre-5 Check #2 & Phase 5: AdminScreen Payment Review, Monitoring & Leg
     expect(dialog.textContent).toContain('aal2');
     expect(dialog.textContent).not.toMatch(/Firebase|Firestore|ShopBook/i);
   });
+
+  it('closes the legal page on Escape and leaves other keys alone', () => {
+    const onClose = vi.fn();
+    render(<LegalPages onClose={onClose} />);
+
+    fireEvent.keyDown(document, { key: 'Enter' });
+    fireEvent.keyDown(document, { key: 'a' });
+    expect(onClose).not.toHaveBeenCalled();
+
+    fireEvent.keyDown(document, { key: 'Escape' });
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it('lands focus on the close button and returns it to the opener afterwards', () => {
+    const trigger = document.createElement('button');
+    trigger.textContent = 'Privacy';
+    document.body.appendChild(trigger);
+    trigger.focus();
+    expect(document.activeElement).toBe(trigger);
+
+    const onClose = vi.fn();
+    const { unmount } = render(<LegalPages onClose={onClose} />);
+    expect(document.activeElement?.getAttribute('aria-label')).toBe('Close');
+
+    unmount();
+    expect(document.activeElement).toBe(trigger);
+    trigger.remove();
+  });
+
+  it('stops listening for Escape once the legal page unmounts', () => {
+    const onClose = vi.fn();
+    const { unmount } = render(<LegalPages onClose={onClose} />);
+    unmount();
+
+    fireEvent.keyDown(document, { key: 'Escape' });
+    expect(onClose).not.toHaveBeenCalled();
+  });
+
+  it('keeps Escape working when the parent re-renders with a new onClose identity', () => {
+    const first = vi.fn();
+    const second = vi.fn();
+    const { rerender } = render(<LegalPages onClose={first} />);
+    rerender(<LegalPages onClose={second} />);
+
+    // Focus must still sit on the close button: a re-run effect would have moved
+    // it, and would also have captured the wrong "return to" element.
+    expect(document.activeElement?.getAttribute('aria-label')).toBe('Close');
+
+    fireEvent.keyDown(document, { key: 'Escape' });
+    expect(first).not.toHaveBeenCalled();
+    expect(second).toHaveBeenCalledTimes(1);
+  });
 });
