@@ -16,7 +16,7 @@ jobs:
       - name: Apply patch, check hash, build function bundle
         run: |
           set -euo pipefail
-          cat .patch/s1.b64 .patch/s2.b64 .patch/s3.b64 .patch/s4.b64 | tr -d '\n' | base64 -d | xz -d > /tmp/all.patch
+          for f in .patch/s1.b64 .patch/s2.b64 .patch/s3.b64 .patch/s4.b64; do sed '1d' "$f"; done | tr -d '\n' | base64 -d | xz -d > /tmp/all.patch
           echo "e733f1395e93f40406c5cb3fd896199a1016032692177300cdae0c92eae6a101  /tmp/all.patch" | sha256sum -c -
           if git apply --check /tmp/all.patch; then
             git apply --whitespace=nowarn /tmp/all.patch
