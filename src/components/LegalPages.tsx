@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   X,
   Shield,
@@ -202,12 +202,36 @@ const legalContent: Record<LegalDocType, LegalDoc> = {
 export const LegalPages: React.FC<LegalPageProps> = ({ onClose, initialDoc = 'privacy' }) => {
   const [activeDoc, setActiveDoc] = useState<LegalDocType>(initialDoc);
   const [expandedSections, setExpandedSections] = useState<Record<string, boolean>>({});
+  const closeRef = useRef<HTMLButtonElement>(null);
+  // Parents pass an inline close handler, so a fresh identity every render must
+  // not re-run the effect below — that would pull focus back mid-read.
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
 
   const doc = legalContent[activeDoc];
 
   const toggleSection = (sectionTitle: string) => {
     setExpandedSections((prev) => ({ ...prev, [sectionTitle]: !prev[sectionTitle] }));
   };
+
+  // Escape closes the page, matching the rest of the app's overlays, and focus
+  // returns to wherever the reader opened it from once it unmounts.
+  useEffect(() => {
+    const previousFocus = document.activeElement as HTMLElement | null;
+    closeRef.current?.focus();
+    const handleKey = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return;
+      event.preventDefault();
+      onCloseRef.current();
+    };
+    document.addEventListener('keydown', handleKey);
+    return () => {
+      document.removeEventListener('keydown', handleKey);
+      // The trigger may have unmounted (e.g. the whole screen is replaced), in
+      // which case focus simply falls back to the document rather than throwing.
+      if (previousFocus?.isConnected) previousFocus.focus();
+    };
+  }, []);
 
   return (
     <div
@@ -220,6 +244,7 @@ export const LegalPages: React.FC<LegalPageProps> = ({ onClose, initialDoc = 'pr
       <header className="sticky top-0 z-10 bg-white border-b border-slate-200 px-4 py-3 flex items-center justify-between">
         <div className="flex items-center gap-3">
           <button
+            ref={closeRef}
             onClick={onClose}
             className="p-2 rounded-lg text-slate-500 hover:bg-slate-100 transition-colors"
             aria-label="Close"
