@@ -13,6 +13,7 @@ import {
 import type { AdminSignInOutcome } from '../auth/authService';
 import { setAdminSignInCaptchaToken } from '../auth/adminCaptchaToken';
 import { useShop } from '../context/ShopContext';
+import { authCopy, menuCopy } from '../i18n/screenText';
 import { getTurnstileSiteKey } from '../supabase/client';
 import { BrandMark } from './BrandMark';
 import { TurnstileField } from './TurnstileField';
@@ -59,7 +60,10 @@ export const AdminLoginPanel: React.FC<AdminLoginPanelProps> = ({
   onSignedIn,
   onOpenHelp,
 }) => {
-  const { loginAsAdmin, completeAdminMfa, resetEmailPassword, cancelEmailLogin } = useShop();
+  const { loginAsAdmin, completeAdminMfa, resetEmailPassword, cancelEmailLogin, language } =
+    useShop();
+  const m = menuCopy[language] ?? menuCopy.en;
+  const c = authCopy[language] ?? authCopy.en;
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -172,7 +176,7 @@ export const AdminLoginPanel: React.FC<AdminLoginPanelProps> = ({
             className="flex min-h-[44px] items-center gap-2 text-sm font-bold text-emerald-800 hover:text-emerald-950 disabled:opacity-50"
           >
             <ArrowLeft className="h-4 w-4" />
-            Back to shop sign in
+            {m.backToShop}
           </button>
           <button
             type="button"
@@ -180,27 +184,21 @@ export const AdminLoginPanel: React.FC<AdminLoginPanelProps> = ({
             className="flex min-h-[44px] items-center gap-1.5 rounded-xl px-3 text-sm font-bold text-emerald-800 hover:bg-emerald-100"
           >
             <BookOpen className="h-4 w-4" />
-            Help
+            {c.help}
           </button>
         </div>
 
         <div className="pb-4 pt-3 text-center">
           <BrandMark />
-          <p className="mt-1 text-xs font-medium text-slate-500">
-            CountUp Zambia · Platform Administration
-          </p>
+          <p className="mt-1 text-xs font-medium text-slate-500">{m.adminPanelLabel}</p>
         </div>
 
         <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
           <div className="mb-4 flex h-11 w-11 items-center justify-center rounded-xl bg-emerald-100 text-emerald-800">
             <ShieldCheck className="h-6 w-6" />
           </div>
-          <h1 className="text-xl font-black tracking-tight text-slate-950">Admin sign in</h1>
-          <p className="mt-1 text-sm text-slate-600">
-            {mfaPrompt
-              ? 'Two-factor authenticator verification (TOTP, aal2) is required for platform administration.'
-              : 'Sign in with the pre-authorized platform account. Access requires two-factor verification.'}
-          </p>
+          <h1 className="text-xl font-black tracking-tight text-slate-950">{m.adminTitle}</h1>
+          <p className="mt-1 text-sm text-slate-600">{mfaPrompt ? m.adminTwoFaNote : m.adminSub}</p>
 
           {error && (
             <div
@@ -223,7 +221,7 @@ export const AdminLoginPanel: React.FC<AdminLoginPanelProps> = ({
             <form onSubmit={(e) => void handleVerifyMfa(e)} className="mt-4 space-y-3">
               {mfaPrompt.status === 'mfa_enroll_required' && (
                 <div className="space-y-2 rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-950">
-                  <p className="font-bold">Set up your Authenticator App (one-time setup)</p>
+                  <p className="font-bold">{m.twoFaSetupTitle}</p>
                   <p>
                     <strong>1.</strong> Scan this QR code with Google Authenticator, Authy, or
                     1Password. <strong>2.</strong> Type the 6-digit code your app shows into the box
@@ -248,7 +246,7 @@ export const AdminLoginPanel: React.FC<AdminLoginPanelProps> = ({
 
               <div>
                 <label htmlFor="admin-totp-code" className="block text-sm font-bold text-slate-700">
-                  6-digit authenticator code
+                  {m.totpLabel}
                 </label>
                 <div className="relative mt-1">
                   <Smartphone className="absolute left-3 top-3.5 h-4 w-4 text-emerald-700" />
@@ -267,25 +265,21 @@ export const AdminLoginPanel: React.FC<AdminLoginPanelProps> = ({
                 </div>
               </div>
 
-              {totpCode.length !== 6 && (
-                <p className="text-xs text-slate-600">
-                  Type all 6 digits. The button turns on when the code is complete.
-                </p>
-              )}
+              {totpCode.length !== 6 && <p className="text-xs text-slate-600">{m.totpHint}</p>}
               <button
                 type="submit"
                 disabled={busy || totpCode.length !== 6}
                 className="flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl bg-emerald-900 text-sm font-bold text-white shadow-sm transition-colors hover:bg-emerald-950 disabled:opacity-50"
               >
                 <ShieldCheck className="h-4 w-4" />
-                {busy ? 'Verifying 2FA…' : 'Verify 2FA & open admin console'}
+                {busy ? m.verifyingAccess : m.verifyTotp}
               </button>
             </form>
           ) : (
             <form onSubmit={(e) => void handleLogin(e)} className="mt-4 space-y-3">
               <div>
                 <label htmlFor="admin-email" className="block text-sm font-bold text-slate-700">
-                  Account email
+                  {m.accountEmail}
                 </label>
                 <div className="relative mt-1">
                   <Mail className="absolute left-3 top-3.5 h-4 w-4 text-emerald-700" />
@@ -302,7 +296,7 @@ export const AdminLoginPanel: React.FC<AdminLoginPanelProps> = ({
               </div>
               <div>
                 <label htmlFor="admin-password" className="block text-sm font-bold text-slate-700">
-                  Password
+                  {m.password}
                 </label>
                 <div className="relative mt-1">
                   <Lock className="absolute left-3 top-3.5 h-4 w-4 text-slate-400" />
@@ -327,6 +321,8 @@ export const AdminLoginPanel: React.FC<AdminLoginPanelProps> = ({
               </div>
               <TurnstileField
                 resetSignal={captchaReset}
+                securityCheck={c.securityCheck}
+                protectedNote={c.protectedNote}
                 onTokenChange={(token, ready) => {
                   setCaptchaToken(token);
                   setCaptchaReady(ready);
@@ -338,7 +334,7 @@ export const AdminLoginPanel: React.FC<AdminLoginPanelProps> = ({
                 className="flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl bg-emerald-900 text-sm font-bold text-white shadow-sm transition-colors hover:bg-emerald-950 disabled:opacity-50"
               >
                 <ShieldCheck className="h-4 w-4" />
-                {busy ? 'Verifying access…' : 'Open admin console'}
+                {busy ? m.verifyingAccess : m.openConsole}
               </button>
               <button
                 type="button"
@@ -347,14 +343,13 @@ export const AdminLoginPanel: React.FC<AdminLoginPanelProps> = ({
                 className="flex min-h-[40px] w-full items-center justify-center gap-2 text-sm font-bold text-emerald-800 hover:text-emerald-950 disabled:opacity-50"
               >
                 <KeyRound className="h-4 w-4" />
-                Forgot password?
+                {m.forgotPassword}
               </button>
             </form>
           )}
 
           <p className="mt-4 rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs leading-relaxed text-slate-600">
-            Only a verified platform identity with active TOTP two-factor authentication (aal2) can
-            enter the admin console.
+            {m.adminFooterNote}
           </p>
         </div>
       </div>
