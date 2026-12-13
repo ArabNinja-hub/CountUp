@@ -80,6 +80,8 @@ export const AuthScreen: React.FC<{ onOpenHelp: () => void; onAdminSignedIn: () 
   const [pendingPinReset, setPendingPinReset] = useState<PendingPinResetSummary | null>(null);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [acceptedTerms, setAcceptedTerms] = useState(false);
   const [emailCodeChannel, setEmailCodeChannel] = useState<'email' | 'sms'>('email');
   const [verifiedEmail, setVerifiedEmail] = useState('');
   const [phone, setPhone] = useState('');
@@ -282,6 +284,14 @@ export const AuthScreen: React.FC<{ onOpenHelp: () => void; onAdminSignedIn: () 
     }
     if (password.length < 12) {
       setError(e.passwordTooShort);
+      return;
+    }
+    if (isRegistering && password !== confirmPassword) {
+      setError(e.passwordsDontMatch);
+      return;
+    }
+    if (isRegistering && !acceptedTerms) {
+      setError(e.mustAcceptTerms);
       return;
     }
     if (!captchaReady) {
@@ -626,6 +636,7 @@ export const AuthScreen: React.FC<{ onOpenHelp: () => void; onAdminSignedIn: () 
                   setIsRegistering(false);
                   setError('');
                   setInfoMessage('');
+                  setAcceptedTerms(false);
                 }}
                 className={`flex-1 py-2 text-xs font-bold rounded-lg transition-all ${
                   !isRegistering
@@ -770,6 +781,62 @@ export const AuthScreen: React.FC<{ onOpenHelp: () => void; onAdminSignedIn: () 
                 <p className="mt-1 text-[11px] text-slate-500">{e.passwordHint}</p>
               </div>
 
+              {isRegistering && (
+                <div>
+                  <label
+                    htmlFor="auth-confirm-password"
+                    className="block text-xs font-semibold text-slate-700 mb-1"
+                  >
+                    {e.confirmPasswordLabel}
+                  </label>
+                  <div className="relative">
+                    <Lock className="w-4 h-4 text-slate-400 absolute left-3.5 top-3" />
+                    <input
+                      id="auth-confirm-password"
+                      type="password"
+                      autoComplete="new-password"
+                      minLength={12}
+                      placeholder="••••••••"
+                      value={confirmPassword}
+                      onChange={(evt) => setConfirmPassword(evt.target.value)}
+                      className="w-full bg-slate-50 border border-slate-300 rounded-xl pl-10 pr-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-700 focus:bg-white transition-all"
+                      required
+                    />
+                  </div>
+                </div>
+              )}
+
+              {isRegistering && (
+                <label className="flex items-start gap-2.5 rounded-xl bg-slate-50 p-3 text-[11px] leading-relaxed text-slate-700">
+                  <input
+                    type="checkbox"
+                    checked={acceptedTerms}
+                    onChange={(evt) => setAcceptedTerms(evt.target.checked)}
+                    className="mt-0.5 h-4 w-4 shrink-0 rounded border-slate-300 text-emerald-800 focus:ring-emerald-700"
+                  />
+                  <span>
+                    {e.termsPrefix}{' '}
+                    <button
+                      type="button"
+                      aria-label="Read the terms of service"
+                      onClick={() => setLegalDoc('terms')}
+                      className="font-semibold text-emerald-800 underline"
+                    >
+                      {c.terms}
+                    </button>{' '}
+                    {e.termsAnd}{' '}
+                    <button
+                      type="button"
+                      aria-label="Read the privacy policy"
+                      onClick={() => setLegalDoc('privacy')}
+                      className="font-semibold text-emerald-800 underline"
+                    >
+                      {c.privacy}
+                    </button>
+                  </span>
+                </label>
+              )}
+
               <TurnstileField
                 resetSignal={captchaReset}
                 securityCheck={c.securityCheck}
@@ -782,7 +849,12 @@ export const AuthScreen: React.FC<{ onOpenHelp: () => void; onAdminSignedIn: () 
 
               <button
                 type="submit"
-                disabled={busy || !captchaReady || password.length < 12}
+                disabled={
+                  busy ||
+                  !captchaReady ||
+                  password.length < 12 ||
+                  (isRegistering && (confirmPassword.length < 12 || !acceptedTerms))
+                }
                 className="w-full min-h-[48px] bg-emerald-900 hover:bg-emerald-950 disabled:opacity-50 text-white font-bold py-3 rounded-xl shadow-sm flex items-center justify-center space-x-2 text-sm transition-colors"
               >
                 <span>

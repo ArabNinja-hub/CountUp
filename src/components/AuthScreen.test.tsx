@@ -87,6 +87,10 @@ describe('Shop and admin sign in (Supabase SMS OTP + PIN + Recovery)', () => {
     fireEvent.change(screen.getByLabelText('Password'), {
       target: { value: 'bwino-kiosk-pass' },
     });
+    fireEvent.change(screen.getByLabelText('Repeat password'), {
+      target: { value: 'bwino-kiosk-pass' },
+    });
+    fireEvent.click(screen.getByRole('checkbox'));
     fireEvent.click(screen.getByRole('button', { name: 'Create account' }));
 
     await waitFor(() =>
