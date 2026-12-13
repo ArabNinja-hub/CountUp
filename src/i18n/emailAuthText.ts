@@ -1,0 +1,152 @@
+import type { Language } from '../types';
+
+/**
+ * Plain words for the email front door: sign in, sign up, email code,
+ * forgot password and the optional Google button.
+ * English must stay simple and short, because shopkeepers read it on a phone.
+ */
+export interface EmailAuthCopy {
+  subCreateEmail: string;
+  subSignInEmail: string;
+  msgEmailVerified: string;
+  msgEmailVerifiedRegister: string;
+  protectedEmail: string;
+  emailLabel: string;
+  passwordLabel: string;
+  passwordHint: string;
+  ctaCreateAccount: string;
+  ctaSignIn: string;
+  creatingAccount: string;
+  signingIn: string;
+  sendCodeInstead: string;
+  forgotPassword: string;
+  titleForgot: string;
+  subForgot: string;
+  sendResetLink: string;
+  sendingResetLink: string;
+  resetSent: string;
+  titleNewPassword: string;
+  subNewPassword: string;
+  savePassword: string;
+  savingPassword: string;
+  googleBtn: string;
+  googleNotReady: string;
+  usePhoneInstead: string;
+  useEmailInstead: string;
+  codeSent: (email: string) => string;
+  enterEmailFirst: string;
+  passwordTooShort: string;
+  emailCodeSent: string;
+  backToEmail: string;
+  newPasswordSaved: string;
+}
+
+export const emailAuthCopy: Record<Language, EmailAuthCopy> = {
+  en: {
+    subCreateEmail: 'Create your shop account with an email address and a password.',
+    subSignInEmail: 'Sign in with your email and password, then enter your 4-digit shop PIN.',
+    msgEmailVerified: 'Email confirmed. Enter your 4-digit shop PIN to unlock your shop.',
+    msgEmailVerifiedRegister: 'Email confirmed. Choose your shop name and 4-digit PIN.',
+    protectedEmail: 'Protected by email one-time code',
+    emailLabel: 'Email address',
+    passwordLabel: 'Password',
+    passwordHint: 'Use at least 8 characters. Keep it secret.',
+    ctaCreateAccount: 'Create account',
+    ctaSignIn: 'Sign in',
+    creatingAccount: 'Creating account…',
+    signingIn: 'Signing in…',
+    sendCodeInstead: 'Send me a 6-digit code instead',
+    forgotPassword: 'Forgot your password?',
+    titleForgot: 'Reset your password',
+    subForgot: 'We will email you a link to set a new password.',
+    sendResetLink: 'Send reset link',
+    sendingResetLink: 'Sending link…',
+    resetSent: 'Check your email. Open the link to set a new password.',
+    titleNewPassword: 'Set a new password',
+    subNewPassword: 'Choose a password you have not used before.',
+    savePassword: 'Save new password',
+    savingPassword: 'Saving…',
+    googleBtn: 'Continue with Google',
+    googleNotReady: 'Google sign-in is not ready yet. Use your email for now.',
+    usePhoneInstead: 'Use a phone number instead',
+    useEmailInstead: 'Use an email address instead',
+    codeSent: (email) => `We sent a 6-digit code to ${email}.`,
+    enterEmailFirst: 'Enter your email address first.',
+    passwordTooShort: 'Use at least 8 characters for your password.',
+    emailCodeSent: 'Code sent. Check your email inbox and the spam folder.',
+    backToEmail: 'Back to email',
+    newPasswordSaved: 'New password saved. Open your shop below.',
+  },
+  bem: {
+    subCreateEmail: 'Pangeni akaunti ye shopu ne imeyili ne password.',
+    subSignInEmail: 'Ingileni ne imeyili ne password, elyo mwingishe PIN ya manambala 4.',
+    msgEmailVerified: 'Imeyili yasuminishwa. Ingisheni PIN ya manambala 4 pakwisula shopu.',
+    msgEmailVerifiedRegister:
+      'Imeyili yasuminishwa. Saleni ishina lye shopu ne PIN ya manambala 4.',
+    protectedEmail: 'Icingililwa ne code ya imeyili',
+    emailLabel: 'Imeyili',
+    passwordLabel: 'Password',
+    passwordHint: 'Bomfisheni amabala 8 nangako. Mwisambilile umuntu.',
+    ctaCreateAccount: 'Pangeni akaunti',
+    ctaSignIn: 'Ingileni',
+    creatingAccount: 'Tupanga akaunti…',
+    signingIn: 'Twingila…',
+    sendCodeInstead: 'Ntumeni code ya manambala 6',
+    forgotPassword: 'Mwalaba password?',
+    titleForgot: 'Pinduleni password',
+    subForgot: 'Tukatumina link ku imeyili pakubika password ipya.',
+    sendResetLink: 'Tumeni link',
+    sendingResetLink: 'Tutuma link…',
+    resetSent: 'Moneni imeyili. Isuleni link pakubika password ipya.',
+    titleNewPassword: 'Bikeni password ipya',
+    subNewPassword: 'Saleni password imo musha bomba kale.',
+    savePassword: 'Bikeni password ipya',
+    savingPassword: 'Tubika…',
+    googleBtn: 'Endeleni ne Google',
+    googleNotReady: 'Ukwingila ne Google takwaishiba. Bomfisheni imeyili.',
+    usePhoneInstead: 'Bomfisheni inombolo ya foni',
+    useEmailInstead: 'Bomfisheni imeyili',
+    codeSent: (email) => `Tatumine code ya manambala 6 ku ${email}.`,
+    enterEmailFirst: 'Ingisheni imeyili yenu ku ntanshi.',
+    passwordTooShort: 'Bomfisheni amabala 8 nangako pa password.',
+    emailCodeSent: 'Code yatumwa. Moneni imeyili ne spam.',
+    backToEmail: 'Bweleleni ku imeyili',
+    newPasswordSaved: 'Password ipya yabikwa. Isuleni shopu muno.',
+  },
+  nya: {
+    subCreateEmail: 'Pangani akaunti ya sitolo ndi imelo ndi password.',
+    subSignInEmail: 'Lowani ndi imelo ndi password, kenako lowetsani PIN ya manambala 4.',
+    msgEmailVerified: 'Imelo yatsimikizidwa. Lowetsani PIN ya manambala 4 kuti mutsegule sitolo.',
+    msgEmailVerifiedRegister:
+      'Imelo yatsimikizidwa. Sankhani dzina la sitolo ndi PIN ya manambala 4.',
+    protectedEmail: 'Kutetezedwa ndi code ya imelo',
+    emailLabel: 'Imelo',
+    passwordLabel: 'Password',
+    passwordHint: 'Gwiritsani zilembo 8 kapena zambiri. Musauze aliyense.',
+    ctaCreateAccount: 'Pangani akaunti',
+    ctaSignIn: 'Lowani',
+    creatingAccount: 'Tikupanga akaunti…',
+    signingIn: 'Tikulowa…',
+    sendCodeInstead: 'Tumizani code ya manambala 6',
+    forgotPassword: 'Mwayiwala password?',
+    titleForgot: 'Bwezerani password',
+    subForgot: 'Tikutumizirani link ku imelo kuti mukakhazikitsa password yatsopano.',
+    sendResetLink: 'Tumizani link',
+    sendingResetLink: 'Tikutumiza link…',
+    resetSent: 'Onani imelo. Tsegulani link kuti mukakhazikitsa password yatsopano.',
+    titleNewPassword: 'Khazikitsani password yatsopano',
+    subNewPassword: 'Sankhani password imene simunagwiritsepo ntchito.',
+    savePassword: 'Sungani password yatsopano',
+    savingPassword: 'Tikusunga…',
+    googleBtn: 'Pitirizani ndi Google',
+    googleNotReady: 'Kulowa ndi Google sikunakonzeke. Gwiritsani imelo.',
+    usePhoneInstead: 'Gwiritsani nambala ya foni',
+    useEmailInstead: 'Gwiritsani imelo',
+    codeSent: (email) => `Tatumiza code ya manambala 6 ku ${email}.`,
+    enterEmailFirst: 'Lowetsani imelo yanu kaye.',
+    passwordTooShort: 'Gwiritsani zilembo 8 kapena zambiri pa password.',
+    emailCodeSent: 'Code yatumizidwa. Onani imelo ndi spam.',
+    backToEmail: 'Bwererani ku imelo',
+    newPasswordSaved: 'Password yatsopano yasungidwa. Tsegulani sitolo pansipa.',
+  },
+};
