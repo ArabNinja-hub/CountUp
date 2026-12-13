@@ -90,7 +90,11 @@ describe('Shop and admin sign in (Supabase SMS OTP + PIN + Recovery)', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Create account' }));
 
     await waitFor(() =>
-      expect(registerShopEmailAccount).toHaveBeenCalledWith('bwino@shop.co.zm', 'bwino-kiosk-pass')
+      expect(registerShopEmailAccount).toHaveBeenCalledWith(
+        'bwino@shop.co.zm',
+        'bwino-kiosk-pass',
+        undefined
+      )
     );
 
     fireEvent.change(await screen.findByLabelText('6-digit code'), {

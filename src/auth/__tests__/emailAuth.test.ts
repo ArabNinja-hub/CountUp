@@ -95,8 +95,10 @@ describe('email sign-in', () => {
     expect(result.identity).toBeNull();
   });
 
-  it('refuses a password shorter than 8 characters on sign-up', async () => {
-    await expect(signUpWithShopEmail('keeper@shop.co.zm', 'short')).rejects.toThrow(/8 characters/);
+  it('refuses a password shorter than 12 characters on sign-up', async () => {
+    await expect(signUpWithShopEmail('keeper@shop.co.zm', 'short')).rejects.toThrow(
+      /12 characters/
+    );
     expect(authMock.signUp).not.toHaveBeenCalled();
   });
 

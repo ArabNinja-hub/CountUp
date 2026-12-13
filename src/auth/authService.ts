@@ -731,16 +731,20 @@ export async function verifyEmailCode(rawEmail: string, code: string): Promise<A
  */
 export async function signUpWithShopEmail(
   rawEmail: string,
-  password: string
+  password: string,
+  captchaToken?: string
 ): Promise<{ needsEmailCode: boolean; identity: AuthUserIdentity | null }> {
   const email = normalizeEmail(rawEmail);
-  if (password.length < 8) {
-    throw new AuthServiceError('Use at least 8 characters for your password.', 'weak_password');
+  if (password.length < 12) {
+    throw new AuthServiceError('Use at least 12 characters for your password.', 'weak_password');
   }
   const { data, error } = await supabase.auth.signUp({
     email,
     password,
-    options: { emailRedirectTo: appReturnUrl() || undefined },
+    options: {
+      emailRedirectTo: appReturnUrl() || undefined,
+      ...(captchaToken ? { captchaToken } : {}),
+    },
   });
   if (error) {
     throw new AuthServiceError(friendlySignUpError(error.message), error.code ?? 'signup_failed');
@@ -804,8 +808,8 @@ export async function sendShopPasswordResetEmail(
 
 /** Sets a new password after the person follows the reset link. */
 export async function updatePasswordAfterReset(password: string): Promise<void> {
-  if (password.length < 8) {
-    throw new AuthServiceError('Use at least 8 characters for your password.', 'weak_password');
+  if (password.length < 12) {
+    throw new AuthServiceError('Use at least 12 characters for your password.', 'weak_password');
   }
   const { error } = await supabase.auth.updateUser({ password });
   if (error) {

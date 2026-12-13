@@ -280,7 +280,7 @@ export const AuthScreen: React.FC<{ onOpenHelp: () => void; onAdminSignedIn: () 
       setError(e.enterEmailFirst);
       return;
     }
-    if (password.length < 8) {
+    if (password.length < 12) {
       setError(e.passwordTooShort);
       return;
     }
@@ -292,7 +292,7 @@ export const AuthScreen: React.FC<{ onOpenHelp: () => void; onAdminSignedIn: () 
     try {
       if (isRegistering) {
         setVerifiedEmail(email.trim().toLowerCase());
-        const result = await registerShopEmailAccount(email, password);
+        const result = await registerShopEmailAccount(email, password, captchaToken);
         setEmailCodeChannel('email');
         setPassword('');
         if (result.needsEmailCode) {
@@ -374,7 +374,7 @@ export const AuthScreen: React.FC<{ onOpenHelp: () => void; onAdminSignedIn: () 
     ev.preventDefault();
     setError('');
     setInfoMessage('');
-    if (password.length < 8) {
+    if (password.length < 12) {
       setError(e.passwordTooShort);
       return;
     }
@@ -759,7 +759,7 @@ export const AuthScreen: React.FC<{ onOpenHelp: () => void; onAdminSignedIn: () 
                     id="auth-password"
                     type="password"
                     autoComplete={isRegistering ? 'new-password' : 'current-password'}
-                    minLength={8}
+                    minLength={12}
                     placeholder="••••••••"
                     value={password}
                     onChange={(evt) => setPassword(evt.target.value)}
@@ -782,7 +782,7 @@ export const AuthScreen: React.FC<{ onOpenHelp: () => void; onAdminSignedIn: () 
 
               <button
                 type="submit"
-                disabled={busy || !captchaReady || password.length < 8}
+                disabled={busy || !captchaReady || password.length < 12}
                 className="w-full min-h-[48px] bg-emerald-900 hover:bg-emerald-950 disabled:opacity-50 text-white font-bold py-3 rounded-xl shadow-sm flex items-center justify-center space-x-2 text-sm transition-colors"
               >
                 <span>
@@ -911,7 +911,7 @@ export const AuthScreen: React.FC<{ onOpenHelp: () => void; onAdminSignedIn: () 
                     id="new-password"
                     type="password"
                     autoComplete="new-password"
-                    minLength={8}
+                    minLength={12}
                     placeholder="••••••••"
                     value={password}
                     onChange={(evt) => setPassword(evt.target.value)}
@@ -934,7 +934,7 @@ export const AuthScreen: React.FC<{ onOpenHelp: () => void; onAdminSignedIn: () 
                     id="repeat-new-password"
                     type="password"
                     autoComplete="new-password"
-                    minLength={8}
+                    minLength={12}
                     placeholder="••••••••"
                     value={confirmPin}
                     onChange={(evt) => setConfirmPin(evt.target.value)}
@@ -946,7 +946,7 @@ export const AuthScreen: React.FC<{ onOpenHelp: () => void; onAdminSignedIn: () 
 
               <button
                 type="submit"
-                disabled={busy || password.length < 8}
+                disabled={busy || password.length < 12}
                 className="w-full min-h-[48px] bg-emerald-900 hover:bg-emerald-950 disabled:opacity-50 text-white font-bold py-3 rounded-xl shadow-sm flex items-center justify-center space-x-2 text-sm transition-colors"
               >
                 <span>{busy ? e.savingPassword : e.savePassword}</span>
