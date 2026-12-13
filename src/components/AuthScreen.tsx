@@ -314,7 +314,7 @@ export const AuthScreen: React.FC<{ onOpenHelp: () => void; onAdminSignedIn: () 
     e.preventDefault();
     setError('');
     if (!/^\d{4}$/.test(pin)) {
-      setError('Enter your 4-digit shop PIN.');
+      setError(c.enterPin4);
       return;
     }
     setBusy(true);

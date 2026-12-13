@@ -18,14 +18,25 @@ import { ConfirmDialog } from './ConfirmDialog';
 import { formatKwacha, sanitizeIntegerInput, sanitizeMoneyInput } from '../utils/format';
 import { parseKwachaToNgwee } from '../utils/money';
 import { StockTools } from './StockTools';
+import { stockCopy } from '../i18n/screenText';
 
 export const StockScreen: React.FC<{ initialAdd?: boolean; onConsumedInitialAdd?: () => void }> = ({
   initialAdd,
   onConsumedInitialAdd,
 }) => {
-  const { items, archivedItems, addItem, updateItem, quickRestock, deleteItem, restoreItem, t } =
-    useShop();
+  const {
+    items,
+    archivedItems,
+    addItem,
+    updateItem,
+    quickRestock,
+    deleteItem,
+    restoreItem,
+    t,
+    language,
+  } = useShop();
   const { notify } = useToast();
+  const s = stockCopy[language] ?? stockCopy.en;
 
   const [searchQuery, setSearchQuery] = useState('');
   const [activeSubTab, setActiveSubTab] = useState<'all' | 'low' | 'archived'>('all');
@@ -121,17 +132,17 @@ export const StockScreen: React.FC<{ initialAdd?: boolean; onConsumedInitialAdd?
         : 0;
       selling = parseKwachaToNgwee(formData.sellingPrice) / 100;
     } catch (error) {
-      setFormError(error instanceof Error ? error.message : 'Enter valid prices.');
+      setFormError(error instanceof Error ? error.message : s.errPrices);
       return;
     }
     const qty = Number(formData.quantity);
     const threshold = Number(formData.lowStockThreshold);
     if (!name) {
-      setFormError('Give the item a name — e.g. “Sugar 1kg”.');
+      setFormError(s.errName);
       return;
     }
     if (!formData.quantity.trim() || !Number.isSafeInteger(qty) || qty < 0 || qty > 1_000_000) {
-      setFormError('Enter a whole stock quantity between 0 and 1,000,000.');
+      setFormError(s.errQty);
       return;
     }
     if (
@@ -141,7 +152,7 @@ export const StockScreen: React.FC<{ initialAdd?: boolean; onConsumedInitialAdd?
       threshold > 1_000_000
     ) {
       setShowItemOptions(true);
-      setFormError('Enter a whole low-stock warning between 0 and 1,000,000.');
+      setFormError(s.errThreshold);
       return;
     }
 
@@ -252,10 +263,10 @@ export const StockScreen: React.FC<{ initialAdd?: boolean; onConsumedInitialAdd?
     <div className="w-full space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
         <div>
-          <h2 className="text-lg font-extrabold text-slate-900">Stock</h2>
+          <h2 className="text-lg font-extrabold text-slate-900">{s.title}</h2>
           <p className="mt-0.5 text-xs text-slate-500">
-            {items.length} {items.length === 1 ? 'product' : 'products'}
-            {lowStockItems.length > 0 ? ` · ${lowStockItems.length} running low` : ''}
+            {s.productsCount(items.length)}
+            {lowStockItems.length > 0 ? s.runningLow(lowStockItems.length) : ''}
           </p>
         </div>
         <button
@@ -269,24 +280,24 @@ export const StockScreen: React.FC<{ initialAdd?: boolean; onConsumedInitialAdd?
 
       <details className="rounded-2xl border border-slate-200 bg-white px-4 shadow-xs">
         <summary className="min-h-[44px] cursor-pointer py-3 text-sm font-bold text-slate-700">
-          Stock value &amp; details
+          {s.stockValue}
         </summary>
         <div className="grid gap-3 pb-4 sm:grid-cols-2">
           <div className="rounded-xl bg-slate-50 p-3">
-            <p className="text-xs font-bold text-slate-600">Stock value at selling price</p>
+            <p className="text-xs font-bold text-slate-600">{s.stockAtSelling}</p>
             <p className="mt-1 text-xl font-black tabular-nums text-emerald-900">
               K {totalStockValue.toLocaleString()}
             </p>
           </div>
           <div className="rounded-xl bg-slate-50 p-3">
-            <p className="text-xs font-bold text-slate-600">Stock cost</p>
+            <p className="text-xs font-bold text-slate-600">{s.stockCost}</p>
             <p className="mt-1 text-xl font-black tabular-nums text-slate-900">
               K {totalCostValue.toLocaleString()}
             </p>
             <p className="mt-1 text-xs text-slate-500">
               {items.some((item) => item.buyingPriceKnown === false)
-                ? 'Some costs are not recorded'
-                : `Potential profit: K ${(totalStockValue - totalCostValue).toLocaleString()}`}
+                ? s.someCostsMissing
+                : s.potentialProfit((totalStockValue - totalCostValue).toLocaleString())}
             </p>
           </div>
         </div>
@@ -327,7 +338,7 @@ export const StockScreen: React.FC<{ initialAdd?: boolean; onConsumedInitialAdd?
             onClick={() => setActiveSubTab('archived')}
             className={`min-h-[38px] px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${activeSubTab === 'archived' ? 'bg-white text-emerald-900 shadow-xs' : 'text-slate-600 hover:text-slate-900'}`}
           >
-            Archived ({archivedItems.length})
+            {s.archivedTab(archivedItems.length)}
           </button>
         </div>
 
@@ -361,18 +372,17 @@ export const StockScreen: React.FC<{ initialAdd?: boolean; onConsumedInitialAdd?
           {searchQuery.trim() ? (
             <>
               <h3 className="font-bold text-slate-800 text-sm">
-                Nothing matches “{searchQuery.trim()}”
+                {s.nothingMatches(searchQuery.trim())}
               </h3>
               <p className="text-xs text-slate-500 mt-1 max-w-sm mx-auto">
-                {items.length} {items.length === 1 ? 'item is' : 'items are'} in your stock book —
-                try a shorter word, or add this product.
+                {s.stockBookNote(items.length)}
               </p>
               <div className="mt-4 flex items-center justify-center gap-2">
                 <button
                   onClick={() => setSearchQuery('')}
                   className="bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs px-4 py-2.5 rounded-xl transition-colors"
                 >
-                  Clear search
+                  {s.clearSearch}
                 </button>
                 <button
                   onClick={handleOpenAdd}
@@ -386,16 +396,16 @@ export const StockScreen: React.FC<{ initialAdd?: boolean; onConsumedInitialAdd?
             <>
               <h3 className="font-bold text-slate-800 text-sm">
                 {activeSubTab === 'archived'
-                  ? 'No archived products'
+                  ? s.noArchived
                   : activeSubTab === 'low'
-                    ? 'Nothing is running low'
+                    ? s.nothingLow
                     : t.noItemsYet}
               </h3>
               <p className="text-xs text-slate-500 mt-1 max-w-sm mx-auto">
                 {activeSubTab === 'archived'
-                  ? 'Archived products stay available here and can be restored at any time.'
+                  ? s.archivedHint
                   : activeSubTab === 'low'
-                    ? 'Every product is above its warning level. You will see it here when stock drops.'
+                    ? s.lowHint
                     : t.noItemsYetHint}
               </p>
               {activeSubTab === 'all' && (
@@ -413,11 +423,11 @@ export const StockScreen: React.FC<{ initialAdd?: boolean; onConsumedInitialAdd?
         <div className="bg-white rounded-2xl border border-slate-200/90 shadow-xs overflow-hidden divide-y divide-slate-100">
           {/* Table Header (hidden on mobile, visible on large screens) */}
           <div className="hidden lg:grid grid-cols-12 gap-3 px-4 py-2.5 bg-slate-50/70 text-[11px] font-bold uppercase tracking-wider text-slate-500">
-            <div className="col-span-4">Product Name</div>
-            <div className="col-span-2 text-right">Selling Price</div>
-            <div className="col-span-2 text-right">Cost Price</div>
-            <div className="col-span-2 text-center">In Stock</div>
-            <div className="col-span-2 text-right">Actions</div>
+            <div className="col-span-4">{s.productName}</div>
+            <div className="col-span-2 text-right">{s.sellingCol}</div>
+            <div className="col-span-2 text-right">{s.costCol}</div>
+            <div className="col-span-2 text-center">{s.inStockCol}</div>
+            <div className="col-span-2 text-right">{s.actionsCol}</div>
           </div>
 
           {filteredItems.map((item) => {
@@ -442,19 +452,19 @@ export const StockScreen: React.FC<{ initialAdd?: boolean; onConsumedInitialAdd?
                       </span>
                     ) : isLowStock ? (
                       <span className="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-amber-50 text-amber-800 border border-amber-200">
-                        Low Stock (Warn &le; {item.lowStockThreshold})
+                        {s.lowStockWarn(item.lowStockThreshold)}
                       </span>
                     ) : null}
                   </div>
                   <div className="text-[11px] text-slate-400 mt-0.5 lg:hidden flex items-center space-x-2">
                     {item.buyingPriceKnown === false ? (
-                      <span>Cost not recorded</span>
+                      <span>{s.costNotRecorded}</span>
                     ) : (
                       <>
-                        <span>Cost: K {item.buyingPrice}</span>
+                        <span>{s.costLine(String(item.buyingPrice))}</span>
                         <span>·</span>
                         <span className="text-emerald-700 font-medium">
-                          Profit: K {(item.sellingPrice - item.buyingPrice).toFixed(2)}
+                          {s.profitLine((item.sellingPrice - item.buyingPrice).toFixed(2))}
                         </span>
                       </>
                     )}
@@ -463,7 +473,7 @@ export const StockScreen: React.FC<{ initialAdd?: boolean; onConsumedInitialAdd?
 
                 {/* Column 2: Selling Price */}
                 <div className="lg:col-span-2 lg:text-right mt-1 lg:mt-0 flex items-center justify-between lg:block">
-                  <span className="text-xs text-slate-500 lg:hidden">Selling:</span>
+                  <span className="text-xs text-slate-500 lg:hidden">{s.selling}</span>
                   <span className="text-sm font-black text-emerald-900 tabular-nums">
                     K {item.sellingPrice.toFixed(2)}
                   </span>
@@ -472,7 +482,7 @@ export const StockScreen: React.FC<{ initialAdd?: boolean; onConsumedInitialAdd?
                 {/* Column 3: Buying Price */}
                 <div className="hidden lg:block lg:col-span-2 lg:text-right">
                   {item.buyingPriceKnown === false ? (
-                    <span className="text-xs text-slate-400">Not recorded</span>
+                    <span className="text-xs text-slate-400">{s.notRecorded}</span>
                   ) : (
                     <>
                       <span className="text-xs font-semibold text-slate-600 tabular-nums">
@@ -507,7 +517,7 @@ export const StockScreen: React.FC<{ initialAdd?: boolean; onConsumedInitialAdd?
                           <button
                             key={amount}
                             onClick={() => void handleRestock(item, amount)}
-                            title={`Add ${amount} units to stock`}
+                            title={s.addUnits(amount)}
                             className="text-[10px] font-bold bg-slate-100 hover:bg-emerald-100 hover:text-emerald-900 text-slate-600 px-1.5 py-0.5 rounded border border-slate-200 transition-colors"
                           >
                             +{amount}
@@ -526,36 +536,36 @@ export const StockScreen: React.FC<{ initialAdd?: boolean; onConsumedInitialAdd?
                       aria-label={`Restore ${item.name}`}
                     >
                       <RotateCcw className="w-4 h-4" />
-                      Restore
+                      {s.restore}
                     </button>
                   ) : (
                     <>
                       <button
                         onClick={() => setAdjustingItem(item)}
                         className="flex min-h-[40px] items-center gap-1 rounded-lg px-2 text-xs font-bold text-slate-600 hover:bg-slate-100 hover:text-emerald-800"
-                        title="Adjust stock"
+                        title={s.adjustStock}
                         aria-label={`Adjust stock for ${item.name}`}
                       >
                         <SlidersHorizontal className="w-4 h-4" />
-                        <span>Adjust</span>
+                        <span>{s.adjust}</span>
                       </button>
                       <button
                         onClick={() => handleOpenEdit(item)}
                         className="flex min-h-[40px] items-center gap-1 rounded-lg px-2 text-xs font-bold text-slate-600 hover:bg-slate-100 hover:text-slate-900"
-                        title="Edit item"
+                        title={s.editItemTitle}
                         aria-label={`Edit ${item.name}`}
                       >
                         <Edit2 className="w-4 h-4" />
-                        <span>Edit</span>
+                        <span>{s.edit}</span>
                       </button>
                       <button
                         onClick={() => setItemToDelete(item)}
                         className="flex min-h-[40px] items-center gap-1 rounded-lg px-2 text-xs font-bold text-slate-500 hover:bg-rose-50 hover:text-rose-600"
-                        title="Archive item"
+                        title={s.archiveItem}
                         aria-label={`Remove ${item.name}`}
                       >
                         <Trash2 className="w-4 h-4" />
-                        <span>Archive</span>
+                        <span>{s.archive}</span>
                       </button>
                     </>
                   )}
@@ -582,12 +592,10 @@ export const StockScreen: React.FC<{ initialAdd?: boolean; onConsumedInitialAdd?
                 </div>
                 <div>
                   <h3 className="font-extrabold text-sm text-slate-900">
-                    {editingItem ? 'Edit Product' : t.addItem}
+                    {editingItem ? s.editProduct : t.addItem}
                   </h3>
                   <p className="text-[11px] text-slate-400">
-                    {editingItem
-                      ? 'Update prices and stock levels'
-                      : 'Add new merchandise to stock'}
+                    {editingItem ? s.updatePrices : s.addMerch}
                   </p>
                 </div>
               </div>
@@ -595,7 +603,7 @@ export const StockScreen: React.FC<{ initialAdd?: boolean; onConsumedInitialAdd?
                 type="button"
                 onClick={() => setIsAddModalOpen(false)}
                 disabled={isSaving}
-                aria-label="Close product form"
+                aria-label={s.closeForm}
                 className="h-10 w-10 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-500 disabled:opacity-50"
               >
                 <X className="w-4 h-4" />
@@ -610,7 +618,7 @@ export const StockScreen: React.FC<{ initialAdd?: boolean; onConsumedInitialAdd?
                   required
                   autoFocus={!editingItem}
                   autoComplete="off"
-                  placeholder="e.g. Sugar 1kg"
+                  placeholder={s.namePh}
                   value={formData.name}
                   onChange={(e) => {
                     setFormData({ ...formData, name: e.target.value });
@@ -628,7 +636,7 @@ export const StockScreen: React.FC<{ initialAdd?: boolean; onConsumedInitialAdd?
                     inputMode="decimal"
                     autoComplete="off"
                     required
-                    placeholder="e.g. 25"
+                    placeholder={s.sellingPh}
                     value={formData.sellingPrice}
                     onChange={(e) => {
                       setFormData({
@@ -640,7 +648,7 @@ export const StockScreen: React.FC<{ initialAdd?: boolean; onConsumedInitialAdd?
                     className="mt-1 min-h-[44px] w-full rounded-xl border border-slate-300 bg-slate-50 px-3 text-base font-normal text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-700 focus:bg-white"
                   />
                   <span className="mt-1 block text-[11px] font-normal text-slate-500">
-                    What you sell it for
+                    {s.whatYouSellFor}
                   </span>
                 </label>
                 <label className="block text-xs font-bold text-slate-700">
@@ -649,7 +657,7 @@ export const StockScreen: React.FC<{ initialAdd?: boolean; onConsumedInitialAdd?
                     type="text"
                     inputMode="decimal"
                     autoComplete="off"
-                    placeholder="e.g. 18"
+                    placeholder={s.buyingPh}
                     value={formData.buyingPrice}
                     onChange={(e) =>
                       setFormData({ ...formData, buyingPrice: sanitizeMoneyInput(e.target.value) })
@@ -657,7 +665,7 @@ export const StockScreen: React.FC<{ initialAdd?: boolean; onConsumedInitialAdd?
                     className="mt-1 min-h-[44px] w-full rounded-xl border border-slate-300 bg-slate-50 px-3 text-base font-normal text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-700 focus:bg-white"
                   />
                   <span className="mt-1 block text-[11px] font-normal text-slate-500">
-                    Optional; needed for profit
+                    {s.optionalProfit}
                   </span>
                 </label>
               </div>
@@ -667,13 +675,12 @@ export const StockScreen: React.FC<{ initialAdd?: boolean; onConsumedInitialAdd?
                   <div className="p-2 bg-amber-50 rounded-xl border border-amber-300 text-[11px] text-amber-900 flex items-start gap-1.5">
                     <AlertTriangle className="w-3.5 h-3.5 shrink-0 mt-0.5" />
                     <span>
-                      You would <strong>lose {formatKwacha(Math.abs(previewMargin.profit))}</strong>{' '}
-                      on every sale at this price. Check the two prices.
+                      {s.wouldLose(formatKwacha(Math.abs(previewMargin.profit)))}
                     </span>
                   </div>
                 ) : (
                   <div className="p-2 bg-emerald-50 rounded-xl border border-emerald-200 text-[11px] text-emerald-900 flex items-center justify-between">
-                    <span>Profit on each sale</span>
+                    <span>{s.profitEach}</span>
                     <span className="font-extrabold tabular-nums">
                       +{formatKwacha(previewMargin.profit)}
                       {previewMargin.missingCost ? '' : ` (${previewMargin.pct}%)`}
@@ -697,7 +704,7 @@ export const StockScreen: React.FC<{ initialAdd?: boolean; onConsumedInitialAdd?
                   className="mt-1 min-h-[44px] w-full rounded-xl border border-slate-300 bg-slate-50 px-3 text-base font-normal text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-700 focus:bg-white"
                 />
                 <span className="mt-1 block text-[11px] font-normal text-slate-500">
-                  How many you have now
+                  {s.howManyNow}
                 </span>
               </label>
 
@@ -707,22 +714,22 @@ export const StockScreen: React.FC<{ initialAdd?: boolean; onConsumedInitialAdd?
                 className="rounded-xl border border-slate-200 bg-slate-50 px-3"
               >
                 <summary className="min-h-[44px] cursor-pointer py-3 text-xs font-bold text-slate-700">
-                  More options: pack size and low-stock alert
+                  {s.moreOptions}
                 </summary>
                 <div className="space-y-3 pb-3">
                   <label className="block text-xs font-bold text-slate-700">
-                    Unit or pack size (optional)
+                    {s.unitLabel}
                     <input
                       type="text"
                       maxLength={40}
                       value={formData.unitLabel}
                       onChange={(e) => setFormData({ ...formData, unitLabel: e.target.value })}
-                      placeholder="e.g. 500ml, 2kg bag"
+                      placeholder={s.unitPh}
                       className="mt-1 min-h-[44px] w-full rounded-xl border border-slate-300 bg-white px-3 text-base font-normal text-slate-900"
                     />
                   </label>
                   <label className="block text-xs font-bold text-slate-700">
-                    Low-stock alert
+                    {s.lowAlert}
                     <input
                       type="text"
                       inputMode="numeric"
@@ -737,7 +744,7 @@ export const StockScreen: React.FC<{ initialAdd?: boolean; onConsumedInitialAdd?
                       className="mt-1 min-h-[44px] w-full rounded-xl border border-slate-300 bg-white px-3 text-base font-normal text-slate-900"
                     />
                     <span className="mt-1 block text-[11px] font-normal text-slate-500">
-                      Warn me when stock is at or below this number.
+                      {s.lowAlertHint}
                     </span>
                   </label>
                 </div>
@@ -759,14 +766,14 @@ export const StockScreen: React.FC<{ initialAdd?: boolean; onConsumedInitialAdd?
                   disabled={isSaving}
                   className="min-h-[44px] flex-1 rounded-xl bg-slate-100 text-xs font-bold text-slate-700 hover:bg-slate-200 disabled:opacity-50"
                 >
-                  Cancel
+                  {s.cancel}
                 </button>
                 <button
                   type="submit"
                   disabled={isSaving}
                   className="min-h-[44px] flex-1 rounded-xl bg-emerald-800 text-xs font-bold text-white shadow-xs hover:bg-emerald-900 disabled:opacity-50"
                 >
-                  {isSaving ? 'Saving…' : editingItem ? 'Save Changes' : t.addItem}
+                  {isSaving ? s.saving : editingItem ? s.saveChanges : t.addItem}
                 </button>
               </div>
             </form>
@@ -776,19 +783,14 @@ export const StockScreen: React.FC<{ initialAdd?: boolean; onConsumedInitialAdd?
 
       {itemToDelete && (
         <ConfirmDialog
-          title={`Remove ${itemToDelete.name}?`}
+          title={s.removeTitle(itemToDelete.name)}
           description={
             <>
-              <p>
-                It disappears from the Sell screen and your stock list. Past sales that include it
-                stay in your reports.
-              </p>
-              <p className="text-slate-500">
-                You can undo this straight away from the message that follows.
-              </p>
+              <p>{s.removeBody}</p>
+              <p className="text-slate-500">{s.undoHint}</p>
             </>
           }
-          confirmLabel="Remove item"
+          confirmLabel={s.removeItem}
           busy={isDeleting}
           onCancel={() => setItemToDelete(null)}
           onConfirm={() => void handleConfirmDelete()}
