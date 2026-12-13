@@ -139,6 +139,16 @@ describe('Phase 2 + All 9 Follow-Ups: Auth, SIM-Swap, MFA, SMS Caps & PIN Securi
         });
       },
 
+      async findShopByEmail(ownerEmail) {
+        return harness.asServiceRole(async (tx) => {
+          const res = await tx.query<Record<string, unknown>>(
+            `SELECT * FROM public.shops WHERE owner_email = $1 LIMIT 1`,
+            [ownerEmail]
+          );
+          return res.rows[0] ? mapShopRow(res.rows[0]) : null;
+        });
+      },
+
       async findShopById(shopId) {
         return harness.asServiceRole(async (tx) => {
           const res = await tx.query<Record<string, unknown>>(
@@ -180,16 +190,17 @@ describe('Phase 2 + All 9 Follow-Ups: Auth, SIM-Swap, MFA, SMS Caps & PIN Securi
 
           const inserted = await tx.query<Record<string, unknown>>(
             `INSERT INTO public.shops (
-               id, owner_user_id, name, owner_phone, plan_status, plan_type,
+               id, owner_user_id, name, owner_phone, owner_email, plan_status, plan_type,
                trial_ends_at, plan_expiry_at, sales_access_until,
                status_before_suspension, is_deactivated, currency
-             ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12)
+             ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13)
              RETURNING *`,
             [
               shop.id,
               shop.owner_user_id,
               shop.name,
               shop.owner_phone,
+              shop.owner_email ?? null,
               shop.plan_status,
               shop.plan_type,
               shop.trial_ends_at,
@@ -1098,6 +1109,75 @@ describe('Phase 2 + All 9 Follow-Ups: Auth, SIM-Swap, MFA, SMS Caps & PIN Securi
         { category: 'sms_cap', severity: 'critical' },
       ])
     );
+  });
+
+  it('Email-first accounts: creates a shop from a verified email with no phone, blocks a duplicate email, and rejects unverified owners', async () => {
+    const owner = await harness.createAuthUser({ email: 'bwino@shop.co.zm', emailVerified: true });
+
+    const registered = await handleRegisterShop(repo, {
+      userId: owner.id,
+      verifiedEmail: owner.email,
+      sessionId: 'email-sess-1',
+      shopName: 'Matero Email Shop',
+      pin: '2468',
+      pepper: PEPPER,
+      iterations: FAST_ITERATIONS,
+    });
+
+    expect(registered.trialGranted).toBe(true);
+    expect(registered.shop.owner_phone).toBeNull();
+    expect(registered.shop.owner_email).toBe('bwino@shop.co.zm');
+
+    const stored = await harness.asServiceRole(async (tx) => {
+      const res = await tx.query<Record<string, unknown>>(
+        `SELECT owner_phone, owner_email FROM public.shops WHERE id = $1`,
+        [registered.shop.id]
+      );
+      return res.rows[0];
+    });
+    expect(stored.owner_phone).toBeNull();
+    expect(stored.owner_email).toBe('bwino@shop.co.zm');
+
+    const trialRow = await harness.asServiceRole(async (tx) => {
+      const res = await tx.query<Record<string, unknown>>(
+        `SELECT phone_hash FROM public.used_trial_phones WHERE first_shop_id = $1`,
+        [registered.shop.id]
+      );
+      return res.rows[0];
+    });
+    expect(String(trialRow.phone_hash)).toMatch(/^[0-9a-f]{64}$/);
+
+    await expect(
+      handleRegisterShop(repo, {
+        userId: owner.id,
+        verifiedEmail: 'BWINO@shop.co.zm',
+        sessionId: 'email-sess-2',
+        shopName: 'Second Email Shop',
+        pin: '1357',
+        pepper: PEPPER,
+        iterations: FAST_ITERATIONS,
+      })
+    ).rejects.toMatchObject({ code: 'shop_already_exists' });
+
+    const duplicate = await harness.asServiceRole(async (tx) => {
+      const res = await tx.query<Record<string, unknown>>(
+        `SELECT count(*)::int AS n FROM public.shops WHERE owner_email = 'bwino@shop.co.zm'`
+      );
+      return res.rows[0]?.n;
+    });
+    expect(Number(duplicate)).toBe(1);
+
+    const unverified = await harness.createAuthUser({ email: 'new@shop.co.zm' });
+    await expect(
+      handleRegisterShop(repo, {
+        userId: unverified.id,
+        sessionId: 'email-sess-3',
+        shopName: 'No Identity Shop',
+        pin: '9999',
+        pepper: PEPPER,
+        iterations: FAST_ITERATIONS,
+      })
+    ).rejects.toMatchObject({ code: 'identity_not_verified' });
   });
 
   it('Follow-up #6: stores used_trial_phones ONLY as a salted/peppered hash (zero raw phone numbers) while blocking second free trials and preserving suspension', async () => {

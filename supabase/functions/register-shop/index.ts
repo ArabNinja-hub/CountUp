@@ -18,11 +18,13 @@ Deno.serve(async (req) => {
     const shopName = typeof body.name === 'string' ? body.name : '';
     const pin = typeof body.pin === 'string' ? body.pin : '';
     const verifiedPhone = caller.user.phone_confirmed_at ? caller.user.phone : null;
+    const verifiedEmail = caller.user.email_confirmed_at ? caller.user.email : null;
 
     const repo = createSupabaseEdgeAuthRepository(caller.adminClient);
     const result = await handleRegisterShop(repo, {
       userId: caller.user.id,
       verifiedPhone,
+      verifiedEmail,
       sessionId: caller.sessionId,
       shopName,
       pin,

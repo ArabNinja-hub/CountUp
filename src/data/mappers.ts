@@ -55,7 +55,7 @@ export function shopRowToDomain(
   return {
     id: row.id,
     name: row.name,
-    ownerPhone: row.owner_phone,
+    ownerPhone: row.owner_phone ?? '',
     ownerUid: row.owner_user_id,
     planStatus: row.plan_status,
     planType: row.plan_type,

@@ -254,6 +254,16 @@ export function createSupabaseEdgeAuthRepository(admin: SupabaseClient): EdgeAut
       return (data as DomainShopRecord | null) ?? null;
     },
 
+    async findShopByEmail(ownerEmail) {
+      const { data, error } = await admin
+        .from('shops')
+        .select('*')
+        .eq('owner_email', ownerEmail)
+        .maybeSingle();
+      if (error) throw new Error(error.message);
+      return (data as DomainShopRecord | null) ?? null;
+    },
+
     async findShopById(shopId) {
       const { data, error } = await admin.from('shops').select('*').eq('id', shopId).maybeSingle();
       if (error) throw new Error(error.message);

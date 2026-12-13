@@ -130,6 +130,45 @@ export async function hashPhoneForTrialGuard(
 }
 
 /**
+ * Canonical lowercase email address (email-first shop ownership).
+ */
+export function normalizeEmailAddress(raw: string): string {
+  const clean = raw.trim().toLowerCase();
+  if (
+    clean.length < 3 ||
+    clean.length > 254 ||
+    !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(clean) ||
+    clean.includes('..')
+  ) {
+    throw new Error('Enter a valid email address.');
+  }
+  return clean;
+}
+
+/**
+ * Deterministic salted + peppered PBKDF2-SHA256 hash of a canonical email
+ * address for the trial-abuse guard, so `used_trial_phones` never stores raw
+ * addresses. Uses its own hash domain so email and phone digests never collide.
+ */
+export async function hashEmailForTrialGuard(
+  email: string,
+  pepper: string,
+  options: { saltHex?: string; iterations?: number } = {}
+): Promise<string> {
+  const cleanEmail = normalizeEmailAddress(email);
+  const cleanPepper = pepper.trim();
+  if (cleanPepper.length < 16) {
+    throw new Error('Server PIN pepper must be at least 16 characters.');
+  }
+  const saltHex = options.saltHex?.trim() || DEFAULT_TRIAL_PHONE_SALT_HEX;
+  return deriveSecretHashHex(cleanEmail, saltHex, {
+    pepper: cleanPepper,
+    domain: 'countup-used-trial-email-v1',
+    iterations: options.iterations ?? SERVER_PBKDF2_ITERATIONS,
+  });
+}
+
+/**
  * Keyed HMAC-SHA256 digest for rate-limiting identifiers (phone or client IP)
  * so `sms_rate_events` never stores raw phone numbers or raw IP addresses.
  */
