@@ -1,13 +1,15 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useShop } from '../context/ShopContext';
 import {
   ArrowLeft,
   ArrowRight,
+  AtSign,
   BookOpen,
   Globe,
   KeyRound,
   Lock,
   LogOut,
+  Mail,
   MessageSquareCode,
   Phone,
   ShieldCheck,
@@ -16,6 +18,8 @@ import {
 } from 'lucide-react';
 import { Language } from '../types';
 import { authCopy } from '../i18n/screenText';
+import { emailAuthCopy } from '../i18n/emailAuthText';
+import type { ShopUnlockStatus } from '../auth/authService';
 import type { PendingPinResetSummary } from '../../shared/edgeAuthDomain';
 import { BrandMark } from './BrandMark';
 import { LegalPages } from './LegalPages';
@@ -23,7 +27,15 @@ import { AdminLoginPanel } from './AdminLoginPanel';
 import { TurnstileField } from './TurnstileField';
 
 type CloudAuthStep =
-  'phone' | 'otp' | 'register_details' | 'unlock_pin' | 'recover_pin' | 'complete_approved_reset';
+  | 'email'
+  | 'phone'
+  | 'otp'
+  | 'forgot_password'
+  | 'new_password'
+  | 'register_details'
+  | 'unlock_pin'
+  | 'recover_pin'
+  | 'complete_approved_reset';
 
 function formatLockoutDuration(ms: number): string {
   const secs = Math.ceil(ms / 1000);
@@ -49,6 +61,13 @@ export const AuthScreen: React.FC<{ onOpenHelp: () => void; onAdminSignedIn: () 
     isOnline,
     sendPhoneVerificationCode,
     verifyPhoneVerificationCode,
+    sendEmailSignInCode,
+    signInWithEmailCode,
+    signInShopWithEmailPassword,
+    registerShopEmailAccount,
+    sendShopResetEmail,
+    saveNewShopPassword,
+    signInWithGoogle,
     completeShopRegistration,
     unlockCloudShopWithPin,
     recoverCloudShopPin,
@@ -57,8 +76,12 @@ export const AuthScreen: React.FC<{ onOpenHelp: () => void; onAdminSignedIn: () 
   } = useShop();
 
   const [isRegistering, setIsRegistering] = useState(true);
-  const [step, setStep] = useState<CloudAuthStep>('phone');
+  const [step, setStep] = useState<CloudAuthStep>('email');
   const [pendingPinReset, setPendingPinReset] = useState<PendingPinResetSummary | null>(null);
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [emailCodeChannel, setEmailCodeChannel] = useState<'email' | 'sms'>('email');
+  const [verifiedEmail, setVerifiedEmail] = useState('');
   const [phone, setPhone] = useState('');
   const [verifiedPhoneE164, setVerifiedPhoneE164] = useState('');
   const [otpCode, setOtpCode] = useState('');
@@ -82,6 +105,15 @@ export const AuthScreen: React.FC<{ onOpenHelp: () => void; onAdminSignedIn: () 
   ];
 
   const c = authCopy[language] ?? authCopy.en;
+  const e = emailAuthCopy[language] ?? emailAuthCopy.en;
+
+  // A password reset link from the email opens this screen with `type=recovery`.
+  useEffect(() => {
+    const hash = typeof window === 'undefined' ? '' : window.location.hash;
+    if (hash.includes('type=recovery')) {
+      setStep('new_password');
+    }
+  }, []);
 
   // ---------------------------------------------------------------
   // MODE 1: OFFLINE SAME-DEVICE SCREEN LOCK
@@ -211,6 +243,170 @@ export const AuthScreen: React.FC<{ onOpenHelp: () => void; onAdminSignedIn: () 
     );
   }
 
+  const applyUnlockStatus = (
+    status: ShopUnlockStatus,
+    verifiedMessage: string,
+    registerMessage: string
+  ) => {
+    setPendingPinReset(status.pendingPinReset ?? null);
+    if (!status.hasShop) {
+      setIsRegistering(true);
+      setStep('register_details');
+      setInfoMessage(registerMessage);
+      return;
+    }
+    setIsRegistering(false);
+    if (status.pendingPinReset?.status === 'ready') {
+      setStep('complete_approved_reset');
+      setInfoMessage(c.msgApprovedReady);
+    } else if (status.isLockedOut) {
+      setStep('recover_pin');
+      setInfoMessage(status.isRecoveryLockedOut ? c.msgBothLocked : c.msgPinLocked);
+    } else {
+      setStep('unlock_pin');
+      setInfoMessage(verifiedMessage);
+    }
+  };
+
+  const handleEmailSubmit = async (ev: React.FormEvent) => {
+    ev.preventDefault();
+    setError('');
+    setInfoMessage('');
+    if (!isOnline) {
+      setError(c.needInternet);
+      return;
+    }
+    if (!email.trim()) {
+      setError(e.enterEmailFirst);
+      return;
+    }
+    if (password.length < 8) {
+      setError(e.passwordTooShort);
+      return;
+    }
+    if (!captchaReady) {
+      setError(c.captchaFirst);
+      return;
+    }
+    setBusy(true);
+    try {
+      if (isRegistering) {
+        setVerifiedEmail(email.trim().toLowerCase());
+        const result = await registerShopEmailAccount(email, password);
+        setEmailCodeChannel('email');
+        setPassword('');
+        if (result.needsEmailCode) {
+          setStep('otp');
+          setInfoMessage(e.codeSent(email.trim().toLowerCase()));
+        } else {
+          setStep('register_details');
+          setInfoMessage(e.msgEmailVerifiedRegister);
+        }
+      } else {
+        const status = await signInShopWithEmailPassword(email, password, captchaToken);
+        setPassword('');
+        applyUnlockStatus(status, e.msgEmailVerified, e.msgEmailVerifiedRegister);
+      }
+    } catch (err) {
+      setError(err instanceof Error ? err.message : c.registerFailed);
+      setCaptchaReset((n) => n + 1);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleSendEmailCode = async () => {
+    setError('');
+    setInfoMessage('');
+    if (!isOnline) {
+      setError(c.needInternet);
+      return;
+    }
+    if (!email.trim()) {
+      setError(e.enterEmailFirst);
+      return;
+    }
+    if (!captchaReady) {
+      setError(c.captchaFirst);
+      return;
+    }
+    setBusy(true);
+    try {
+      const { email: cleanEmail } = await sendEmailSignInCode(email, captchaToken);
+      setVerifiedEmail(cleanEmail);
+      setEmailCodeChannel('email');
+      setOtpCode('');
+      setStep('otp');
+      setInfoMessage(e.codeSent(cleanEmail));
+    } catch (err) {
+      setError(err instanceof Error ? err.message : c.smsFailed);
+      setCaptchaReset((n) => n + 1);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleForgotPassword = async (ev: React.FormEvent) => {
+    ev.preventDefault();
+    setError('');
+    setInfoMessage('');
+    if (!isOnline) {
+      setError(c.needInternet);
+      return;
+    }
+    if (!email.trim()) {
+      setError(e.enterEmailFirst);
+      return;
+    }
+    setBusy(true);
+    try {
+      await sendShopResetEmail(email, captchaToken);
+      setInfoMessage(e.resetSent);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : e.resetSent);
+      setCaptchaReset((n) => n + 1);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleSaveNewPassword = async (ev: React.FormEvent) => {
+    ev.preventDefault();
+    setError('');
+    setInfoMessage('');
+    if (password.length < 8) {
+      setError(e.passwordTooShort);
+      return;
+    }
+    if (password !== confirmPin) {
+      setError(c.pinsDontMatch);
+      return;
+    }
+    setBusy(true);
+    try {
+      const status = await saveNewShopPassword(password);
+      setPassword('');
+      setConfirmPin('');
+      applyUnlockStatus(status, e.newPasswordSaved, e.msgEmailVerifiedRegister);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : e.passwordTooShort);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const resetToEmailStep = () => {
+    setStep('email');
+    setOtpCode('');
+    setPassword('');
+    setPin('');
+    setConfirmPin('');
+    setRecoveryCode('');
+    setError('');
+    setInfoMessage('');
+    setCaptchaReset((n) => n + 1);
+  };
+
   const resetToPhoneStep = () => {
     setStep('phone');
     setOtpCode('');
@@ -248,8 +444,8 @@ export const AuthScreen: React.FC<{ onOpenHelp: () => void; onAdminSignedIn: () 
     }
   };
 
-  const handleVerifyOtp = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const handleVerifyOtp = async (ev: React.FormEvent) => {
+    ev.preventDefault();
     setError('');
     setInfoMessage('');
     if (!/^\d{6}$/.test(otpCode.trim())) {
@@ -258,26 +454,16 @@ export const AuthScreen: React.FC<{ onOpenHelp: () => void; onAdminSignedIn: () 
     }
     setBusy(true);
     try {
-      const status = await verifyPhoneVerificationCode(verifiedPhoneE164 || phone, otpCode);
+      const status =
+        emailCodeChannel === 'sms'
+          ? await verifyPhoneVerificationCode(verifiedPhoneE164 || phone, otpCode)
+          : await signInWithEmailCode(verifiedEmail || email, otpCode);
       setOtpCode('');
-      setPendingPinReset(status.pendingPinReset ?? null);
-      if (status.hasShop) {
-        setIsRegistering(false);
-        if (status.pendingPinReset?.status === 'ready') {
-          setStep('complete_approved_reset');
-          setInfoMessage(c.msgApprovedReady);
-        } else if (status.isLockedOut) {
-          setStep('recover_pin');
-          setInfoMessage(status.isRecoveryLockedOut ? c.msgBothLocked : c.msgPinLocked);
-        } else {
-          setStep('unlock_pin');
-          setInfoMessage(c.msgPhoneVerified);
-        }
-      } else {
-        setIsRegistering(true);
-        setStep('register_details');
-        setInfoMessage(c.msgPhoneVerifiedRegister);
-      }
+      applyUnlockStatus(
+        status,
+        emailCodeChannel === 'sms' ? c.msgPhoneVerified : e.msgEmailVerified,
+        emailCodeChannel === 'sms' ? c.msgPhoneVerifiedRegister : e.msgEmailVerifiedRegister
+      );
     } catch (err) {
       setError(err instanceof Error ? err.message : c.invalidCode);
     } finally {
@@ -417,13 +603,14 @@ export const AuthScreen: React.FC<{ onOpenHelp: () => void; onAdminSignedIn: () 
 
       <div className="flex-1 flex flex-col justify-start px-4 pb-6">
         <div className="mx-auto w-full max-w-md rounded-2xl border border-slate-200/90 bg-white p-5 shadow-sm sm:p-6">
-          {step === 'phone' && (
+          {(step === 'email' || step === 'phone') && (
             <div className="mb-5 flex rounded-xl bg-slate-100 p-1">
               <button
                 type="button"
                 onClick={() => {
                   setIsRegistering(true);
                   setError('');
+                  setInfoMessage('');
                 }}
                 className={`flex-1 py-2 text-xs font-bold rounded-lg transition-all ${
                   isRegistering
@@ -438,6 +625,7 @@ export const AuthScreen: React.FC<{ onOpenHelp: () => void; onAdminSignedIn: () 
                 onClick={() => {
                   setIsRegistering(false);
                   setError('');
+                  setInfoMessage('');
                 }}
                 className={`flex-1 py-2 text-xs font-bold rounded-lg transition-all ${
                   !isRegistering
@@ -450,44 +638,60 @@ export const AuthScreen: React.FC<{ onOpenHelp: () => void; onAdminSignedIn: () 
             </div>
           )}
 
-          {step !== 'phone' && (
+          {step !== 'phone' && step !== 'email' && (
             <button
               type="button"
-              onClick={resetToPhoneStep}
+              onClick={emailCodeChannel === 'sms' ? resetToPhoneStep : resetToEmailStep}
               disabled={busy}
               className="mb-3 inline-flex min-h-[36px] items-center gap-1.5 text-xs font-bold text-emerald-800 hover:text-emerald-950"
             >
               <ArrowLeft className="h-3.5 w-3.5" />
-              <span>{c.changePhone(verifiedPhoneE164 || phone)}</span>
+              <span>
+                {emailCodeChannel === 'sms'
+                  ? c.changePhone(verifiedPhoneE164 || phone)
+                  : e.backToEmail}
+              </span>
             </button>
           )}
 
           <div className="mb-4">
             <h2 className="text-lg font-extrabold text-slate-900">
-              {step === 'phone'
+              {step === 'email' || step === 'phone'
                 ? isRegistering
                   ? c.titleCreate
                   : c.titleSignIn
                 : step === 'otp'
                   ? c.titleOtp
-                  : step === 'register_details'
-                    ? c.titleRegister
-                    : step === 'unlock_pin'
-                      ? c.titleUnlock
-                      : c.titleRecover}
+                  : step === 'forgot_password'
+                    ? e.titleForgot
+                    : step === 'new_password'
+                      ? e.titleNewPassword
+                      : step === 'register_details'
+                        ? c.titleRegister
+                        : step === 'unlock_pin'
+                          ? c.titleUnlock
+                          : c.titleRecover}
             </h2>
             <p className="text-xs text-slate-500 mt-0.5">
-              {step === 'phone'
+              {step === 'email'
                 ? isRegistering
-                  ? c.subCreate
-                  : c.subSignIn
-                : step === 'otp'
-                  ? c.subOtp
-                  : step === 'register_details'
-                    ? c.subRegister
-                    : step === 'unlock_pin'
-                      ? c.subUnlock
-                      : c.subRecover}
+                  ? e.subCreateEmail
+                  : e.subSignInEmail
+                : step === 'phone'
+                  ? isRegistering
+                    ? c.subCreate
+                    : c.subSignIn
+                  : step === 'otp'
+                    ? c.subOtp
+                    : step === 'forgot_password'
+                      ? e.subForgot
+                      : step === 'new_password'
+                        ? e.subNewPassword
+                        : step === 'register_details'
+                          ? c.subRegister
+                          : step === 'unlock_pin'
+                            ? c.subUnlock
+                            : c.subRecover}
             </p>
           </div>
 
@@ -516,7 +720,242 @@ export const AuthScreen: React.FC<{ onOpenHelp: () => void; onAdminSignedIn: () 
             </div>
           )}
 
-          {/* STEP 1: PHONE + TURNSTILE */}
+          {/* STEP 1: EMAIL + PASSWORD + TURNSTILE */}
+          {step === 'email' && (
+            <form onSubmit={(ev) => void handleEmailSubmit(ev)} className="space-y-3.5">
+              <div>
+                <label
+                  htmlFor="auth-email"
+                  className="block text-xs font-semibold text-slate-700 mb-1"
+                >
+                  {e.emailLabel}
+                </label>
+                <div className="relative">
+                  <AtSign className="w-4 h-4 text-slate-400 absolute left-3.5 top-3" />
+                  <input
+                    id="auth-email"
+                    type="email"
+                    autoComplete="email"
+                    inputMode="email"
+                    placeholder="name@gmail.com"
+                    value={email}
+                    onChange={(evt) => setEmail(evt.target.value)}
+                    className="w-full bg-slate-50 border border-slate-300 rounded-xl pl-10 pr-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-700 focus:bg-white transition-all"
+                    required
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label
+                  htmlFor="auth-password"
+                  className="block text-xs font-semibold text-slate-700 mb-1"
+                >
+                  {e.passwordLabel}
+                </label>
+                <div className="relative">
+                  <Lock className="w-4 h-4 text-slate-400 absolute left-3.5 top-3" />
+                  <input
+                    id="auth-password"
+                    type="password"
+                    autoComplete={isRegistering ? 'new-password' : 'current-password'}
+                    minLength={8}
+                    placeholder="••••••••"
+                    value={password}
+                    onChange={(evt) => setPassword(evt.target.value)}
+                    className="w-full bg-slate-50 border border-slate-300 rounded-xl pl-10 pr-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-700 focus:bg-white transition-all"
+                    required
+                  />
+                </div>
+                <p className="mt-1 text-[11px] text-slate-500">{e.passwordHint}</p>
+              </div>
+
+              <TurnstileField
+                resetSignal={captchaReset}
+                securityCheck={c.securityCheck}
+                protectedNote={e.protectedEmail}
+                onTokenChange={(token, ready) => {
+                  setCaptchaToken(token);
+                  setCaptchaReady(ready);
+                }}
+              />
+
+              <button
+                type="submit"
+                disabled={busy || !captchaReady || password.length < 8}
+                className="w-full min-h-[48px] bg-emerald-900 hover:bg-emerald-950 disabled:opacity-50 text-white font-bold py-3 rounded-xl shadow-sm flex items-center justify-center space-x-2 text-sm transition-colors"
+              >
+                <span>
+                  {busy
+                    ? isRegistering
+                      ? e.creatingAccount
+                      : e.signingIn
+                    : isRegistering
+                      ? e.ctaCreateAccount
+                      : e.ctaSignIn}
+                </span>
+                <ArrowRight className="w-4 h-4" />
+              </button>
+
+              <button
+                type="button"
+                onClick={() => void handleSendEmailCode()}
+                disabled={busy}
+                className="flex min-h-[40px] w-full items-center justify-center gap-1.5 rounded-xl border border-slate-200 px-3 text-xs font-bold text-emerald-800 hover:bg-emerald-50"
+              >
+                <Mail className="h-3.5 w-3.5" />
+                <span>{e.sendCodeInstead}</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => void signInWithGoogle()}
+                disabled={busy}
+                className="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-3 text-sm font-bold text-slate-700 hover:bg-slate-50"
+              >
+                <span className="text-base font-extrabold text-[#4285F4]">G</span>
+                <span>{e.googleBtn}</span>
+              </button>
+
+              {!isRegistering && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setError('');
+                    setInfoMessage('');
+                    setStep('forgot_password');
+                  }}
+                  disabled={busy}
+                  className="flex min-h-[36px] w-full items-center justify-center text-xs font-semibold text-slate-600 hover:text-emerald-900"
+                >
+                  {e.forgotPassword}
+                </button>
+              )}
+
+              <button
+                type="button"
+                onClick={() => {
+                  setError('');
+                  setInfoMessage('');
+                  setEmailCodeChannel('sms');
+                  setStep('phone');
+                }}
+                disabled={busy}
+                className="flex min-h-[36px] w-full items-center justify-center gap-1.5 text-xs font-semibold text-slate-500 hover:text-emerald-900"
+              >
+                <Phone className="h-3.5 w-3.5" />
+                <span>{e.usePhoneInstead}</span>
+              </button>
+            </form>
+          )}
+
+          {/* FORGOT PASSWORD: SEND A RESET LINK BY EMAIL */}
+          {step === 'forgot_password' && (
+            <form onSubmit={(ev) => void handleForgotPassword(ev)} className="space-y-3.5">
+              <div>
+                <label
+                  htmlFor="reset-email"
+                  className="block text-xs font-semibold text-slate-700 mb-1"
+                >
+                  {e.emailLabel}
+                </label>
+                <div className="relative">
+                  <AtSign className="w-4 h-4 text-slate-400 absolute left-3.5 top-3" />
+                  <input
+                    id="reset-email"
+                    type="email"
+                    autoComplete="email"
+                    placeholder="name@gmail.com"
+                    value={email}
+                    onChange={(evt) => setEmail(evt.target.value)}
+                    className="w-full bg-slate-50 border border-slate-300 rounded-xl pl-10 pr-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-700 focus:bg-white"
+                    required
+                  />
+                </div>
+              </div>
+
+              <TurnstileField
+                resetSignal={captchaReset}
+                securityCheck={c.securityCheck}
+                protectedNote={e.protectedEmail}
+                onTokenChange={(token, ready) => {
+                  setCaptchaToken(token);
+                  setCaptchaReady(ready);
+                }}
+              />
+
+              <button
+                type="submit"
+                disabled={busy || !captchaReady}
+                className="w-full min-h-[48px] bg-emerald-900 hover:bg-emerald-950 disabled:opacity-50 text-white font-bold py-3 rounded-xl shadow-sm flex items-center justify-center space-x-2 text-sm transition-colors"
+              >
+                <span>{busy ? e.sendingResetLink : e.sendResetLink}</span>
+                <ArrowRight className="w-4 h-4" />
+              </button>
+            </form>
+          )}
+
+          {/* NEW PASSWORD AFTER OPENING THE RESET LINK */}
+          {step === 'new_password' && (
+            <form onSubmit={(ev) => void handleSaveNewPassword(ev)} className="space-y-3.5">
+              <div>
+                <label
+                  htmlFor="new-password"
+                  className="block text-xs font-semibold text-slate-700 mb-1"
+                >
+                  {e.titleNewPassword}
+                </label>
+                <div className="relative">
+                  <Lock className="w-4 h-4 text-slate-400 absolute left-3.5 top-3" />
+                  <input
+                    id="new-password"
+                    type="password"
+                    autoComplete="new-password"
+                    minLength={8}
+                    placeholder="••••••••"
+                    value={password}
+                    onChange={(evt) => setPassword(evt.target.value)}
+                    className="w-full bg-slate-50 border border-slate-300 rounded-xl pl-10 pr-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-700 focus:bg-white"
+                    required
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label
+                  htmlFor="repeat-new-password"
+                  className="block text-xs font-semibold text-slate-700 mb-1"
+                >
+                  {c.pinRepeat}
+                </label>
+                <div className="relative">
+                  <Lock className="w-4 h-4 text-slate-400 absolute left-3.5 top-3" />
+                  <input
+                    id="repeat-new-password"
+                    type="password"
+                    autoComplete="new-password"
+                    minLength={8}
+                    placeholder="••••••••"
+                    value={confirmPin}
+                    onChange={(evt) => setConfirmPin(evt.target.value)}
+                    className="w-full bg-slate-50 border border-slate-300 rounded-xl pl-10 pr-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-700 focus:bg-white"
+                    required
+                  />
+                </div>
+              </div>
+
+              <button
+                type="submit"
+                disabled={busy || password.length < 8}
+                className="w-full min-h-[48px] bg-emerald-900 hover:bg-emerald-950 disabled:opacity-50 text-white font-bold py-3 rounded-xl shadow-sm flex items-center justify-center space-x-2 text-sm transition-colors"
+              >
+                <span>{busy ? e.savingPassword : e.savePassword}</span>
+                <ArrowRight className="w-4 h-4" />
+              </button>
+            </form>
+          )}
+
+          {/* STEP 1B: PHONE FALLBACK CODES */}
           {step === 'phone' && (
             <form onSubmit={(e) => void handleRequestOtp(e)} className="space-y-3.5">
               <div>
@@ -558,6 +997,20 @@ export const AuthScreen: React.FC<{ onOpenHelp: () => void; onAdminSignedIn: () 
                 <span>{busy ? c.sendingCode : c.sendCode}</span>
                 <ArrowRight className="w-4 h-4" />
               </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setError('');
+                  setInfoMessage('');
+                  setStep('email');
+                }}
+                disabled={busy}
+                className="flex min-h-[36px] w-full items-center justify-center gap-1.5 text-xs font-semibold text-slate-500 hover:text-emerald-900"
+              >
+                <AtSign className="h-3.5 w-3.5" />
+                <span>{e.useEmailInstead}</span>
+              </button>
             </form>
           )}
 
@@ -569,7 +1022,7 @@ export const AuthScreen: React.FC<{ onOpenHelp: () => void; onAdminSignedIn: () 
                   htmlFor="auth-otp"
                   className="block text-xs font-semibold text-slate-700 mb-1"
                 >
-                  {c.otpLabel}
+                  {emailCodeChannel === 'sms' ? c.otpLabel : '6-digit code'}
                 </label>
                 <div className="relative">
                   <MessageSquareCode className="w-4 h-4 text-slate-400 absolute left-3.5 top-3" />

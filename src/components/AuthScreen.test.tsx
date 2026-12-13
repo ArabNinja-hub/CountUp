@@ -11,6 +11,13 @@ vi.mock('./Toast', () => ({ useToast: () => ({ notify: vi.fn() }) }));
 
 const sendPhoneVerificationCode = vi.fn();
 const verifyPhoneVerificationCode = vi.fn();
+const registerShopEmailAccount = vi.fn();
+const signInWithEmailCode = vi.fn();
+const signInShopWithEmailPassword = vi.fn();
+const sendEmailSignInCode = vi.fn();
+const sendShopResetEmail = vi.fn();
+const saveNewShopPassword = vi.fn();
+const signInWithGoogle = vi.fn();
 const completeShopRegistration = vi.fn();
 const unlockCloudShopWithPin = vi.fn();
 const recoverCloudShopPin = vi.fn();
@@ -30,6 +37,13 @@ beforeEach(() => {
     isLoading: false,
     sendPhoneVerificationCode,
     verifyPhoneVerificationCode,
+    registerShopEmailAccount,
+    signInWithEmailCode,
+    signInShopWithEmailPassword,
+    sendEmailSignInCode,
+    sendShopResetEmail,
+    saveNewShopPassword,
+    signInWithGoogle,
     completeShopRegistration,
     unlockCloudShopWithPin,
     recoverCloudShopPin,
@@ -47,10 +61,10 @@ afterEach(() => {
 });
 
 describe('Shop and admin sign in (Supabase SMS OTP + PIN + Recovery)', () => {
-  it('verifies phone via SMS OTP, registers a new shop with 4-digit PIN, and opens help', async () => {
+  it('creates an email account, confirms the code, and registers a new shop with a 4-digit PIN', async () => {
     const help = vi.fn();
-    sendPhoneVerificationCode.mockResolvedValueOnce({ phoneE164: '+260977123456' });
-    verifyPhoneVerificationCode.mockResolvedValueOnce({
+    registerShopEmailAccount.mockResolvedValueOnce({ needsEmailCode: true });
+    signInWithEmailCode.mockResolvedValueOnce({
       hasShop: false,
       sessionVerified: false,
       isLockedOut: false,
@@ -67,18 +81,25 @@ describe('Shop and admin sign in (Supabase SMS OTP + PIN + Recovery)', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Help' }));
     expect(help).toHaveBeenCalledOnce();
 
-    fireEvent.change(screen.getByLabelText('Phone Number'), { target: { value: '0977 123 456' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Send SMS code' }));
+    fireEvent.change(screen.getByLabelText('Email address'), {
+      target: { value: 'bwino@shop.co.zm' },
+    });
+    fireEvent.change(screen.getByLabelText('Password'), {
+      target: { value: 'bwino-kiosk-pass' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Create account' }));
 
     await waitFor(() =>
-      expect(sendPhoneVerificationCode).toHaveBeenCalledWith('0977 123 456', undefined)
+      expect(registerShopEmailAccount).toHaveBeenCalledWith('bwino@shop.co.zm', 'bwino-kiosk-pass')
     );
 
-    fireEvent.change(screen.getByLabelText('6-digit SMS code'), { target: { value: '123456' } });
+    fireEvent.change(await screen.findByLabelText('6-digit code'), {
+      target: { value: '123456' },
+    });
     fireEvent.click(screen.getByRole('button', { name: 'Verify SMS code' }));
 
     await waitFor(() =>
-      expect(verifyPhoneVerificationCode).toHaveBeenCalledWith('+260977123456', '123456')
+      expect(signInWithEmailCode).toHaveBeenCalledWith('bwino@shop.co.zm', '123456')
     );
 
     expect(screen.getByRole('heading', { name: 'Set up your shop & PIN' })).toBeTruthy();
@@ -95,8 +116,7 @@ describe('Shop and admin sign in (Supabase SMS OTP + PIN + Recovery)', () => {
   });
 
   it('requires PIN after SMS OTP for an existing shop and supports one-time recovery code unlock', async () => {
-    sendPhoneVerificationCode.mockResolvedValueOnce({ phoneE164: '+260966111222' });
-    verifyPhoneVerificationCode.mockResolvedValueOnce({
+    signInShopWithEmailPassword.mockResolvedValueOnce({
       hasShop: true,
       sessionVerified: false,
       isLockedOut: false,
@@ -111,12 +131,20 @@ describe('Shop and admin sign in (Supabase SMS OTP + PIN + Recovery)', () => {
     fireEvent.click(screen.getByRole('button', { name: translations.en.logInBtn }));
     expect(screen.getByRole('heading', { name: 'Sign in to your shop' })).toBeTruthy();
 
-    fireEvent.change(screen.getByLabelText('Phone Number'), { target: { value: '0966111222' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Send SMS code' }));
-    await screen.findByLabelText('6-digit SMS code');
-
-    fireEvent.change(screen.getByLabelText('6-digit SMS code'), { target: { value: '654321' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Verify SMS code' }));
+    fireEvent.change(screen.getByLabelText('Email address'), {
+      target: { value: 'matero@shop.co.zm' },
+    });
+    fireEvent.change(screen.getByLabelText('Password'), {
+      target: { value: 'matero-shop-pass' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Sign in' }));
+    await waitFor(() =>
+      expect(signInShopWithEmailPassword).toHaveBeenCalledWith(
+        'matero@shop.co.zm',
+        'matero-shop-pass',
+        undefined
+      )
+    );
     await screen.findByRole('heading', { name: 'Enter your shop PIN' });
 
     fireEvent.change(screen.getByLabelText('4-Digit PIN'), { target: { value: '0000' } });

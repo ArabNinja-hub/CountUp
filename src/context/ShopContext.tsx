@@ -66,17 +66,25 @@ import {
   fetchActivePlatformAlerts,
   fetchAllShopsForAdmin,
   fetchVerifiedShopFromServer,
+  getActiveAuthIdentity,
   recoverShopPinWithCode,
   registerShopWithServer,
+  requestEmailCode,
   requestPhoneOtp,
   resolvePlatformAlertOnServer,
   revokeOtherShopSessionsOnServer,
   sendAdminPasswordReset,
+  sendShopPasswordResetEmail,
   ShopUnlockStatus,
   signInPlatformAdmin,
+  signInWithShopEmailPassword,
   signOutSupabase,
+  startGoogleSignIn,
+  signUpWithShopEmail,
   subscribeToAuthIdentity,
   unlockShopSessionWithPin,
+  updatePasswordAfterReset,
+  verifyEmailCode,
   verifyPhoneOtp,
 } from '../auth/authService';
 import { reportSyncBatchFailure, reportUnexpectedClientError } from '../services/errorReporting';
@@ -175,6 +183,20 @@ interface ShopContextType {
     captchaToken?: string
   ) => Promise<{ phoneE164: string }>;
   verifyPhoneVerificationCode: (phone: string, otpCode: string) => Promise<ShopUnlockStatus>;
+  sendEmailSignInCode: (email: string, captchaToken?: string) => Promise<{ email: string }>;
+  signInWithEmailCode: (email: string, code: string) => Promise<ShopUnlockStatus>;
+  signInShopWithEmailPassword: (
+    email: string,
+    password: string,
+    captchaToken?: string
+  ) => Promise<ShopUnlockStatus>;
+  registerShopEmailAccount: (
+    email: string,
+    password: string
+  ) => Promise<{ needsEmailCode: boolean }>;
+  sendShopResetEmail: (email: string, captchaToken?: string) => Promise<void>;
+  saveNewShopPassword: (password: string) => Promise<ShopUnlockStatus>;
+  signInWithGoogle: () => Promise<void>;
   completeShopRegistration: (
     name: string,
     pin: string
@@ -1410,19 +1432,7 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
     return requestPhoneOtp(phone, captchaToken);
   };
 
-  const verifyPhoneVerificationCode = async (
-    phone: string,
-    otpCode: string
-  ): Promise<{
-    hasShop: boolean;
-    sessionVerified: boolean;
-    isLockedOut: boolean;
-    lockedUntil: string | null;
-  }> => {
-    if (!navigator.onLine) {
-      throw new Error('Connect to the internet to verify your SMS code.');
-    }
-    const identity = await verifyPhoneOtp(phone, otpCode);
+  const applyVerifiedIdentity = async (identity: AuthUserIdentity): Promise<ShopUnlockStatus> => {
     const nextUser: AppUser = {
       uid: identity.id,
       phone: identity.phone,
@@ -1434,6 +1444,84 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setUser(nextUser);
     setAdminUid(identity.isPlatformAdmin ? identity.id : null);
     return checkShopUnlockStatus();
+  };
+
+  const verifyPhoneVerificationCode = async (
+    phone: string,
+    otpCode: string
+  ): Promise<ShopUnlockStatus> => {
+    if (!navigator.onLine) {
+      throw new Error('Connect to the internet to verify your SMS code.');
+    }
+    return applyVerifiedIdentity(await verifyPhoneOtp(phone, otpCode));
+  };
+
+  const sendEmailSignInCode = async (
+    email: string,
+    captchaToken?: string
+  ): Promise<{ email: string }> => {
+    if (!navigator.onLine) {
+      throw new Error('Connect to the internet to get your email code.');
+    }
+    return requestEmailCode(email, captchaToken);
+  };
+
+  const signInWithEmailCode = async (email: string, code: string): Promise<ShopUnlockStatus> => {
+    if (!navigator.onLine) {
+      throw new Error('Connect to the internet to check your email code.');
+    }
+    return applyVerifiedIdentity(await verifyEmailCode(email, code));
+  };
+
+  const signInShopWithEmailPassword = async (
+    email: string,
+    password: string,
+    captchaToken?: string
+  ): Promise<ShopUnlockStatus> => {
+    if (!navigator.onLine) {
+      throw new Error('Connect to the internet to sign in.');
+    }
+    return applyVerifiedIdentity(await signInWithShopEmailPassword(email, password, captchaToken));
+  };
+
+  const registerShopEmailAccount = async (
+    email: string,
+    password: string
+  ): Promise<{ needsEmailCode: boolean }> => {
+    if (!navigator.onLine) {
+      throw new Error('Connect to the internet to create your account.');
+    }
+    const result = await signUpWithShopEmail(email, password);
+    if (result.identity) {
+      await applyVerifiedIdentity(result.identity);
+    }
+    return { needsEmailCode: result.needsEmailCode };
+  };
+
+  const sendShopResetEmail = async (email: string, captchaToken?: string): Promise<void> => {
+    if (!navigator.onLine) {
+      throw new Error('Connect to the internet to reset your password.');
+    }
+    await sendShopPasswordResetEmail(email, captchaToken);
+  };
+
+  const signInWithGoogle = async (): Promise<void> => {
+    if (!navigator.onLine) {
+      throw new Error('Connect to the internet to sign in with Google.');
+    }
+    await startGoogleSignIn();
+  };
+
+  const saveNewShopPassword = async (password: string): Promise<ShopUnlockStatus> => {
+    if (!navigator.onLine) {
+      throw new Error('Connect to the internet to save your password.');
+    }
+    await updatePasswordAfterReset(password);
+    const identity = await getActiveAuthIdentity();
+    if (!identity) {
+      throw new Error('Open the reset link again, then set a new password.');
+    }
+    return applyVerifiedIdentity(identity);
   };
 
   const activateOpenedShop = async (openedShop: Shop, pin: string) => {
@@ -2786,6 +2874,13 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
         unlockLocalScreen,
         sendPhoneVerificationCode,
         verifyPhoneVerificationCode,
+        sendEmailSignInCode,
+        signInWithEmailCode,
+        signInShopWithEmailPassword,
+        registerShopEmailAccount,
+        sendShopResetEmail,
+        saveNewShopPassword,
+        signInWithGoogle,
         completeShopRegistration,
         unlockCloudShopWithPin,
         recoverCloudShopPin,
