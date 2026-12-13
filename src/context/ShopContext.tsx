@@ -185,6 +185,9 @@ interface ShopContextType {
   signOutOtherDevices: () => Promise<{ revokedCount: number }>;
   cancelPendingPinReset: () => Promise<boolean>;
   pendingRecoveryCode: string | null;
+  /** Name of a shop the owner just created, so the app can welcome them once. */
+  welcomeShopName: string | null;
+  closeWelcome: () => void;
   clearPendingRecoveryCode: () => void;
   needsShopAccountRecovery: boolean;
   restoreShopSessionWithOtp: (otpCode: string, captchaToken?: string) => Promise<void>;
@@ -376,6 +379,8 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [isScreenLocked, setIsScreenLocked] = useState<boolean>(initial.screenLocked);
   const [pendingRecoveryCode, setPendingRecoveryCode] = useState<string | null>(null);
+  const [welcomeShopName, setWelcomeShopName] = useState<string | null>(null);
+  const closeWelcome = () => setWelcomeShopName(null);
   const authReadyRef = React.useRef(false);
 
   // Associate the grant with a UID, so a change of account can never
@@ -1467,6 +1472,7 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
         pin,
       });
       await activateOpenedShop(createdShop, pin);
+      setWelcomeShopName(createdShop.name);
       setPendingRecoveryCode(recoveryCode);
       if (currentUserRef.current) {
         const updatedUser: AppUser = {
@@ -2787,6 +2793,8 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
         signOutOtherDevices,
         cancelPendingPinReset,
         pendingRecoveryCode,
+        welcomeShopName,
+        closeWelcome,
         clearPendingRecoveryCode: () => setPendingRecoveryCode(null),
         needsShopAccountRecovery,
         restoreShopSessionWithOtp,
