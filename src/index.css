@@ -298,6 +298,12 @@ body:has(nav[aria-label='Admin console sections'])
     margin: 14mm;
   }
 
+  /* Keep the paper white; the app's grey page colour must not print. */
+  html,
+  body {
+    background: #ffffff !important;
+  }
+
   /*
     Print only the paper sheet. The app is removed from the page, not just
     hidden, so it cannot add blank pages to the printout.
