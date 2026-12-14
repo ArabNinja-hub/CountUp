@@ -1,0 +1,51 @@
+name: Apply auth polish
+
+# One-time helper: applies the prepared auth-screen style patch, proves the
+# build, then commits it. Removes itself and the patch file in the same commit.
+on:
+  push:
+    branches: [auth-polish]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          ref: auth-polish
+
+      - name: Decode and apply the patch
+        run: |
+          set -euo pipefail
+          sed '1d' tools/auth-polish.patch.xz.b64 | base64 -d | xz -d > /tmp/auth.patch
+          echo "d53b09dd9513a10bb687be2d0c2dc0d8dbe37befb691f96a700ac384e353cfb7  /tmp/auth.patch" | sha256sum -c -
+          git apply --verbose /tmp/auth.patch
+          git diff --stat
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.4
+
+      - name: Prove the build
+        run: |
+          set -euo pipefail
+          bun install --frozen-lockfile
+          bun run typecheck
+          bun run build:workers
+
+      - name: Commit
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git rm -q tools/auth-polish.patch.xz.b64 .github/workflows/apply-auth-polish.yml
+          git add -A src
+          git commit -m "feat(auth): polish the sign-up and sign-in screens" -m "Taller inputs with a soft emerald focus halo, a gradient primary button with a clear disabled state, a pill switch, and a refined type scale. The card, story panel and phone header get tighter spacing and softer shadows. No text or logic changed."
+          git push origin HEAD:auth-polish
