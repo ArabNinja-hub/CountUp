@@ -5,6 +5,7 @@ import path from 'node:path';
 import type { Plugin } from 'vite';
 import { defineConfig, loadEnv } from 'vite';
 import { BASE_PATH } from './base-path.ts';
+import { isWorkersTarget, writeWorkersRedirectsFile } from './scripts/cloudflare-target.ts';
 import { writeOfflineWorker } from './scripts/offline-shell.ts';
 import { securityMetaPlugin, writeCloudflareHeadersFile } from './scripts/security-headers.ts';
 
@@ -27,6 +28,9 @@ function spaFallback(supabaseUrl?: string): Plugin {
     },
     async closeBundle() {
       await writeCloudflareHeadersFile(outDir, supabaseUrl);
+      if (isWorkersTarget()) {
+        await writeWorkersRedirectsFile(outDir);
+      }
       if (BASE_PATH !== '/') {
         await copyFile(path.join(outDir, 'index.html'), path.join(outDir, '404.html'));
       }
@@ -53,7 +57,7 @@ export default defineConfig(({ mode }) => {
       // HMR is disabled in AI Studio via DISABLE_HMR env var.
       // Do not modify—file watching is disabled to prevent flickering during agent edits.
       hmr: process.env.DISABLE_HMR !== 'true',
-      // Disable file watching when DISABLE_HMR is true to save CPU during agent edits.
+      // Disable file watching when DISABLE_HMR is true to save CPU on the server.
       watch: process.env.DISABLE_HMR === 'true' ? null : {},
     },
     build: {
