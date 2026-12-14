@@ -83,6 +83,7 @@ export interface Translations {
   noSalesPeriod: string;
   expenses: string;
   addExpense: string;
+  printReport: string;
   expenseCategory: string;
   expenseAmount: string;
   expenseNote: string;
@@ -216,6 +217,7 @@ export const translations: Record<Language, Translations> = {
     noSalesPeriod: 'No sales recorded for this period',
     expenses: 'Shop Expenses',
     addExpense: '+ Record Expense',
+    printReport: 'Print / PDF',
     expenseCategory: 'Category',
     expenseAmount: 'Amount Spent (K)',
     expenseNote: 'Note (optional)',
@@ -344,6 +346,7 @@ export const translations: Record<Language, Translations> = {
     noSalesPeriod: 'Tapali malonda yalembwa pali ino nshita',
     expenses: 'Indalama Shaonawilwe ku Shopu',
     addExpense: '+ Lembani Indalama Shasendelwe',
+    printReport: 'Kusosa / PDF',
     expenseCategory: 'Ico Shaonawilweko',
     expenseAmount: 'Indalama Shaonawilwe (K)',
     expenseNote: 'Ubulondoloshi (nga mulefwaya)',
@@ -472,6 +475,7 @@ export const translations: Record<Language, Translations> = {
     noSalesPeriod: 'Palibe malonda pa nthawi ino',
     expenses: 'Ndalama Zogwiritsidwa Ntchito',
     addExpense: '+ Lembani Zowonongeka',
+    printReport: 'Kusindikiza / PDF',
     expenseCategory: 'Chifukwa',
     expenseAmount: 'Ndalama Zoonongeka (K)',
     expenseNote: 'Mawu ena (ngati alipo)',

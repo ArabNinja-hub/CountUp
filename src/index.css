@@ -283,3 +283,142 @@ body:has(nav[aria-label='Admin console sections'])
   > div::-webkit-scrollbar {
   display: none;
 }
+
+/* ---------------------------------------------------------------------------
+   Paper copy of the sales report (Reports -> Print / PDF).
+   Hidden on screen. The print view shows only this sheet, with the CountUp
+   logo sitting behind the text as a watermark.
+   ------------------------------------------------------------------------ */
+#countup-print-report {
+  display: none;
+}
+
+@media print {
+  @page {
+    margin: 14mm;
+  }
+
+  /* Hide the whole app, then bring back the paper sheet only. */
+  body * {
+    visibility: hidden !important;
+  }
+
+  #countup-print-report,
+  #countup-print-report * {
+    visibility: visible !important;
+  }
+
+  #countup-print-report {
+    display: block !important;
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    color: #0f172a;
+    background: #ffffff;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  #countup-print-report .countup-watermark {
+    position: fixed;
+    top: 45%;
+    left: 50%;
+    width: 120mm;
+    max-width: 70%;
+    transform: translate(-50%, -50%);
+    opacity: 0.12;
+    z-index: 0;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  #countup-print-report .countup-paper {
+    position: relative;
+    z-index: 1;
+    font-family: Inter, ui-sans-serif, system-ui, sans-serif;
+    font-size: 11pt;
+    line-height: 1.45;
+  }
+
+  #countup-print-report .countup-brand {
+    margin: 0 0 2mm;
+    font-size: 10pt;
+    font-weight: 800;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: #047857;
+  }
+
+  #countup-print-report h2 {
+    margin: 0;
+    font-size: 19pt;
+    font-weight: 800;
+    letter-spacing: -0.01em;
+  }
+
+  #countup-print-report .countup-period {
+    margin: 1.5mm 0 0;
+    font-size: 10pt;
+    color: #475569;
+  }
+
+  #countup-print-report header {
+    padding-bottom: 4mm;
+    border-bottom: 1.5pt solid #047857;
+  }
+
+  #countup-print-report h3 {
+    margin: 7mm 0 2mm;
+    font-size: 11pt;
+    font-weight: 800;
+    color: #065f46;
+  }
+
+  #countup-print-report table {
+    width: 100%;
+    margin-top: 5mm;
+    border-collapse: collapse;
+  }
+
+  #countup-print-report th,
+  #countup-print-report td {
+    padding: 1.6mm 0;
+    text-align: left;
+    font-size: 10.5pt;
+    border-bottom: 0.4pt solid #e2e8f0;
+  }
+
+  #countup-print-report td {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+  }
+
+  #countup-print-report thead th:not(:first-child) {
+    text-align: right;
+  }
+
+  #countup-print-report .countup-total th,
+  #countup-print-report .countup-total td {
+    font-weight: 800;
+    font-size: 12pt;
+    border-bottom: 1pt solid #065f46;
+  }
+
+  #countup-print-report footer {
+    margin-top: 8mm;
+    padding-top: 3mm;
+    border-top: 0.4pt solid #e2e8f0;
+    font-size: 9pt;
+    color: #475569;
+  }
+
+  #countup-print-report footer p {
+    margin: 0;
+  }
+
+  #countup-print-report .countup-muted {
+    color: #64748b;
+    font-size: 9.5pt;
+  }
+}
