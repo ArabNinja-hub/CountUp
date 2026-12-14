@@ -105,7 +105,7 @@ export const TurnstileField: React.FC<TurnstileFieldProps> = ({
 
   if (!siteKey) {
     return (
-      <div className="flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-[11.5px] font-medium text-slate-600">
+      <div className="flex items-center gap-2 rounded-xl border border-emerald-200/60 bg-emerald-50/50 px-3 py-2.5 text-[11.5px] font-medium text-emerald-900/80">
         <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-emerald-700" aria-hidden="true" />
         <span>{protectedNote}</span>
       </div>
@@ -114,11 +114,13 @@ export const TurnstileField: React.FC<TurnstileFieldProps> = ({
 
   return (
     <div>
-      <p className="mb-1.5 text-[13px] font-semibold text-slate-800">{securityCheck}</p>
+      <p className="mb-2 text-[12.5px] font-semibold tracking-[0.01em] text-slate-700">
+        {securityCheck}
+      </p>
       <div
         ref={containerRef}
         data-testid="turnstile-widget"
-        className="min-h-[65px] overflow-hidden rounded-xl border border-slate-200 bg-slate-50 p-1.5"
+        className="min-h-[65px] overflow-hidden rounded-xl border border-slate-200/80 bg-slate-50/70 p-1.5"
       />
     </div>
   );

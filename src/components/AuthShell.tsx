@@ -198,21 +198,23 @@ export const AuthShell: React.FC<AuthShellProps> = ({
               {c.tagline}
             </span>
 
-            <h2 className="mt-6 text-[2rem] font-black leading-[1.14] tracking-tight text-white xl:text-[2.35rem]">
+            <h2 className="mt-6 text-[2.05rem] font-bold leading-[1.1] tracking-[-0.02em] text-white xl:text-[2.45rem]">
               {c.asideTitle}
             </h2>
 
-            <p className="mt-3.5 text-[14.5px] leading-[1.65] text-emerald-50/75">{storyBody}</p>
+            <p className="mt-4 max-w-[26rem] text-[14px] leading-[1.7] text-emerald-50/70">
+              {storyBody}
+            </p>
 
-            <ul className="mt-8 space-y-3.5">
+            <ul className="mt-8 space-y-3">
               {features.map((text, index) => {
                 const FeatureIcon = FEATURE_ICONS[index] ?? Landmark;
                 return (
-                  <li key={text} className="flex items-start gap-3.5">
-                    <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-white/15 bg-white/10 text-emerald-50 shadow-xs">
-                      <FeatureIcon className="h-4 w-4" aria-hidden="true" />
+                  <li key={text} className="flex items-start gap-3">
+                    <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-[0.6rem] border border-white/10 bg-white/[0.07] text-emerald-100">
+                      <FeatureIcon className="h-[15px] w-[15px]" aria-hidden="true" />
                     </span>
-                    <span className="pt-1.5 text-sm font-medium leading-snug text-emerald-50/90">
+                    <span className="pt-1 text-[13px] font-medium leading-snug text-emerald-50/85">
                       {text}
                     </span>
                   </li>
@@ -240,7 +242,7 @@ export const AuthShell: React.FC<AuthShellProps> = ({
           --------------------------------------------------------------- */}
       <div className="relative flex flex-1 flex-col">
         {/* Phone-only emerald header keeps the brand present without eating the screen */}
-        <div className="relative overflow-hidden bg-emerald-950 px-4 pb-16 pt-3 sm:px-6 lg:hidden">
+        <div className="relative overflow-hidden bg-emerald-950 px-4 pb-20 pt-3.5 sm:px-6 lg:hidden">
           <div
             aria-hidden="true"
             className="pointer-events-none absolute inset-0"
@@ -265,8 +267,18 @@ export const AuthShell: React.FC<AuthShellProps> = ({
         </div>
 
         {/* The card lifts over the emerald header on phones; the desktop column is centred. */}
-        <main className="relative -mt-10 flex flex-1 flex-col px-4 pb-10 sm:px-6 lg:mt-0 lg:justify-center lg:px-14 lg:py-12">
-          <div className="mx-auto w-full max-w-[28rem]">
+        <main className="relative -mt-14 flex flex-1 flex-col px-4 pb-10 sm:px-6 lg:mt-0 lg:justify-center lg:px-14 lg:py-12">
+          {/* Very light wash so the white card reads as raised, not floating on flat grey. */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 hidden lg:block"
+            style={{
+              background:
+                'radial-gradient(48rem 32rem at 80% 4%, rgba(16,185,129,0.09), transparent 62%),' +
+                'radial-gradient(40rem 30rem at 6% 96%, rgba(148,163,184,0.18), transparent 66%)',
+            }}
+          />
+          <div className="relative mx-auto w-full max-w-[26.5rem]">
             {isOnline === false && (
               <div className="mb-3 flex items-center gap-2 rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-xs font-medium text-amber-900 shadow-xs">
                 <WifiOff className="h-4 w-4 shrink-0 text-amber-700" aria-hidden="true" />
@@ -276,12 +288,12 @@ export const AuthShell: React.FC<AuthShellProps> = ({
 
             <section
               aria-label={formLabel ?? (isRegistering ? c.titleCreate : c.titleSignIn)}
-              className="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-[0_1px_2px_rgba(15,23,42,0.04),0_24px_48px_-28px_rgba(15,23,42,0.35)] sm:p-7 lg:rounded-3xl lg:p-8"
+              className="rounded-[1.35rem] border border-slate-200/70 bg-white p-5 shadow-[0_1px_2px_rgba(15,23,42,0.04),0_36px_64px_-42px_rgba(15,23,42,0.5)] ring-1 ring-white/70 sm:p-7 lg:rounded-[1.6rem] lg:p-8"
             >
               {children}
             </section>
 
-            <div className="mt-5 flex flex-wrap items-center justify-center gap-x-3 gap-y-0.5 text-[11px]">
+            <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-0.5 text-[11px]">
               <button
                 type="button"
                 onClick={onOpenHelp}

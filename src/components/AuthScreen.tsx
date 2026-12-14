@@ -702,11 +702,11 @@ export const AuthScreen: React.FC<{ onOpenHelp: () => void; onAdminSignedIn: () 
         )}
 
         {/* HEADING */}
-        <div className={atEntry ? 'mb-5' : 'mb-4'}>
-          <h1 className="text-[1.5rem] font-black leading-tight tracking-tight text-slate-950">
+        <div className={atEntry ? 'mb-6' : 'mb-4'}>
+          <h1 className="text-[1.6rem] font-bold leading-[1.15] tracking-[-0.02em] text-slate-950">
             {titleForStep[step]}
           </h1>
-          <p className="mt-1.5 text-[13px] leading-relaxed text-slate-500">
+          <p className="mt-2 text-[12.5px] leading-relaxed text-slate-500">
             {subtitleForStep[step]}
           </p>
         </div>
@@ -774,12 +774,12 @@ export const AuthScreen: React.FC<{ onOpenHelp: () => void; onAdminSignedIn: () 
             )}
 
             {isRegistering && (
-              <label className="flex cursor-pointer items-start gap-2.5 rounded-xl border border-slate-200 bg-slate-50/80 p-3 text-[11.5px] leading-relaxed text-slate-600 transition-colors hover:border-slate-300">
+              <label className="flex cursor-pointer items-start gap-2.5 rounded-xl border border-slate-200/80 bg-slate-50/70 p-3 text-[11.5px] leading-relaxed text-slate-600 transition-colors hover:border-slate-300">
                 <input
                   type="checkbox"
                   checked={acceptedTerms}
                   onChange={(evt) => setAcceptedTerms(evt.target.checked)}
-                  className="mt-0.5 h-4 w-4 shrink-0 rounded border-slate-300 accent-emerald-800 focus:ring-emerald-700"
+                  className="mt-0.5 h-4 w-4 shrink-0 rounded-[0.3rem] border-slate-300 accent-emerald-800 focus:ring-emerald-700"
                 />
                 <span>
                   {e.termsPrefix}{' '}
