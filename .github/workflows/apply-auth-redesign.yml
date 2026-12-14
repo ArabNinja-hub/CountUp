@@ -16,7 +16,7 @@ jobs:
       - name: Rebuild the patch
         run: |
           set -euo pipefail
-          cat patch-chunks/part0.b64 patch-chunks/part1.b64 patch-chunks/part2.b64 patch-chunks/part3.b64 | tr -d '\n' | base64 -d | gunzip > auth-redesign.patch
+          cat patch-chunks/part0.b64 patch-chunks/part1.b64 patch-chunks/part2a.b64 patch-chunks/part2b.b64 patch-chunks/part3a.b64 patch-chunks/part3b.b64 | tr -d '\n' | base64 -d | gunzip > auth-redesign.patch
           echo "15ddcb896774e1e498932c52b19d28a9fc8f012c37d256350017158c464a4192  auth-redesign.patch" | sha256sum -c -
       - name: Apply the patch on a new branch
         run: |
