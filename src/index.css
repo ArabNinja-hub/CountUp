@@ -317,12 +317,12 @@ body:has(nav[aria-label='Admin console sections'])
 
   #countup-print-report .countup-watermark {
     position: fixed;
-    top: 45%;
+    top: 52%;
     left: 50%;
-    width: 120mm;
-    max-width: 70%;
+    width: 78mm;
+    max-width: 46%;
     transform: translate(-50%, -50%);
-    opacity: 0.12;
+    opacity: 0.1;
     z-index: 0;
     -webkit-print-color-adjust: exact;
     print-color-adjust: exact;

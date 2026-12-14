@@ -949,7 +949,7 @@ _Recorded with Countup Zambia_`;
       */}
       {createPortal(
         <div id="countup-print-report" aria-hidden="true">
-          <img src="/brand/logo.png" alt="" className="countup-watermark" />
+          <img src="/brand/icon-512.png" alt="" className="countup-watermark" />
           <div className="countup-paper">
             <header>
               <p className="countup-brand">CountUp</p>
