@@ -88,6 +88,8 @@ export interface AuthCopy {
   protectedNote: string;
   /** Marketing headline beside the auth form on wide screens. */
   asideTitle: string;
+  /** One-sentence promise under the headline (sales, expenses, stock, credit). */
+  asideFinance: string;
   /** Short feature lines shown beside the auth form on wider screens. */
   asideSell: string;
   asideStock: string;
@@ -104,7 +106,7 @@ export const authCopy: Record<Language, AuthCopy> = {
     login: 'Log In to Shop',
     titleCreate: 'Create your shop',
     subCreate: 'Verify your MTN, Airtel, or Zamtel number to start your free trial.',
-    titleSignIn: 'Sign in to your shop',
+    titleSignIn: 'Welcome back.',
     subSignIn: 'Verify your mobile number with an SMS code, then enter your 4-digit PIN.',
     phone: 'Phone Number',
     sendCode: 'Send SMS code',
@@ -182,7 +184,9 @@ export const authCopy: Record<Language, AuthCopy> = {
     adminSignIn: 'Admin sign in',
     securityCheck: 'Security check',
     protectedNote: 'Protected by SMS one-time verification code',
-    asideTitle: 'Everything your shop needs, in one simple book.',
+    asideTitle: 'Every number tells a story.',
+    asideFinance:
+      'CountUp keeps your sales, expenses, stock and credit in one clear view, so you always know how the business is doing — even when the network is down.',
     asideSell: 'Record a sale in seconds — cash, Mobile Money or credit.',
     asideStock: 'See what is running low before a customer asks.',
     asideCredit: 'Know who still owes you and what they have paid.',
@@ -196,7 +200,7 @@ export const authCopy: Record<Language, AuthCopy> = {
     login: 'Ingileni mu Shopu',
     titleCreate: 'Isuleni shopu yenu',
     subCreate: 'Suminisheni nambala ya MTN, Airtel, nelyo Zamtel pakutampa inshiku 30 sha mahala.',
-    titleSignIn: 'Ingileni mu shopu yenu',
+    titleSignIn: 'Mwabwelai.',
     subSignIn:
       'Suminisheni nambala ya foni ne code ya SMS, elyo mwingishe PIN yenu ya manambala 4.',
     phone: 'Nambala ya Foni',
@@ -275,7 +279,9 @@ export const authCopy: Record<Language, AuthCopy> = {
     adminSignIn: 'Ingileni nga Admin',
     securityCheck: 'Ukusuminisha',
     protectedNote: 'Kucingililwa ne code ya SMS ya kapamo',
-    asideTitle: 'Fyonse ifyo shopu yenu ilomba, mu citabo cimo cabwino.',
+    asideTitle: 'Inombolo shonse shilanda umulandu wa malonda.',
+    asideFinance:
+      'CountUp ibika amalonda, ifyo mwalipila, ifipe ne makongole mu cimo, pakuti mumanye bwino ifyacitika mu shopu, nangu tapali neti.',
     asideSell: 'Lembeni amalonda mu kasekase — cash, MoMo nelyo pa kongole.',
     asideStock: 'Moneni ifipe ifili pepi kupwa pa nshita.',
     asideCredit: 'Ishibeni abashita abakukwetele ne fyo balipila.',
@@ -290,7 +296,7 @@ export const authCopy: Record<Language, AuthCopy> = {
     titleCreate: 'Pangani shopu yanu',
     subCreate:
       'Tsimikizani nambala ya MTN, Airtel, kapena Zamtel kuti muyambe masiku 30 a zaulere.',
-    titleSignIn: 'Lowani mu shopu yanu',
+    titleSignIn: 'Takulandirani.',
     subSignIn: 'Tsimikizani nambala ya foni ndi code ya SMS, kenako lowetsani PIN ya manambala 4.',
     phone: 'Nambala ya Foni',
     sendCode: 'Tumizani code ya SMS',
@@ -370,7 +376,9 @@ export const authCopy: Record<Language, AuthCopy> = {
     adminSignIn: 'Lowani ngati Admin',
     securityCheck: 'Chitetezo',
     protectedNote: 'Kutetezedwa ndi code ya SMS ya kamodzi',
-    asideTitle: 'Zonse zimene sitolo yanu ikufuna, mu buku limodzi losavuta.',
+    asideTitle: 'Manambala onse amanena nkhani ya bizinesi.',
+    asideFinance:
+      'CountUp imasunga malonda, ndalama zomwe mwalipira, katundu ndi mangawa pamodzi, kuti mudziwe momwe sitolo ilili, ngakhale palibe net.',
     asideSell: 'Lembani malonda mwachangu — cash, MoMo kapena mangawa.',
     asideStock: "Onani zomwe zatsala pang'ono pamaso pa kasitomala.",
     asideCredit: 'Dziwani amene ali ndi mangawa ndi zomwe alipira.',

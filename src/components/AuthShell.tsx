@@ -1,8 +1,8 @@
 import React from 'react';
-import { BookOpen, CreditCard, Globe, Landmark, PackageSearch, WifiOff } from 'lucide-react';
+import { BookOpen, Globe, ShieldCheck, WifiOff } from 'lucide-react';
 import type { Language } from '../types';
 import { authCopy, menuCopy } from '../i18n/screenText';
-import { emailAuthCopy } from '../i18n/emailAuthText';
+import { AuthDashboardPreview } from './AuthPreview';
 import icon from '/brand/icon.png';
 
 const langOptions: { code: Language; label: string; short: string }[] = [
@@ -15,16 +15,16 @@ const langOptions: { code: Language; label: string; short: string }[] = [
 export const AuthWordmark: React.FC<{ muted?: boolean }> = ({ muted = false }) => (
   <div className="flex items-center gap-2.5">
     <span
-      className={`flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-xl ${
-        muted ? 'bg-white shadow-[0_6px_16px_-8px_rgba(0,0,0,0.5)]' : 'ring-1 ring-slate-200/70'
+      className={`flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-[0.7rem] ${
+        muted ? 'bg-white shadow-[0_8px_18px_-8px_rgba(0,0,0,0.6)]' : 'ring-1 ring-slate-200/70'
       }`}
     >
       <img src={icon} alt="" className="h-full w-full select-none object-contain" />
     </span>
     <span
-      className={`text-xl font-black tracking-tight ${muted ? 'text-white' : 'text-emerald-950'}`}
+      className={`auth-display text-[1.15rem] font-bold ${muted ? 'text-white' : 'text-emerald-950'}`}
     >
-      Count<span className={muted ? 'text-emerald-200' : 'text-emerald-600'}>Up</span>
+      Count<span className={muted ? 'text-emerald-300' : 'text-emerald-600'}>Up</span>
     </span>
   </div>
 );
@@ -53,12 +53,14 @@ export const LanguageSwitch: React.FC<LanguageSwitchProps> = ({
     <div
       role="group"
       aria-label={ariaLabel}
-      className={`flex items-center gap-0.5 rounded-full p-1 shadow-xs ring-1 backdrop-blur ${
-        light ? 'bg-white/15 ring-white/25' : 'bg-white/80 ring-slate-200/80'
+      className={`flex items-center gap-0.5 rounded-full p-1 transition-colors ${
+        light
+          ? 'border border-white/15 bg-white/10 backdrop-blur-md'
+          : 'border border-emerald-900/8 bg-white/80 shadow-xs backdrop-blur'
       }`}
     >
       <Globe
-        className={`ml-1.5 h-3.5 w-3.5 shrink-0 ${light ? 'text-emerald-100' : 'text-slate-400'}`}
+        className={`ml-1.5 h-3.5 w-3.5 shrink-0 ${light ? 'text-emerald-100/80' : 'text-slate-400'}`}
         aria-hidden="true"
       />
       {langOptions.map((opt) => {
@@ -78,8 +80,8 @@ export const LanguageSwitch: React.FC<LanguageSwitchProps> = ({
                   ? 'bg-white text-emerald-950 shadow-xs'
                   : 'bg-emerald-900 text-white shadow-xs'
                 : light
-                  ? 'text-emerald-50/90 hover:bg-white/15 hover:text-white'
-                  : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+                  ? 'text-emerald-50/85 hover:bg-white/10 hover:text-white'
+                  : 'text-slate-600 hover:bg-emerald-50/70 hover:text-emerald-900'
             }`}
           >
             <span className="sm:hidden">{opt.short}</span>
@@ -113,14 +115,14 @@ interface AuthShellProps {
   children: React.ReactNode;
 }
 
-const FEATURE_ICONS = [Landmark, PackageSearch, CreditCard, WifiOff];
-
 /**
  * The professional front door shared by sign up, sign in and every account step.
  *
- * Wide screens get a deep-emerald story panel with the brand promise on the left
- * and the form in a raised white card on the right. On phones the story collapses
- * to a compact emerald header so the form is the first thing a thumb reaches.
+ * Wide screens get the signature split screen: the brand promise, a miniature
+ * view of the app and green ambient light on the left, an elegant white card on
+ * the right. On phones the story collapses to a short emerald header so the form
+ * is the first thing a thumb reaches.
+ *
  * The wordmark is the page's only "CountUp" accessible name, so translated
  * screens never leak an English label through aria attributes.
  */
@@ -138,49 +140,49 @@ export const AuthShell: React.FC<AuthShellProps> = ({
   children,
 }) => {
   const c = authCopy[language] ?? authCopy.en;
-  const e = emailAuthCopy[language] ?? emailAuthCopy.en;
   const m = menuCopy[language] ?? menuCopy.en;
-  const features = [c.asideSell, c.asideStock, c.asideCredit, c.asideOffline];
-  const storyBody = isRegistering ? e.asideCreate : e.asideSignIn;
   const hasLegal = Boolean(onOpenPrivacy && onOpenTerms && onOpenSecurity);
 
+  const quietLink =
+    'min-h-[32px] rounded-md px-1.5 font-medium text-slate-500 underline-offset-2 transition-colors hover:text-emerald-800 hover:underline';
+
   return (
-    <div className="min-h-screen overflow-x-hidden bg-[#f6f7f9] text-slate-900 lg:flex">
+    <div className="auth-surface min-h-screen bg-white text-slate-900 lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,35rem)] xl:grid-cols-[minmax(0,1fr)_minmax(0,40rem)]">
       {/* ---------------------------------------------------------------
           STORY PANEL — desktop and up
           --------------------------------------------------------------- */}
       <aside
         aria-label="CountUp"
-        className="relative hidden w-[46%] max-w-[40rem] shrink-0 overflow-x-hidden overflow-y-auto bg-emerald-950 lg:sticky lg:top-0 lg:flex lg:h-screen lg:flex-col"
+        className="relative hidden min-h-screen overflow-hidden bg-[#032b22] lg:sticky lg:top-0 lg:flex lg:h-screen lg:flex-col"
       >
-        {/* Layered emerald light so the panel reads as depth, not a flat block */}
+        {/* Layered emerald light: depth, not a flat block */}
         <div
           aria-hidden="true"
           className="pointer-events-none absolute inset-0"
           style={{
             background:
-              'radial-gradient(42rem 34rem at 12% 0%, rgba(16,185,129,0.34), transparent 62%),' +
-              'radial-gradient(36rem 30rem at 100% 30%, rgba(45,212,191,0.22), transparent 60%),' +
-              'radial-gradient(40rem 30rem at 60% 110%, rgba(5,150,105,0.28), transparent 62%)',
+              'radial-gradient(46rem 36rem at 6% -6%, rgba(16,185,129,0.42), transparent 62%),' +
+              'radial-gradient(38rem 30rem at 104% 24%, rgba(45,212,191,0.24), transparent 62%),' +
+              'radial-gradient(46rem 34rem at 44% 112%, rgba(5,150,105,0.34), transparent 64%)',
           }}
         />
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 opacity-[0.16]"
+          className="pointer-events-none absolute inset-0 opacity-[0.12]"
           style={{
             backgroundImage:
-              'linear-gradient(rgba(255,255,255,0.35) 1px, transparent 1px),' +
-              'linear-gradient(90deg, rgba(255,255,255,0.35) 1px, transparent 1px)',
-            backgroundSize: '44px 44px',
-            maskImage: 'radial-gradient(60rem 40rem at 20% 10%, black, transparent 75%)',
-            WebkitMaskImage: 'radial-gradient(60rem 40rem at 20% 10%, black, transparent 75%)',
+              'linear-gradient(rgba(255,255,255,0.5) 1px, transparent 1px),' +
+              'linear-gradient(90deg, rgba(255,255,255,0.5) 1px, transparent 1px)',
+            backgroundSize: '48px 48px',
+            maskImage: 'radial-gradient(56rem 40rem at 18% 6%, black, transparent 74%)',
+            WebkitMaskImage: 'radial-gradient(56rem 40rem at 18% 6%, black, transparent 74%)',
           }}
         />
 
-        <div className="relative flex min-h-full flex-1 flex-col justify-between gap-10 p-10 xl:p-14">
+        <div className="relative flex min-h-full flex-1 flex-col justify-between gap-8 p-10 xl:p-14">
           <div className="flex items-center justify-between gap-4">
             <AuthWordmark muted />
-            {/* Phone header carries the only screen-reader/tab-visible switch. */}
+            {/* Desktop copy is paint-only: the phone header holds the real switch. */}
             <div aria-hidden="true">
               <LanguageSwitch
                 language={language}
@@ -192,47 +194,38 @@ export const AuthShell: React.FC<AuthShellProps> = ({
             </div>
           </div>
 
-          <div className="max-w-md py-12">
-            <span className="inline-flex items-center gap-2 rounded-full border border-emerald-300/25 bg-emerald-400/10 px-3 py-1 text-[12px] font-semibold text-emerald-100">
-              <span className="h-1.5 w-1.5 rounded-full bg-emerald-300" aria-hidden="true" />
+          <div className="max-w-[26rem]">
+            <span className="inline-flex items-center gap-2 rounded-full border border-emerald-300/25 bg-emerald-400/10 px-3 py-1 text-[11.5px] font-semibold tracking-[0.01em] text-emerald-100 backdrop-blur-sm">
+              <span className="h-1.5 w-1.5 rounded-full bg-emerald-300 shadow-[0_0_0_3px_rgba(110,231,183,0.18)]" />
               {c.tagline}
             </span>
 
-            <h2 className="mt-6 text-[2.05rem] font-bold leading-[1.1] tracking-[-0.02em] text-white xl:text-[2.45rem]">
+            <h2 className="auth-display mt-6 text-[2.35rem] font-bold leading-[1.04] text-white xl:text-[2.9rem]">
               {c.asideTitle}
             </h2>
 
-            <p className="mt-4 max-w-[26rem] text-[14px] leading-[1.7] text-emerald-50/70">
-              {storyBody}
+            <p className="mt-4 max-w-[24rem] text-[13.5px] leading-[1.75] text-emerald-50/70">
+              {c.asideFinance}
             </p>
 
-            <ul className="mt-8 space-y-3">
-              {features.map((text, index) => {
-                const FeatureIcon = FEATURE_ICONS[index] ?? Landmark;
-                return (
-                  <li key={text} className="flex items-start gap-3">
-                    <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-[0.6rem] border border-white/10 bg-white/[0.07] text-emerald-100">
-                      <FeatureIcon className="h-[15px] w-[15px]" aria-hidden="true" />
-                    </span>
-                    <span className="pt-1 text-[13px] font-medium leading-snug text-emerald-50/85">
-                      {text}
-                    </span>
-                  </li>
-                );
-              })}
-            </ul>
+            <div className="mt-9">
+              <AuthDashboardPreview />
+            </div>
           </div>
 
-          <div className="space-y-5">
-            <div className="flex items-center gap-3 rounded-2xl border border-white/12 bg-white/[0.07] px-4 py-3.5 backdrop-blur-sm">
-              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-emerald-400/15 text-emerald-200">
-                <WifiOff className="h-4 w-4" aria-hidden="true" />
+          <div className="space-y-4">
+            <div className="flex items-center gap-2.5 text-[12px] font-medium text-emerald-50/80">
+              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-white/10 bg-white/[0.07] text-emerald-200">
+                <WifiOff className="h-3.5 w-3.5" aria-hidden="true" />
               </span>
-              <p className="text-[12.5px] font-medium leading-snug text-emerald-50/85">
-                {c.footer}
-              </p>
+              {c.footer}
             </div>
-            <p className="text-[11.5px] font-medium text-emerald-100/70">{c.trustNote}</p>
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] font-medium text-emerald-100/55">
+              <span className="inline-flex items-center gap-1.5">
+                <ShieldCheck className="h-3 w-3" aria-hidden="true" />
+                {c.trustNote}
+              </span>
+            </div>
           </div>
         </div>
       </aside>
@@ -240,16 +233,16 @@ export const AuthShell: React.FC<AuthShellProps> = ({
       {/* ---------------------------------------------------------------
           FORM COLUMN
           --------------------------------------------------------------- */}
-      <div className="relative flex flex-1 flex-col">
+      <div className="relative flex min-h-screen flex-1 flex-col bg-white">
         {/* Phone-only emerald header keeps the brand present without eating the screen */}
-        <div className="relative overflow-hidden bg-emerald-950 px-4 pb-20 pt-3.5 sm:px-6 lg:hidden">
+        <div className="relative overflow-hidden bg-[#032b22] px-4 pb-20 pt-3.5 sm:px-6 lg:hidden">
           <div
             aria-hidden="true"
             className="pointer-events-none absolute inset-0"
             style={{
               background:
-                'radial-gradient(24rem 16rem at 0% 0%, rgba(16,185,129,0.4), transparent 65%),' +
-                'radial-gradient(22rem 16rem at 100% 120%, rgba(45,212,191,0.25), transparent 60%)',
+                'radial-gradient(26rem 18rem at 0% -10%, rgba(16,185,129,0.5), transparent 64%),' +
+                'radial-gradient(24rem 18rem at 100% 130%, rgba(45,212,191,0.28), transparent 62%)',
             }}
           />
           <div className="relative flex flex-wrap items-center justify-between gap-2">
@@ -261,24 +254,27 @@ export const AuthShell: React.FC<AuthShellProps> = ({
               tone="light"
             />
           </div>
-          <p className="relative mt-5 max-w-[19rem] text-[12.5px] font-medium leading-relaxed text-emerald-50/70">
+          <p className="auth-display relative mt-5 max-w-[19rem] text-[1.05rem] font-semibold leading-snug text-white">
+            {c.asideTitle}
+          </p>
+          <p className="relative mt-1.5 max-w-[19rem] text-[12px] font-medium leading-relaxed text-emerald-50/65">
             {c.tagline}
           </p>
         </div>
 
         {/* The card lifts over the emerald header on phones; the desktop column is centred. */}
-        <main className="relative -mt-14 flex flex-1 flex-col px-4 pb-10 sm:px-6 lg:mt-0 lg:justify-center lg:px-14 lg:py-12">
-          {/* Very light wash so the white card reads as raised, not floating on flat grey. */}
+        <main className="relative -mt-14 flex flex-1 flex-col px-4 pb-10 sm:px-6 lg:mt-0 lg:justify-center lg:px-10 lg:py-12 xl:px-14">
+          {/* Clean white with a subtle green-tinted surface */}
           <div
             aria-hidden="true"
             className="pointer-events-none absolute inset-0 hidden lg:block"
             style={{
               background:
-                'radial-gradient(48rem 32rem at 80% 4%, rgba(16,185,129,0.09), transparent 62%),' +
-                'radial-gradient(40rem 30rem at 6% 96%, rgba(148,163,184,0.18), transparent 66%)',
+                'radial-gradient(44rem 30rem at 88% -8%, rgba(16,185,129,0.10), transparent 62%),' +
+                'radial-gradient(36rem 26rem at -4% 104%, rgba(5,150,105,0.08), transparent 64%)',
             }}
           />
-          <div className="relative mx-auto w-full max-w-[26.5rem]">
+          <div className="relative mx-auto w-full max-w-[27rem]">
             {isOnline === false && (
               <div className="mb-3 flex items-center gap-2 rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-xs font-medium text-amber-900 shadow-xs">
                 <WifiOff className="h-4 w-4 shrink-0 text-amber-700" aria-hidden="true" />
@@ -288,12 +284,12 @@ export const AuthShell: React.FC<AuthShellProps> = ({
 
             <section
               aria-label={formLabel ?? (isRegistering ? c.titleCreate : c.titleSignIn)}
-              className="rounded-[1.35rem] border border-slate-200/70 bg-white p-5 shadow-[0_1px_2px_rgba(15,23,42,0.04),0_36px_64px_-42px_rgba(15,23,42,0.5)] ring-1 ring-white/70 sm:p-7 lg:rounded-[1.6rem] lg:p-8"
+              className="auth-rise rounded-[1.4rem] border border-emerald-900/[0.07] bg-white p-5 shadow-[0_1px_2px_rgba(6,78,59,0.05),0_24px_48px_-32px_rgba(6,78,59,0.45)] ring-1 ring-white/60 sm:p-7 lg:rounded-[1.6rem] lg:p-8 lg:shadow-[0_1px_2px_rgba(6,78,59,0.04),0_44px_90px_-56px_rgba(6,78,59,0.55)]"
             >
               {children}
             </section>
 
-            <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-0.5 text-[11px]">
+            <div className="mt-4 flex flex-wrap items-center justify-center gap-x-3 gap-y-0.5 text-[11px]">
               <button
                 type="button"
                 onClick={onOpenHelp}
@@ -307,31 +303,19 @@ export const AuthShell: React.FC<AuthShellProps> = ({
                   <span aria-hidden="true" className="text-slate-300">
                     ·
                   </span>
-                  <button
-                    type="button"
-                    onClick={onOpenPrivacy}
-                    className="min-h-[32px] rounded-md px-1.5 font-medium text-slate-500 underline-offset-2 transition-colors hover:text-emerald-800 hover:underline"
-                  >
+                  <button type="button" onClick={onOpenPrivacy} className={quietLink}>
                     {c.privacy}
                   </button>
                   <span aria-hidden="true" className="text-slate-300">
                     ·
                   </span>
-                  <button
-                    type="button"
-                    onClick={onOpenTerms}
-                    className="min-h-[32px] rounded-md px-1.5 font-medium text-slate-500 underline-offset-2 transition-colors hover:text-emerald-800 hover:underline"
-                  >
+                  <button type="button" onClick={onOpenTerms} className={quietLink}>
                     {c.terms}
                   </button>
                   <span aria-hidden="true" className="text-slate-300">
                     ·
                   </span>
-                  <button
-                    type="button"
-                    onClick={onOpenSecurity}
-                    className="min-h-[32px] rounded-md px-1.5 font-medium text-slate-500 underline-offset-2 transition-colors hover:text-emerald-800 hover:underline"
-                  >
+                  <button type="button" onClick={onOpenSecurity} className={quietLink}>
                     {c.security}
                   </button>
                 </>
