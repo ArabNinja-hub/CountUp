@@ -75,3 +75,29 @@ jobs:
           grep -q 'src="/assets/' dist/index.html
           echo "Artifact OK:"
           find dist -type f | sort
+
+      # The Cloudflare Worker (`wrangler.toml`) builds with Workers settings.
+      - name: Build (Cloudflare Workers settings)
+        env:
+          VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
+          VITE_TURNSTILE_SITE_KEY: ${{ secrets.VITE_TURNSTILE_SITE_KEY }}
+        run: npm run build:workers
+
+      - name: Verify Workers artifact
+        run: |
+          set -euo pipefail
+          test -f wrangler.toml
+          test -f dist/index.html
+          test -f dist/_headers
+          test -f dist/sw.js
+          grep -q '^\[assets\]' wrangler.toml
+          grep -q 'not_found_handling = "single-page-application"' wrangler.toml
+          grep -q 'src="/assets/' dist/index.html
+          # Workers reject the Pages SPA rewrite with error 10021 (infinite loop).
+          # Match a real rule line only, never a comment that mentions the rule.
+          if grep -qE '^/\*[[:space:]]+/index.html[[:space:]]+200$' dist/_redirects; then
+            echo "::error::Workers reject the Pages SPA rewrite in _redirects. Use assets.not_found_handling instead."
+            exit 1
+          fi
+          echo "Workers artifact OK:"

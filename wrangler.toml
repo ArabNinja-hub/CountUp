@@ -1,0 +1,16 @@
+# Cloudflare Worker that serves the built CountUp site (`https://countup.<your-subdomain>.workers.dev/`).
+# Workers Builds runs the deploy command `npx wrangler deploy`, which runs the
+# build below first, so the Worker always deploys a fresh `dist/`.
+name = "countup"
+compatibility_date = "2026-12-14"
+workers_dev = true
+
+[build]
+command = "npm run build:workers"
+
+[assets]
+directory = "./dist"
+# Serve index.html (HTTP 200) for deep links such as /reports.
+# Workers reject the Pages rule "/* /index.html 200" (error 10021), so this
+# option replaces it.
+not_found_handling = "single-page-application"

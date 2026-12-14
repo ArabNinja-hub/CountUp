@@ -5,15 +5,16 @@ import path from 'node:path';
 import type { Plugin } from 'vite';
 import { defineConfig, loadEnv } from 'vite';
 import { BASE_PATH } from './base-path.ts';
+import { isWorkersTarget, writeRedirectsFile } from './scripts/cloudflare-target.ts';
 import { writeOfflineWorker } from './scripts/offline-shell.ts';
 import { securityMetaPlugin, writeCloudflareHeadersFile } from './scripts/security-headers.ts';
 
 /**
- * Emits Cloudflare Pages security headers (`dist/_headers`, pinning `connect-src`
- * to the exact `VITE_SUPABASE_URL` host when set), the GitHub Pages `404.html`
- * fallback (only when hosted under a subpath like `/CountUp/` so Cloudflare Pages
- * root builds keep native HTTP 200 SPA routing via `_redirects`), and the
- * content-addressed static offline worker (`dist/sw.js`).
+ * Emits Cloudflare security headers (`dist/_headers`, pinning `connect-src` to
+ * the exact `VITE_SUPABASE_URL` host when set), the `dist/_redirects` file for
+ * the hosting target, the GitHub Pages `404.html` fallback (only when hosted
+ * under a subpath like `/CountUp/`), and the content-addressed static offline
+ * worker (`dist/sw.js`).
  */
 function spaFallback(supabaseUrl?: string): Plugin {
   let outDir = '';
@@ -27,7 +28,8 @@ function spaFallback(supabaseUrl?: string): Plugin {
     },
     async closeBundle() {
       await writeCloudflareHeadersFile(outDir, supabaseUrl);
-      if (BASE_PATH !== '/') {
+      await writeRedirectsFile(outDir);
+      if (!isWorkersTarget() && BASE_PATH !== '/') {
         await copyFile(path.join(outDir, 'index.html'), path.join(outDir, '404.html'));
       }
       await writeOfflineWorker(outDir, workerTemplate);
@@ -53,7 +55,7 @@ export default defineConfig(({ mode }) => {
       // HMR is disabled in AI Studio via DISABLE_HMR env var.
       // Do not modify—file watching is disabled to prevent flickering during agent edits.
       hmr: process.env.DISABLE_HMR !== 'true',
-      // Disable file watching when DISABLE_HMR is true to save CPU during agent edits.
+      // Disable file watching when DISABLE_HMR is true to save CPU on the server.
       watch: process.env.DISABLE_HMR === 'true' ? null : {},
     },
     build: {

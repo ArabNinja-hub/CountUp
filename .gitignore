@@ -8,6 +8,10 @@ coverage/
 .env*
 !.env.example
 
+# Cloudflare Workers CLI
+.wrangler/
+.dev.vars
+
 # Firebase CLI
 .firebase/
 firebase-debug.log*
