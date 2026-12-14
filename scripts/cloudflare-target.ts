@@ -22,18 +22,18 @@ const PAGES_REDIRECTS = [
 const WORKERS_REDIRECTS = [
   '# Cloudflare Workers single-page routing comes from wrangler.toml:',
   '#   [assets] not_found_handling = "single-page-application"',
-  '# A "/* /index.html 200" rule here is rejected by Workers (error 10021).',
+  '# The Pages SPA 200 rewrite belongs to Pages only; Workers reject it (error 10021).',
   '',
 ].join('\n');
 
 /**
  * Writes `dist/_redirects` for the hosting target.
  *
- * Cloudflare Workers reject the Pages SPA rewrite `/* /index.html 200` with
- * "Invalid _redirects configuration ... Infinite loop detected" (code 10021)
- * and refuse to deploy. Workers get the same behaviour from
- * `[assets] not_found_handling = "single-page-application"` in `wrangler.toml`,
- * so a Workers build writes a comment file instead.
+ * Cloudflare Workers reject the Pages SPA 200 rewrite with "Invalid _redirects
+ * configuration ... Infinite loop detected" (code 10021) and refuse to deploy.
+ * Workers get the same behaviour from `[assets] not_found_handling =
+ * "single-page-application"` in `wrangler.toml`, so a Workers build writes a
+ * comment-only file instead.
  *
  * The file is written after the bundle so the copy of `public/_redirects` can
  * never win, whatever order Vite uses for public files.

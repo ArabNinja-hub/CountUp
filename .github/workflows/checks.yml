@@ -95,8 +95,9 @@ jobs:
           grep -q 'not_found_handling = "single-page-application"' wrangler.toml
           grep -q 'src="/assets/' dist/index.html
           # Workers reject the Pages SPA rewrite with error 10021 (infinite loop).
-          if grep -q '/index.html 200' dist/_redirects; then
-            echo "::error::Workers reject '/* /index.html 200' in _redirects. Use assets.not_found_handling instead."
+          # Match a real rule line only, never a comment that mentions the rule.
+          if grep -qE '^/\*[[:space:]]+/index.html[[:space:]]+200$' dist/_redirects; then
+            echo "::error::Workers reject the Pages SPA rewrite in _redirects. Use assets.not_found_handling instead."
             exit 1
           fi
           echo "Workers artifact OK:"
