@@ -88,6 +88,14 @@
   border-radius: 0.5rem;
 }
 
+/*
+ * Auth inputs paint their own soft emerald ring, so drop the global outline
+ * on them. Two rings at once read as a heavy double border.
+ */
+.auth-control:focus-visible {
+  outline: none;
+}
+
 /* Subtle, refined scrollbars to match the app's calm aesthetic */
 * {
   scrollbar-width: thin;
