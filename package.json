@@ -9,6 +9,7 @@
     "start": "tsx server.ts",
     "build": "vite build",
     "build:cloudflare": "VITE_BASE_PATH=/ vite build",
+    "build:workers": "VITE_SITE_TARGET=workers VITE_BASE_PATH=/ vite build",
     "preview": "vite preview",
     "clean": "rm -rf dist server.js",
     "typecheck": "tsc --noEmit",
