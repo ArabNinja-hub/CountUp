@@ -1,4 +1,5 @@
 import { createClient, SupabaseClient } from '@supabase/supabase-js';
+import { AUTH_STORAGE_KEY, sessionAwareStorage } from './sessionScope';
 
 const FALLBACK_DEV_URL = 'http://127.0.0.1:54321';
 const FALLBACK_DEV_ANON_KEY = 'countup-dev-anon-key-placeholder';
@@ -21,7 +22,9 @@ export const supabase: SupabaseClient = createClient(supabaseUrl, supabaseAnonKe
     persistSession: true,
     autoRefreshToken: true,
     detectSessionInUrl: true,
-    storageKey: 'countup_supabase_auth',
+    storageKey: AUTH_STORAGE_KEY,
+    // Honours the "Remember me on this phone" choice on every token write.
+    storage: sessionAwareStorage,
   },
 });
 

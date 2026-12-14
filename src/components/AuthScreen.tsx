@@ -24,15 +24,22 @@ import { AdminLoginPanel } from './AdminLoginPanel';
 import { TurnstileField } from './TurnstileField';
 import { AuthShell, AuthWordmark } from './AuthShell';
 import {
+  Checkbox,
   Divider,
   Field,
   LinkButton,
   Notice,
   PasswordField,
+  PasswordStrength,
   SecondaryButton,
   SegmentedToggle,
   SubmitButton,
 } from './AuthFields';
+import {
+  applySessionScope,
+  getRememberSession,
+  setRememberSession,
+} from '../supabase/sessionScope';
 
 /** Google's four-colour "G" as inline SVG — crisp at any size, no extra request. */
 const GoogleGlyph: React.FC = () => (
@@ -112,6 +119,7 @@ export const AuthScreen: React.FC<{ onOpenHelp: () => void; onAdminSignedIn: () 
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [acceptedTerms, setAcceptedTerms] = useState(false);
+  const [rememberMe, setRememberMe] = useState(() => getRememberSession());
   const [emailCodeChannel, setEmailCodeChannel] = useState<'email' | 'sms'>('email');
   const [verifiedEmail, setVerifiedEmail] = useState('');
   const [phone, setPhone] = useState('');
@@ -169,7 +177,7 @@ export const AuthScreen: React.FC<{ onOpenHelp: () => void; onAdminSignedIn: () 
     };
 
     return (
-      <div className="relative min-h-screen bg-slate-50 text-slate-900">
+      <div className="auth-surface relative min-h-screen bg-slate-50 text-slate-900">
         {/* Soft brand wash, matching the cloud sign-in screens */}
         <div
           aria-hidden="true"
@@ -201,7 +209,7 @@ export const AuthScreen: React.FC<{ onOpenHelp: () => void; onAdminSignedIn: () 
                 </span>
               </div>
 
-              <h1 className="text-center text-xl font-black tracking-tight text-slate-950">
+              <h1 className="auth-display text-center text-[1.35rem] font-bold text-slate-950">
                 {c.unlockShop(shop.name)}
               </h1>
               <p className="mt-1 text-center font-mono text-xs text-slate-500">{shop.ownerPhone}</p>
@@ -342,6 +350,9 @@ export const AuthScreen: React.FC<{ onOpenHelp: () => void; onAdminSignedIn: () 
       setError(c.captchaFirst);
       return;
     }
+    // Save the session where the shopkeeper asked for it, before sign-in writes it.
+    setRememberSession(rememberMe);
+    applySessionScope();
     setBusy(true);
     try {
       if (isRegistering) {
@@ -359,6 +370,7 @@ export const AuthScreen: React.FC<{ onOpenHelp: () => void; onAdminSignedIn: () 
       } else {
         const status = await signInShopWithEmailPassword(email, password, captchaToken);
         setPassword('');
+        applySessionScope();
         applyUnlockStatus(status, e.msgEmailVerified, e.msgEmailVerifiedRegister);
       }
     } catch (err) {
@@ -621,7 +633,7 @@ export const AuthScreen: React.FC<{ onOpenHelp: () => void; onAdminSignedIn: () 
   const titleForStep: Record<CloudAuthStep, string> = {
     email: isRegistering ? c.titleCreate : c.titleSignIn,
     phone: isRegistering ? c.titleCreate : c.titleSignIn,
-    otp: c.titleOtp,
+    otp: emailCodeChannel === 'email' ? e.titleVerifyEmail : c.titleOtp,
     forgot_password: e.titleForgot,
     new_password: e.titleNewPassword,
     register_details: c.titleRegister,
@@ -633,7 +645,7 @@ export const AuthScreen: React.FC<{ onOpenHelp: () => void; onAdminSignedIn: () 
   const subtitleForStep: Record<CloudAuthStep, string> = {
     email: isRegistering ? e.subCreateEmail : e.subSignInEmail,
     phone: isRegistering ? c.subCreate : c.subSignIn,
-    otp: c.subOtp,
+    otp: emailCodeChannel === 'email' ? e.subVerifyEmail : c.subOtp,
     forgot_password: e.subForgot,
     new_password: e.subNewPassword,
     register_details: c.subRegister,
@@ -702,11 +714,11 @@ export const AuthScreen: React.FC<{ onOpenHelp: () => void; onAdminSignedIn: () 
         )}
 
         {/* HEADING */}
-        <div className={atEntry ? 'mb-6' : 'mb-4'}>
-          <h1 className="text-[1.6rem] font-bold leading-[1.15] tracking-[-0.02em] text-slate-950">
+        <div className={atEntry ? 'mb-6' : 'mb-5'}>
+          <h1 className="auth-display text-[1.7rem] font-bold leading-[1.1] text-slate-950 sm:text-[1.85rem]">
             {titleForStep[step]}
           </h1>
-          <p className="mt-2 text-[12.5px] leading-relaxed text-slate-500">
+          <p className="mt-2 text-[12.5px] leading-[1.65] text-slate-500">
             {subtitleForStep[step]}
           </p>
         </div>
@@ -741,18 +753,57 @@ export const AuthScreen: React.FC<{ onOpenHelp: () => void; onAdminSignedIn: () 
               required
             />
 
-            <PasswordField
-              inputId="auth-password"
-              label={e.passwordLabel}
-              icon={Lock}
-              autoComplete={isRegistering ? 'new-password' : 'current-password'}
-              minLength={12}
-              placeholder="••••••••"
-              hint={e.passwordHint}
-              value={password}
-              onChange={(evt) => setPassword(evt.target.value)}
-              required
-            />
+            <div>
+              <PasswordField
+                inputId="auth-password"
+                label={e.passwordLabel}
+                icon={Lock}
+                autoComplete={isRegistering ? 'new-password' : 'current-password'}
+                minLength={12}
+                placeholder="••••••••"
+                hint={isRegistering ? undefined : e.passwordHint}
+                value={password}
+                onChange={(evt) => setPassword(evt.target.value)}
+                required
+              />
+              {isRegistering && (
+                <PasswordStrength
+                  password={password}
+                  labels={{
+                    weak: e.strengthWeak,
+                    fair: e.strengthFair,
+                    good: e.strengthGood,
+                    strong: e.strengthStrong,
+                  }}
+                />
+              )}
+            </div>
+
+            {!isRegistering && (
+              <div className="-mt-1 flex flex-wrap items-center justify-between gap-2">
+                <Checkbox
+                  checked={rememberMe}
+                  onChange={(next) => {
+                    setRememberMe(next);
+                    setRememberSession(next);
+                    applySessionScope();
+                  }}
+                  label={e.rememberLabel}
+                />
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => {
+                    setError('');
+                    setInfoMessage('');
+                    setStep('forgot_password');
+                  }}
+                  className="min-h-[32px] rounded-lg px-1.5 text-[12px] font-semibold text-emerald-700 underline-offset-4 transition-colors hover:text-emerald-900 hover:underline disabled:opacity-50"
+                >
+                  {e.forgotPassword}
+                </button>
+              </div>
+            )}
 
             {isRegistering && (
               <PasswordField
@@ -774,34 +825,39 @@ export const AuthScreen: React.FC<{ onOpenHelp: () => void; onAdminSignedIn: () 
             )}
 
             {isRegistering && (
-              <label className="flex cursor-pointer items-start gap-2.5 rounded-xl border border-slate-200/80 bg-slate-50/70 p-3 text-[11.5px] leading-relaxed text-slate-600 transition-colors hover:border-slate-300">
-                <input
-                  type="checkbox"
-                  checked={acceptedTerms}
-                  onChange={(evt) => setAcceptedTerms(evt.target.checked)}
-                  className="mt-0.5 h-4 w-4 shrink-0 rounded-[0.3rem] border-slate-300 accent-emerald-800 focus:ring-emerald-700"
-                />
-                <span>
-                  {e.termsPrefix}{' '}
-                  <button
-                    type="button"
-                    aria-label="Read the terms of service"
-                    onClick={() => setLegalDoc('terms')}
-                    className="font-semibold text-emerald-800 underline underline-offset-2"
-                  >
-                    {c.terms}
-                  </button>{' '}
-                  {e.termsAnd}{' '}
-                  <button
-                    type="button"
-                    aria-label="Read the privacy policy"
-                    onClick={() => setLegalDoc('privacy')}
-                    className="font-semibold text-emerald-800 underline underline-offset-2"
-                  >
-                    {c.privacy}
-                  </button>
-                </span>
-              </label>
+              <Checkbox
+                boxed
+                checked={acceptedTerms}
+                onChange={setAcceptedTerms}
+                label={
+                  <span className="text-[11.5px] leading-relaxed text-slate-600">
+                    {e.termsPrefix}{' '}
+                    <button
+                      type="button"
+                      aria-label="Read the terms of service"
+                      onClick={(evt) => {
+                        evt.preventDefault();
+                        setLegalDoc('terms');
+                      }}
+                      className="font-semibold text-emerald-800 underline underline-offset-2"
+                    >
+                      {c.terms}
+                    </button>{' '}
+                    {e.termsAnd}{' '}
+                    <button
+                      type="button"
+                      aria-label="Read the privacy policy"
+                      onClick={(evt) => {
+                        evt.preventDefault();
+                        setLegalDoc('privacy');
+                      }}
+                      className="font-semibold text-emerald-800 underline underline-offset-2"
+                    >
+                      {c.privacy}
+                    </button>
+                  </span>
+                }
+              />
             )}
 
             <TurnstileField
@@ -831,22 +887,6 @@ export const AuthScreen: React.FC<{ onOpenHelp: () => void; onAdminSignedIn: () 
                   ? e.ctaCreateAccount
                   : e.ctaSignIn}
             </SubmitButton>
-
-            {!isRegistering && (
-              <div className="-mt-1">
-                <LinkButton
-                  onClick={() => {
-                    setError('');
-                    setInfoMessage('');
-                    setStep('forgot_password');
-                  }}
-                  disabled={busy}
-                  className="w-full"
-                >
-                  {e.forgotPassword}
-                </LinkButton>
-              </div>
-            )}
 
             <Divider>{e.orDivider}</Divider>
 

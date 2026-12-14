@@ -56,12 +56,23 @@ export interface EmailAuthCopy {
   asideCreate: string;
   /** Shown beside the form when the shopkeeper is signing in. */
   asideSignIn: string;
+  /** Keeps the session on this phone after the browser closes. */
+  rememberLabel: string;
+  rememberHint: string;
+  /** Password strength words, weakest to strongest. */
+  strengthWeak: string;
+  strengthFair: string;
+  strengthGood: string;
+  strengthStrong: string;
+  /** Title and subtitle for the email-code verification step. */
+  titleVerifyEmail: string;
+  subVerifyEmail: string;
 }
 
 export const emailAuthCopy: Record<Language, EmailAuthCopy> = {
   en: {
-    subCreateEmail: 'Create your shop account with an email address and a password.',
-    subSignInEmail: 'Sign in with your email and password, then enter your 4-digit shop PIN.',
+    subCreateEmail: 'One clear view of your sales, stock and credit. Set it up in one minute.',
+    subSignInEmail: 'Your business is ready when you are. Sign in with your email and password.',
     msgEmailVerified: 'Email confirmed. Enter your 4-digit shop PIN to unlock your shop.',
     msgEmailVerifiedRegister: 'Email confirmed. Choose your shop name and 4-digit PIN.',
     protectedEmail: 'Protected by email one-time code',
@@ -105,10 +116,18 @@ export const emailAuthCopy: Record<Language, EmailAuthCopy> = {
     asideCreate:
       'Set up your shop book once. Record sales, stock and credit every day, even when the network is down.',
     asideSignIn: 'Your records stay on this phone and sync when the network returns.',
+    rememberLabel: 'Remember me on this phone',
+    rememberHint: 'Stay signed in after you close the browser.',
+    strengthWeak: 'Weak',
+    strengthFair: 'Fair',
+    strengthGood: 'Good',
+    strengthStrong: 'Strong',
+    titleVerifyEmail: 'Verify your email',
+    subVerifyEmail: 'Enter the 6-digit code we sent to your inbox.',
   },
   bem: {
-    subCreateEmail: 'Pangeni akaunti ye shopu ne imeyili ne password.',
-    subSignInEmail: 'Ingileni ne imeyili ne password, elyo mwingishe PIN ya manambala 4.',
+    subCreateEmail: 'Moneni amalonda, ifipe ne makongole mu cimo. Mwakonzya mu mineti imo.',
+    subSignInEmail: 'Icitalo cenu cikonzeka. Ingileni ne imeyili ne password.',
     msgEmailVerified: 'Imeyili yasuminishwa. Ingisheni PIN ya manambala 4 pakwisula shopu.',
     msgEmailVerifiedRegister:
       'Imeyili yasuminishwa. Saleni ishina lye shopu ne PIN ya manambala 4.',
@@ -153,10 +172,18 @@ export const emailAuthCopy: Record<Language, EmailAuthCopy> = {
     asideCreate:
       'Bikeni icitalo ca malonda kapamo. Lembeni amalonda, ifipe ne makongole cila bushiku, nangu tapali neti.',
     asideSignIn: 'Ifyebo fyenu fishala pa foni iyi kabili filebikwa nga neti yabwela.',
+    rememberLabel: 'Nkumbukeni pa foni iyi',
+    rememberHint: 'Mukalekeleke ukwingila nge mwasula browser.',
+    strengthWeak: 'Tacilimba',
+    strengthFair: 'Cilipo',
+    strengthGood: 'Cilabwino',
+    strengthStrong: 'Cakosa',
+    titleVerifyEmail: 'Suminisheni imeyili yenu',
+    subVerifyEmail: 'Ingisheni code ya manambala 6 iyo twatuma ku imeyili.',
   },
   nya: {
-    subCreateEmail: 'Pangani akaunti ya sitolo ndi imelo ndi password.',
-    subSignInEmail: 'Lowani ndi imelo ndi password, kenako lowetsani PIN ya manambala 4.',
+    subCreateEmail: 'Onani malonda, katundu ndi mangawa pamodzi. Zimatenga mphindi imodzi.',
+    subSignInEmail: 'Sitolo yanu yakonzeka. Lowani ndi imelo ndi password.',
     msgEmailVerified: 'Imelo yatsimikizidwa. Lowetsani PIN ya manambala 4 kuti mutsegule sitolo.',
     msgEmailVerifiedRegister:
       'Imelo yatsimikizidwa. Sankhani dzina la sitolo ndi PIN ya manambala 4.',
@@ -201,5 +228,13 @@ export const emailAuthCopy: Record<Language, EmailAuthCopy> = {
     asideCreate:
       'Konzani buku la sitolo kamodzi. Lembani malonda, katundu ndi mangawa tsiku lililonse, ngakhale palibe net.',
     asideSignIn: 'Zolembedwa zanu zimakhala pa foni pano ndipo zimasungidwa net ikabweranso.',
+    rememberLabel: 'Mundikumbukire pa foni iyi',
+    rememberHint: 'Mudzalowa mwamwini mukatsegula browser.',
+    strengthWeak: 'Yofooka',
+    strengthFair: "Yabwino pang'ono",
+    strengthGood: 'Yabwino',
+    strengthStrong: 'Yolimba',
+    titleVerifyEmail: 'Tsimikizani imelo yanu',
+    subVerifyEmail: 'Lowetsani code ya manambala 6 imene tidatumiza ku imelo.',
   },
 };

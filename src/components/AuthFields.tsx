@@ -1,5 +1,5 @@
 import React, { useId, useState } from 'react';
-import { Eye, EyeOff } from 'lucide-react';
+import { Check, Eye, EyeOff } from 'lucide-react';
 
 /** Any icon component that renders a decorative SVG (lucide icons, Google's G, …). */
 type FieldIcon = React.ComponentType<{
@@ -8,13 +8,13 @@ type FieldIcon = React.ComponentType<{
 }>;
 
 const controlBase =
-  'w-full rounded-xl border bg-white text-[15px] text-slate-900 shadow-[0_1px_2px_rgba(15,23,42,0.04)] placeholder:text-slate-400 transition-[border-color,box-shadow,background-color] duration-150 focus:outline-none focus:ring-4';
+  'w-full rounded-xl border bg-white text-[15px] text-slate-900 shadow-[0_1px_2px_rgba(15,23,42,0.04),inset_0_1px_1px_rgba(255,255,255,0.7)] placeholder:text-slate-400 transition-[border-color,box-shadow,background-color] duration-200 focus:outline-none focus:ring-4';
 
 const controlTone =
-  'border-slate-200 hover:border-slate-300 hover:bg-slate-50/60 focus:border-emerald-600 focus:bg-white focus:ring-emerald-600/12';
+  'border-slate-200 hover:border-emerald-300/80 hover:bg-white focus:border-emerald-600 focus:bg-white focus:ring-emerald-600/15';
 
 const controlInvalidTone =
-  'border-rose-300 bg-rose-50/40 focus:border-rose-500 focus:ring-rose-500/12';
+  'border-rose-300 bg-rose-50/40 focus:border-rose-500 focus:ring-rose-500/15';
 
 interface FieldProps {
   /** Visible label, programmatically linked to the control. */
@@ -85,10 +85,8 @@ export const Field = React.forwardRef<HTMLInputElement, FieldProps & NativeInput
           {Icon && (
             <Icon
               aria-hidden="true"
-              className={`pointer-events-none absolute left-3.5 top-1/2 h-[18px] w-[18px] -translate-y-1/2 transition-colors ${
-                error
-                  ? 'text-rose-400'
-                  : 'text-slate-400 group-focus-within:text-emerald-700 group-hover:text-slate-500'
+              className={`pointer-events-none absolute left-3.5 top-1/2 h-[18px] w-[18px] -translate-y-1/2 transition-colors duration-200 ${
+                error ? 'text-rose-400' : 'text-slate-400 group-focus-within:text-emerald-700'
               }`}
             />
           )}
@@ -110,10 +108,10 @@ export const Field = React.forwardRef<HTMLInputElement, FieldProps & NativeInput
             }
             aria-invalid={error ? true : undefined}
             aria-describedby={describedBy || undefined}
-            className={`${controlBase} auth-control ${error ? controlInvalidTone : controlTone} min-h-[50px] py-3 pr-3.5 ${
+            className={`${controlBase} auth-control ${error ? controlInvalidTone : controlTone} min-h-[52px] py-3 ${
               Icon ? 'pl-11' : 'pl-3.5'
             } ${trailing ? 'pr-12' : 'pr-3.5'} ${align === 'center' ? 'text-center' : ''} ${
-              mono ? 'font-mono text-[16px] tracking-[0.28em]' : ''
+              mono ? 'font-mono text-[16px] tracking-[0.32em]' : ''
             } ${inputClassName}`}
           />
           {trailing && (
@@ -149,7 +147,7 @@ export const PasswordField: React.FC<PasswordFieldProps> = (props) => {
           onClick={() => setVisible((shown) => !shown)}
           aria-label={visible ? 'Hide password' : 'Show password'}
           aria-pressed={visible}
-          className="flex h-8 w-8 items-center justify-center rounded-lg text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-700 focus-visible:bg-slate-100"
+          className="flex h-9 w-9 items-center justify-center rounded-lg text-slate-400 transition-colors hover:bg-emerald-50/70 hover:text-emerald-800 focus-visible:bg-emerald-50/70"
         >
           {visible ? (
             <EyeOff className="h-[17px] w-[17px]" aria-hidden="true" />
@@ -162,6 +160,52 @@ export const PasswordField: React.FC<PasswordFieldProps> = (props) => {
   );
 };
 
+interface CheckboxProps {
+  checked: boolean;
+  onChange: (checked: boolean) => void;
+  label: React.ReactNode;
+  hint?: string;
+  /** Draws the box as a white card (used for the terms agreement). */
+  boxed?: boolean;
+}
+
+/** Branded checkbox: a green tick in a crisp square, tap-friendly on phones. */
+export const Checkbox: React.FC<CheckboxProps> = ({
+  checked,
+  onChange,
+  label,
+  hint,
+  boxed = false,
+}) => (
+  <label
+    className={`group flex cursor-pointer items-start gap-2.5 ${
+      boxed
+        ? 'rounded-xl border border-slate-200/80 bg-slate-50/70 p-3 transition-colors hover:border-emerald-200 hover:bg-emerald-50/40'
+        : ''
+    }`}
+  >
+    <span className="relative mt-0.5 flex h-[18px] w-[18px] shrink-0 items-center justify-center">
+      <input
+        type="checkbox"
+        checked={checked}
+        onChange={(evt) => onChange(evt.target.checked)}
+        className="peer h-[18px] w-[18px] cursor-pointer appearance-none rounded-[0.35rem] border border-slate-300 bg-white shadow-[inset_0_1px_1px_rgba(15,23,42,0.05)] transition-colors duration-150 checked:border-emerald-800 checked:bg-emerald-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700"
+      />
+      <Check
+        aria-hidden="true"
+        strokeWidth={3.2}
+        className="pointer-events-none absolute h-3 w-3 text-white opacity-0 transition-opacity duration-150 peer-checked:opacity-100"
+      />
+    </span>
+    <span className="min-w-0">
+      <span className="block text-[12.5px] font-medium leading-snug text-slate-700">{label}</span>
+      {hint && (
+        <span className="mt-0.5 block text-[11px] leading-relaxed text-slate-500">{hint}</span>
+      )}
+    </span>
+  </label>
+);
+
 interface NoticeProps {
   tone: 'info' | 'success' | 'error' | 'warning';
   children: React.ReactNode;
@@ -170,18 +214,29 @@ interface NoticeProps {
 
 const noticeTone: Record<NoticeProps['tone'], string> = {
   info: 'border-slate-200/80 bg-slate-50 text-slate-700',
-  success: 'border-emerald-200/80 bg-emerald-50/80 text-emerald-900',
-  error: 'border-rose-200/80 bg-rose-50/80 text-rose-800',
-  warning: 'border-amber-200/80 bg-amber-50/80 text-amber-950',
+  success: 'border-emerald-200 bg-emerald-50/80 text-emerald-950',
+  error: 'border-rose-200 bg-rose-50/80 text-rose-800',
+  warning: 'border-amber-200 bg-amber-50/80 text-amber-950',
+};
+
+const noticeDot: Record<NoticeProps['tone'], string> = {
+  info: 'bg-slate-400',
+  success: 'bg-emerald-600',
+  error: 'bg-rose-500',
+  warning: 'bg-amber-500',
 };
 
 /** Inline message block used for errors and confirmations across the auth flow. */
 export const Notice: React.FC<NoticeProps> = ({ tone, children, role }) => (
   <div
     role={role}
-    className={`rounded-xl border px-3.5 py-3 text-[12px] font-medium leading-relaxed ${noticeTone[tone]}`}
+    className={`flex items-start gap-2.5 rounded-xl border px-3.5 py-3 text-[12px] font-medium leading-relaxed shadow-[0_1px_2px_rgba(15,23,42,0.03)] ${noticeTone[tone]}`}
   >
-    {children}
+    <span
+      aria-hidden="true"
+      className={`mt-[0.42rem] h-1.5 w-1.5 shrink-0 rounded-full ${noticeDot[tone]}`}
+    />
+    <div className="min-w-0">{children}</div>
   </div>
 );
 
@@ -190,7 +245,10 @@ interface SubmitButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement
   icon?: FieldIcon;
 }
 
-/** The one primary action per screen: deep emerald, full width, comfortable to tap. */
+/**
+ * The one primary action per screen: deep emerald gradient, soft lift,
+ * a light sweep on hover and a calm grey face while the form is not ready.
+ */
 export const SubmitButton: React.FC<SubmitButtonProps> = ({
   busy = false,
   icon: Icon,
@@ -203,8 +261,12 @@ export const SubmitButton: React.FC<SubmitButtonProps> = ({
     type="submit"
     disabled={disabled || busy}
     aria-busy={busy || undefined}
-    className="group flex min-h-[52px] w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-b from-emerald-700 to-emerald-900 px-4 py-3 text-[14.5px] font-semibold tracking-[0.01em] text-white shadow-[0_12px_24px_-14px_rgba(4,120,87,0.95),inset_0_1px_0_rgba(255,255,255,0.16)] transition-all duration-150 hover:from-emerald-600 hover:to-emerald-800 hover:shadow-[0_16px_30px_-16px_rgba(4,120,87,1),inset_0_1px_0_rgba(255,255,255,0.2)] active:translate-y-px disabled:cursor-not-allowed disabled:bg-none disabled:bg-slate-100 disabled:text-slate-400 disabled:shadow-none disabled:ring-1 disabled:ring-slate-200/80"
+    className="group relative flex min-h-[52px] w-full items-center justify-center gap-2 overflow-hidden rounded-xl bg-[linear-gradient(180deg,#047857_0%,#065f46_52%,#064e3b_100%)] px-4 py-3 text-[14px] font-semibold tracking-[0.01em] text-white shadow-[0_12px_26px_-14px_rgba(4,120,87,0.95),inset_0_1px_0_rgba(255,255,255,0.22)] ring-1 ring-emerald-950/20 transition-all duration-200 hover:-translate-y-px hover:bg-[linear-gradient(180deg,#059669_0%,#047857_55%,#065f46_100%)] hover:shadow-[0_18px_32px_-16px_rgba(4,120,87,1),inset_0_1px_0_rgba(255,255,255,0.28)] active:translate-y-0 disabled:translate-y-0 disabled:bg-none disabled:bg-slate-100 disabled:text-slate-400 disabled:shadow-none disabled:ring-1 disabled:ring-slate-200/80"
   >
+    <span
+      aria-hidden="true"
+      className="pointer-events-none absolute inset-x-0 top-0 h-1/2 bg-gradient-to-b from-white/12 to-transparent opacity-0 transition-opacity duration-200 group-hover:opacity-100 group-disabled:opacity-0"
+    />
     {busy && (
       <svg className="h-4 w-4 animate-spin" viewBox="0 0 24 24" aria-hidden="true" fill="none">
         <circle cx="12" cy="12" r="9" stroke="currentColor" strokeOpacity="0.3" strokeWidth="3" />
@@ -216,10 +278,10 @@ export const SubmitButton: React.FC<SubmitButtonProps> = ({
         />
       </svg>
     )}
-    <span>{children}</span>
+    <span className="relative">{children}</span>
     {Icon && !busy ? (
       <Icon
-        className="h-4 w-4 opacity-90 transition-transform duration-150 group-hover:translate-x-0.5"
+        className="relative h-4 w-4 opacity-90 transition-transform duration-200 group-hover:translate-x-0.5"
         aria-hidden="true"
       />
     ) : null}
@@ -240,7 +302,7 @@ export const SecondaryButton: React.FC<SecondaryButtonProps> = ({
   <button
     {...props}
     type={props.type ?? 'button'}
-    className={`flex min-h-[50px] w-full items-center justify-center gap-2.5 rounded-xl border border-slate-200 bg-white px-3.5 text-[13.5px] font-semibold text-slate-700 shadow-[0_1px_2px_rgba(15,23,42,0.04)] transition-colors hover:border-slate-300 hover:bg-slate-50 disabled:opacity-50 ${className}`}
+    className={`flex min-h-[50px] w-full items-center justify-center gap-2.5 rounded-xl border border-slate-200 bg-white px-3.5 text-[13.5px] font-semibold text-slate-700 shadow-[0_1px_2px_rgba(15,23,42,0.04)] transition-all duration-200 hover:-translate-y-px hover:border-emerald-200 hover:bg-emerald-50/40 hover:text-emerald-950 hover:shadow-[0_10px_20px_-16px_rgba(6,78,59,0.65)] disabled:translate-y-0 disabled:opacity-50 ${className}`}
   >
     {Icon ? <Icon className="h-[18px] w-[18px] text-slate-500" aria-hidden="true" /> : null}
     <span>{children}</span>
@@ -294,7 +356,7 @@ export function SegmentedToggle<T extends string>({
     <div
       role="group"
       aria-label={ariaLabel}
-      className="grid grid-cols-2 gap-1 rounded-full border border-slate-200/70 bg-slate-100/70 p-1"
+      className="grid grid-cols-2 gap-1 rounded-full border border-slate-200/80 bg-slate-100/80 p-1 shadow-[inset_0_1px_2px_rgba(15,23,42,0.04)]"
     >
       {options.map((option) => {
         const active = value === option.value;
@@ -304,10 +366,10 @@ export function SegmentedToggle<T extends string>({
             type="button"
             aria-pressed={active}
             onClick={() => onChange(option.value)}
-            className={`min-h-[36px] rounded-full px-3 text-[12.5px] font-semibold transition-all duration-150 ${
+            className={`min-h-[36px] rounded-full px-3 text-[12.5px] font-semibold transition-all duration-200 ${
               active
-                ? 'bg-white text-slate-900 shadow-[0_1px_2px_rgba(15,23,42,0.06),0_8px_16px_-12px_rgba(15,23,42,0.4)] ring-1 ring-slate-900/5'
-                : 'text-slate-500 hover:text-slate-800'
+                ? 'bg-white text-emerald-950 shadow-[0_1px_2px_rgba(15,23,42,0.06),0_8px_16px_-12px_rgba(6,78,59,0.55)] ring-1 ring-emerald-900/5'
+                : 'text-slate-500 hover:text-emerald-900'
             }`}
           >
             {option.label}
@@ -317,3 +379,58 @@ export function SegmentedToggle<T extends string>({
     </div>
   );
 }
+
+export interface StrengthLabels {
+  weak: string;
+  fair: string;
+  good: string;
+  strong: string;
+}
+
+/** 1 = weak … 4 = strong. Length carries most weight, because 12 is the rule. */
+function passwordScore(password: string): number {
+  if (!password) return 0;
+  let score = 0;
+  if (password.length >= 8) score += 1;
+  if (password.length >= 12) score += 1;
+  if (/[a-z]/.test(password) && /[A-Z]/.test(password)) score += 1;
+  if (/\d/.test(password)) score += 0.5;
+  if (/[^A-Za-z0-9]/.test(password)) score += 0.5;
+  return Math.min(4, Math.max(1, Math.round(score)));
+}
+
+interface PasswordStrengthProps {
+  password: string;
+  labels: StrengthLabels;
+}
+
+const strengthTone = [
+  'bg-slate-200',
+  'bg-rose-400',
+  'bg-amber-400',
+  'bg-emerald-500',
+  'bg-emerald-700',
+];
+
+/** Four quiet bars under the password field: weak red, strong deep green. */
+export const PasswordStrength: React.FC<PasswordStrengthProps> = ({ password, labels }) => {
+  const score = passwordScore(password);
+  const words = ['', labels.weak, labels.fair, labels.good, labels.strong];
+  return (
+    <div className="mt-2.5">
+      <div className="flex items-center gap-1.5" aria-hidden="true">
+        {[1, 2, 3, 4].map((step) => (
+          <span
+            key={step}
+            className={`h-1 flex-1 rounded-full transition-colors duration-300 ${
+              step <= score ? strengthTone[score] : 'bg-slate-200/80'
+            }`}
+          />
+        ))}
+      </div>
+      <p className="mt-1.5 text-[11px] font-medium text-slate-500" role="status">
+        {words[score]}
+      </p>
+    </div>
+  );
+};

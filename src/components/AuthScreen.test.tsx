@@ -138,7 +138,7 @@ describe('Shop and admin sign in (Supabase SMS OTP + PIN + Recovery)', () => {
 
     render(<AuthScreen onOpenHelp={vi.fn()} onAdminSignedIn={vi.fn()} />);
     fireEvent.click(screen.getByRole('button', { name: translations.en.logInBtn }));
-    expect(screen.getByRole('heading', { name: 'Sign in to your shop' })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Welcome back.' })).toBeTruthy();
 
     fireEvent.change(screen.getByLabelText('Email address'), {
       target: { value: 'matero@shop.co.zm' },
