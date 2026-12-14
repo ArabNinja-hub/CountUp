@@ -1,0 +1,40 @@
+name: apply-paper-fix
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: fix/print-paper-white
+          fetch-depth: 0
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+      - name: Apply the patch
+        run: |
+          set -euo pipefail
+          git config user.name "countup-bot"
+          git config user.email "countup-bot@users.noreply.github.com"
+          git apply --whitespace=nowarn paper.patch
+          rm -f paper.patch .github/workflows/apply-paper-fix.yml
+          git status --short
+      - name: Install dependencies
+        run: |
+          set -euo pipefail
+          if [ -f bun.lock ] || [ -f bun.lockb ]; then bun install --frozen-lockfile; else bun install; fi
+      - name: Checks
+        run: |
+          set -euo pipefail
+          bun run typecheck
+          bun run lint
+          bun run test
+      - name: Commit and push
+        run: |
+          set -euo pipefail
+          git commit -am "fix(reports): keep the printed paper white"
+          git push origin HEAD:fix/print-paper-white
