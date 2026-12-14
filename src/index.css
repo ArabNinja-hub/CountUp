@@ -298,21 +298,16 @@ body:has(nav[aria-label='Admin console sections'])
     margin: 14mm;
   }
 
-  /* Hide the whole app, then bring back the paper sheet only. */
-  body * {
-    visibility: hidden !important;
-  }
-
-  #countup-print-report,
-  #countup-print-report * {
-    visibility: visible !important;
+  /*
+    Print only the paper sheet. The app is removed from the page, not just
+    hidden, so it cannot add blank pages to the printout.
+  */
+  #root {
+    display: none !important;
   }
 
   #countup-print-report {
     display: block !important;
-    position: absolute;
-    top: 0;
-    left: 0;
     width: 100%;
     color: #0f172a;
     background: #ffffff;
