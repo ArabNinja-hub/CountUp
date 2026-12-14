@@ -1,0 +1,40 @@
+name: apply-logo-fix
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: fix/watermark-logo
+          fetch-depth: 0
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+      - name: Apply the patch
+        run: |
+          set -euo pipefail
+          git config user.name "countup-bot"
+          git config user.email "countup-bot@users.noreply.github.com"
+          git apply --whitespace=nowarn logo-fix.patch
+          rm -f logo-fix.patch .github/workflows/apply-logo-fix.yml
+          git status --short
+      - name: Install dependencies
+        run: |
+          set -euo pipefail
+          if [ -f bun.lock ] || [ -f bun.lockb ]; then bun install --frozen-lockfile; else bun install; fi
+      - name: Checks
+        run: |
+          set -euo pipefail
+          bun run typecheck
+          bun run lint
+          bun run test
+      - name: Commit and push
+        run: |
+          set -euo pipefail
+          git commit -am "fix(reports): use the CountUp logo for the printed watermark"
+          git push origin HEAD:fix/watermark-logo
