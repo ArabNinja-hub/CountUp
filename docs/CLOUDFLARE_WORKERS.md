@@ -23,16 +23,18 @@ Workers-safe `_redirects` file, and `single-page-application` does the fallback.
 
 ## Environment variables
 
-Set the same values as the Pages guide (`docs/CLOUDFLARE_SETUP.md`), for both
-Production and Preview:
+A Worker that serves static assets only has no field for build variables, so
+the build does not depend on any. `src/config/publicEnv.ts` commits the public
+Supabase URL, the Supabase publishable key and the Turnstile site key, and
+`vite.config.ts` pins the Content-Security-Policy `connect-src` host from the
+same value.
 
-- `VITE_SUPABASE_URL`
-- `VITE_SUPABASE_ANON_KEY` (public anon key only, never `service_role`)
-- `VITE_TURNSTILE_SITE_KEY`
-- `NODE_VERSION=22`
+A `VITE_*` environment variable still wins when one is set (local dev,
+Cloudflare Pages), so nothing here blocks overrides. Keep the rule: public keys
+only. Never commit `service_role` or any secret to that file.
 
-Add the `workers.dev` host name to the Turnstile widget too, or the "are you
-human" check fails on that address.
+One dashboard step remains: add the `workers.dev` host name to the Turnstile
+widget, or the "are you human" check cannot load on that address.
 
 ## Check a build locally
 
