@@ -9,6 +9,7 @@ import {
   Trash2,
   Plus,
   Activity,
+  Printer,
 } from 'lucide-react';
 import { ExpensesModal } from './ExpensesModal';
 import { TrendChart, TrendPoint } from './TrendChart';
@@ -432,6 +433,15 @@ _Recorded with Countup Zambia_`;
           >
             <Plus className="w-3.5 h-3.5" />
             <span>{t.addExpense.replace(/^\+\s*/, '')}</span>
+          </button>
+
+          <button
+            onClick={() => window.print()}
+            className="min-h-[38px] px-3 py-1.5 rounded-xl text-xs font-bold bg-emerald-800 text-white hover:bg-emerald-900 transition-colors flex items-center space-x-1"
+            title="Print or save this report as a PDF"
+          >
+            <Printer className="w-3.5 h-3.5" />
+            <span>{t.printReport}</span>
           </button>
 
           <button
@@ -930,6 +940,82 @@ _Recorded with Countup Zambia_`;
           onConfirm={() => void handleDeleteExpense()}
         />
       )}
+
+      {/*
+        The paper copy of this report. Hidden on screen and shown only when the
+        shopkeeper prints or saves a PDF, with the CountUp logo behind the text.
+      */}
+      <div id="countup-print-report" aria-hidden="true">
+        <img src="/brand/logo.png" alt="" className="countup-watermark" />
+        <div className="countup-paper">
+          <header>
+            <p className="countup-brand">CountUp</p>
+            <h2>{shop?.name || 'My shop'}</h2>
+            <p className="countup-period">
+              Sales report · {periodLabel} · printed{' '}
+              {new Date().toLocaleDateString(undefined, {
+                day: 'numeric',
+                month: 'long',
+                year: 'numeric',
+              })}
+            </p>
+          </header>
+
+          <table>
+            <tbody>
+              <tr>
+                <th>Total sales</th>
+                <td>{formatKwacha(totalSalesAmount)}</td>
+              </tr>
+              <tr>
+                <th>Money received</th>
+                <td>{formatKwacha(addKwacha(totalCashInHand, totalMomoInWallet))}</td>
+              </tr>
+              <tr>
+                <th>Credit given out</th>
+                <td>{formatKwacha(creditSalesGiven)}</td>
+              </tr>
+              <tr>
+                <th>Expenses</th>
+                <td>{formatKwacha(totalExpensesAmount)}</td>
+              </tr>
+              <tr className="countup-total">
+                <th>Estimated net profit</th>
+                <td>{formatKwacha(netProfit)}</td>
+              </tr>
+            </tbody>
+          </table>
+
+          <h3>Top selling goods</h3>
+          {topSellingItems.length === 0 ? (
+            <p className="countup-muted">No sales in this period.</p>
+          ) : (
+            <table>
+              <thead>
+                <tr>
+                  <th>Goods</th>
+                  <th>Qty sold</th>
+                  <th>Sales</th>
+                </tr>
+              </thead>
+              <tbody>
+                {topSellingItems.map((item) => (
+                  <tr key={item.name}>
+                    <td>{item.name}</td>
+                    <td>{item.quantity}</td>
+                    <td>{formatKwacha(item.revenue)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+
+          <footer>
+            <p>Recorded with CountUp · {filteredSales.length} sale(s) in this period</p>
+            <p className="countup-muted">Keep this paper with your cash book.</p>
+          </footer>
+        </div>
+      </div>
     </div>
   );
 };
