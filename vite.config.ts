@@ -5,6 +5,7 @@ import path from 'node:path';
 import type { Plugin } from 'vite';
 import { defineConfig, loadEnv } from 'vite';
 import { BASE_PATH } from './base-path.ts';
+import { PUBLIC_SUPABASE_URL } from './src/config/publicEnv.ts';
 import { isWorkersTarget, writeRedirectsFile } from './scripts/cloudflare-target.ts';
 import { writeOfflineWorker } from './scripts/offline-shell.ts';
 import { securityMetaPlugin, writeCloudflareHeadersFile } from './scripts/security-headers.ts';
@@ -39,7 +40,9 @@ function spaFallback(supabaseUrl?: string): Plugin {
 
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), 'VITE_');
-  const supabaseUrl = process.env.VITE_SUPABASE_URL ?? env.VITE_SUPABASE_URL;
+  // Pin the Content-Security-Policy `connect-src` host even when no build
+  // variable is set (the static-assets Worker build cannot set any).
+  const supabaseUrl = process.env.VITE_SUPABASE_URL ?? env.VITE_SUPABASE_URL ?? PUBLIC_SUPABASE_URL;
 
   return {
     base: BASE_PATH,

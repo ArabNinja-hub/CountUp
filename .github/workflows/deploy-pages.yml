@@ -56,8 +56,8 @@ jobs:
       - name: Test
         run: npm test
 
-      # Vite inlines VITE_* variables at build time. Without these secrets the
-      # bundle falls back to http://127.0.0.1:54321 and a placeholder anon key.
+      # Vite inlines VITE_* variables at build time. These secrets are optional:
+      # `src/config/publicEnv.ts` supplies the same public values as defaults.
       - name: Build
         env:
           VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
@@ -65,15 +65,18 @@ jobs:
           VITE_TURNSTILE_SITE_KEY: ${{ secrets.VITE_TURNSTILE_SITE_KEY }}
         run: npm run build
 
+      # `src/config/publicEnv.ts` carries committed public defaults, so the
+      # bundle reaches the real Supabase project even without repository
+      # secrets. Fail if that ever stops being true.
       - name: Verify Supabase configuration was baked into the bundle
         run: |
           set -euo pipefail
-          if grep -Rqs "127.0.0.1:54321" dist/assets; then
-            echo "::error::The build fell back to the local Supabase URL. Add the repository secret VITE_SUPABASE_URL and re-run."
+          if ! grep -Rqs "upnhsfjpkocoaziwuptx.supabase.co" dist/assets; then
+            echo "::error::The build does not contain the Supabase project URL. Check src/config/publicEnv.ts."
             exit 1
           fi
           if grep -Rqs "countup-dev-anon-key-placeholder" dist/assets; then
-            echo "::error::The build fell back to the placeholder Supabase anon key. Add the repository secret VITE_SUPABASE_ANON_KEY and re-run."
+            echo "::error::The build fell back to the placeholder Supabase anon key. Check src/config/publicEnv.ts."
             exit 1
           fi
           echo "Supabase URL and anon key are present in the build."

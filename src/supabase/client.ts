@@ -1,13 +1,24 @@
 import { createClient, SupabaseClient } from '@supabase/supabase-js';
+import {
+  PUBLIC_SUPABASE_ANON_KEY,
+  PUBLIC_SUPABASE_URL,
+  PUBLIC_TURNSTILE_SITE_KEY,
+} from '../config/publicEnv';
 import { AUTH_STORAGE_KEY, sessionAwareStorage } from './sessionScope';
 
+// `npm run dev` without a `.env.local` talks to a local Supabase stack.
+// Production builds use the committed public project settings instead, because
+// the static-assets Worker build has no place to store build variables.
 const FALLBACK_DEV_URL = 'http://127.0.0.1:54321';
 const FALLBACK_DEV_ANON_KEY = 'countup-dev-anon-key-placeholder';
 
-const supabaseUrl =
-  (import.meta.env.VITE_SUPABASE_URL as string | undefined)?.trim() || FALLBACK_DEV_URL;
+const envUrl = (import.meta.env.VITE_SUPABASE_URL as string | undefined)?.trim();
+const envAnonKey = (import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined)?.trim();
+const envTurnstileSiteKey = (import.meta.env.VITE_TURNSTILE_SITE_KEY as string | undefined)?.trim();
+
+const supabaseUrl = envUrl || (import.meta.env.DEV ? FALLBACK_DEV_URL : PUBLIC_SUPABASE_URL);
 const supabaseAnonKey =
-  (import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined)?.trim() || FALLBACK_DEV_ANON_KEY;
+  envAnonKey || (import.meta.env.DEV ? FALLBACK_DEV_ANON_KEY : PUBLIC_SUPABASE_ANON_KEY);
 
 if (typeof window !== 'undefined' && supabaseAnonKey.toLowerCase().includes('service_role')) {
   throw new Error('Security error: service_role key must never be used in client configuration.');
@@ -29,11 +40,12 @@ export const supabase: SupabaseClient = createClient(supabaseUrl, supabaseAnonKe
 });
 
 export function getTurnstileSiteKey(): string {
-  return ((import.meta.env.VITE_TURNSTILE_SITE_KEY as string | undefined) ?? '').trim();
+  // Dev and test runs keep the widget off, so the form is usable without a
+  // Cloudflare round trip; shipped builds always carry the public site key.
+  if (envTurnstileSiteKey) return envTurnstileSiteKey;
+  return import.meta.env.PROD ? PUBLIC_TURNSTILE_SITE_KEY : '';
 }
 
 export function isSupabaseConfigured(): boolean {
-  const rawUrl = (import.meta.env.VITE_SUPABASE_URL as string | undefined)?.trim() ?? '';
-  const rawKey = (import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined)?.trim() ?? '';
-  return Boolean(rawUrl && rawKey);
+  return Boolean(supabaseUrl && supabaseAnonKey);
 }
