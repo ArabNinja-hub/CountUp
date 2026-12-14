@@ -1172,15 +1172,14 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
       }
       if (failure) {
         setBlockedSync(conflict);
-        const count = queueRef.current.length;
         const transient = isTransientSyncError(failure) || isTransientSupabaseSyncError(failure);
         const reason = failure instanceof Error ? failure.message : '';
         const detail = transient
           ? 'Connection to the server failed. Entries stay on this device; CountUp will retry automatically.'
           : reason || 'Tap Sync Now to retry.';
-        setLastOfflineNotice(
-          `${count} ${count === 1 ? 'entry' : 'entries'} could not sync yet. ${detail}`
-        );
+        // The banner headline already shows the number of waiting entries, so
+        // store only the reason here; do not repeat the count.
+        setLastOfflineNotice(detail);
         if (!transient || retryAttemptsRef.current === 0) {
           notify('Some entries are still waiting to sync', {
             kind: 'error',

@@ -67,7 +67,9 @@ export const ExpensesModal: React.FC<ExpensesModalProps> = ({ isOpen, onClose })
             <div className="w-8 h-8 rounded-xl bg-rose-100 text-rose-700 flex items-center justify-center">
               <Receipt className="w-4 h-4" />
             </div>
-            <h3 className="font-extrabold text-sm text-slate-900">{t.addExpense}</h3>
+            <h3 className="font-extrabold text-sm text-slate-900">
+              {t.addExpense.replace(/^\+\s*/, '')}
+            </h3>
           </div>
           <button
             onClick={onClose}

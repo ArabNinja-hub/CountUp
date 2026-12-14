@@ -766,7 +766,7 @@ export const AuthScreen: React.FC<{ onOpenHelp: () => void; onAdminSignedIn: () 
                 onChange={(evt) => setPassword(evt.target.value)}
                 required
               />
-              {isRegistering && (
+              {isRegistering && password.length > 0 && (
                 <PasswordStrength
                   password={password}
                   labels={{

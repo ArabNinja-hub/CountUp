@@ -431,7 +431,7 @@ _Recorded with Countup Zambia_`;
             className="min-h-[38px] px-3 py-1.5 rounded-xl text-xs font-bold bg-rose-50 text-rose-800 border border-rose-200 hover:bg-rose-100 transition-colors flex items-center space-x-1"
           >
             <Plus className="w-3.5 h-3.5" />
-            <span>{t.addExpense}</span>
+            <span>{t.addExpense.replace(/^\+\s*/, '')}</span>
           </button>
 
           <button
