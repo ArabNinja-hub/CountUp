@@ -1,0 +1,34 @@
+diff --git a/src/components/ReportsScreen.tsx b/src/components/ReportsScreen.tsx
+index 55c35c5..c230e9f 100644
+--- a/src/components/ReportsScreen.tsx
++++ b/src/components/ReportsScreen.tsx
+@@ -949,7 +949,7 @@ _Recorded with Countup Zambia_`;
+       */}
+       {createPortal(
+         <div id="countup-print-report" aria-hidden="true">
+-          <img src="/brand/logo.png" alt="" className="countup-watermark" />
++          <img src="/brand/icon-512.png" alt="" className="countup-watermark" />
+           <div className="countup-paper">
+             <header>
+               <p className="countup-brand">CountUp</p>
+diff --git a/src/index.css b/src/index.css
+index fbbdb3e..8bc95de 100644
+--- a/src/index.css
++++ b/src/index.css
+@@ -317,12 +317,12 @@ body:has(nav[aria-label='Admin console sections'])
+ 
+   #countup-print-report .countup-watermark {
+     position: fixed;
+-    top: 45%;
++    top: 52%;
+     left: 50%;
+-    width: 120mm;
+-    max-width: 70%;
++    width: 78mm;
++    max-width: 46%;
+     transform: translate(-50%, -50%);
+-    opacity: 0.12;
++    opacity: 0.1;
+     z-index: 0;
+     -webkit-print-color-adjust: exact;
+     print-color-adjust: exact;
