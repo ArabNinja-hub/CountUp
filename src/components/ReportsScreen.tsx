@@ -1,4 +1,5 @@
 import React, { useState, useMemo } from 'react';
+import { createPortal } from 'react-dom';
 import { useShop } from '../context/ShopContext';
 import {
   TrendingUp,
@@ -942,80 +943,84 @@ _Recorded with Countup Zambia_`;
       )}
 
       {/*
-        The paper copy of this report. Hidden on screen and shown only when the
-        shopkeeper prints or saves a PDF, with the CountUp logo behind the text.
+        The paper copy of this report. It is mounted on <body>, outside the app,
+        so the print view can hide the app completely and show only this sheet,
+        with the CountUp logo behind the text.
       */}
-      <div id="countup-print-report" aria-hidden="true">
-        <img src="/brand/logo.png" alt="" className="countup-watermark" />
-        <div className="countup-paper">
-          <header>
-            <p className="countup-brand">CountUp</p>
-            <h2>{shop?.name || 'My shop'}</h2>
-            <p className="countup-period">
-              Sales report · {periodLabel} · printed{' '}
-              {new Date().toLocaleDateString(undefined, {
-                day: 'numeric',
-                month: 'long',
-                year: 'numeric',
-              })}
-            </p>
-          </header>
+      {createPortal(
+        <div id="countup-print-report" aria-hidden="true">
+          <img src="/brand/logo.png" alt="" className="countup-watermark" />
+          <div className="countup-paper">
+            <header>
+              <p className="countup-brand">CountUp</p>
+              <h2>{shop?.name || 'My shop'}</h2>
+              <p className="countup-period">
+                Sales report · {periodLabel} · printed{' '}
+                {new Date().toLocaleDateString(undefined, {
+                  day: 'numeric',
+                  month: 'long',
+                  year: 'numeric',
+                })}
+              </p>
+            </header>
 
-          <table>
-            <tbody>
-              <tr>
-                <th>Total sales</th>
-                <td>{formatKwacha(totalSalesAmount)}</td>
-              </tr>
-              <tr>
-                <th>Money received</th>
-                <td>{formatKwacha(addKwacha(totalCashInHand, totalMomoInWallet))}</td>
-              </tr>
-              <tr>
-                <th>Credit given out</th>
-                <td>{formatKwacha(creditSalesGiven)}</td>
-              </tr>
-              <tr>
-                <th>Expenses</th>
-                <td>{formatKwacha(totalExpensesAmount)}</td>
-              </tr>
-              <tr className="countup-total">
-                <th>Estimated net profit</th>
-                <td>{formatKwacha(netProfit)}</td>
-              </tr>
-            </tbody>
-          </table>
-
-          <h3>Top selling goods</h3>
-          {topSellingItems.length === 0 ? (
-            <p className="countup-muted">No sales in this period.</p>
-          ) : (
             <table>
-              <thead>
-                <tr>
-                  <th>Goods</th>
-                  <th>Qty sold</th>
-                  <th>Sales</th>
-                </tr>
-              </thead>
               <tbody>
-                {topSellingItems.map((item) => (
-                  <tr key={item.name}>
-                    <td>{item.name}</td>
-                    <td>{item.quantity}</td>
-                    <td>{formatKwacha(item.revenue)}</td>
-                  </tr>
-                ))}
+                <tr>
+                  <th>Total sales</th>
+                  <td>{formatKwacha(totalSalesAmount)}</td>
+                </tr>
+                <tr>
+                  <th>Money received</th>
+                  <td>{formatKwacha(addKwacha(totalCashInHand, totalMomoInWallet))}</td>
+                </tr>
+                <tr>
+                  <th>Credit given out</th>
+                  <td>{formatKwacha(creditSalesGiven)}</td>
+                </tr>
+                <tr>
+                  <th>Expenses</th>
+                  <td>{formatKwacha(totalExpensesAmount)}</td>
+                </tr>
+                <tr className="countup-total">
+                  <th>Estimated net profit</th>
+                  <td>{formatKwacha(netProfit)}</td>
+                </tr>
               </tbody>
             </table>
-          )}
 
-          <footer>
-            <p>Recorded with CountUp · {filteredSales.length} sale(s) in this period</p>
-            <p className="countup-muted">Keep this paper with your cash book.</p>
-          </footer>
-        </div>
-      </div>
+            <h3>Top selling goods</h3>
+            {topSellingItems.length === 0 ? (
+              <p className="countup-muted">No sales in this period.</p>
+            ) : (
+              <table>
+                <thead>
+                  <tr>
+                    <th>Goods</th>
+                    <th>Qty sold</th>
+                    <th>Sales</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {topSellingItems.map((item) => (
+                    <tr key={item.name}>
+                      <td>{item.name}</td>
+                      <td>{item.quantity}</td>
+                      <td>{formatKwacha(item.revenue)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            )}
+
+            <footer>
+              <p>Recorded with CountUp · {filteredSales.length} sale(s) in this period</p>
+              <p className="countup-muted">Keep this paper with your cash book.</p>
+            </footer>
+          </div>
+        </div>,
+        document.body
+      )}
     </div>
   );
 };
