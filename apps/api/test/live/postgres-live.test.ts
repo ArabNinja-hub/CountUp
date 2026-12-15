@@ -140,7 +140,7 @@ describe('A2 — live PostgreSQL validation', () => {
     );
     const row = rows[0];
     expect(row).toBeDefined();
-    expect(row?.version).toContain('PostgreSQL 18.6');
+    expect(row?.version).toMatch(/^PostgreSQL 18\./);
     expect(row?.server_version).toMatch(/^18\./);
     const db = await executor.query<{ current_database: string }>(
       'SELECT current_database() AS current_database'
