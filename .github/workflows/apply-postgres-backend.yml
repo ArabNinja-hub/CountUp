@@ -1,0 +1,71 @@
+name: Apply PostgreSQL backend to main
+
+# Temporary helper: applies the prepared postgres-backend branch to main,
+# copies the PostgreSQL backend files from arena/cb51ea07-countup, refreshes
+# bun.lock, checks the build and pushes to main. Delete this file afterwards.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+
+      - name: Apply the prepared branch changes
+        run: |
+          set -euo pipefail
+          git rm -r -q --ignore-unmatch functions src/firebase \
+            .firebaserc firebase.json firebase-applet-config.json \
+            firebase-blueprint.json firestore.rules \
+            .github/workflows/firestore-rules.yml \
+            scripts/test-firestore-rules.mjs \
+            src/services/subscriptionPayments.domain.test.ts
+          git checkout origin/postgres-backend -- .
+
+      - name: Copy backend files from the arena branch
+        run: |
+          set -euo pipefail
+          git checkout origin/arena/cb51ea07-countup -- \
+            apps/api packages/shared migrations \
+            docs/M2_AUTHENTICATION_IMPLEMENTATION.md \
+            docs/M2_SECURITY_REMEDIATION.md \
+            docs/M2_SECURITY_REVIEW.md \
+            docs/POSTGRESQL_LIVE_VALIDATION.md \
+            docs/adr/ADR-REGISTER.md docs/backend/M0-M1-REPORT.md \
+            scripts/live-postgres-validation.ps1 \
+            .github/workflows/backend-db.yml
+
+      - name: Refresh bun.lock for workspaces
+        run: bun install
+
+      - name: Prepare commit
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -q -m "fix: refresh bun.lock for workspaces and backend deps"
+
+      - name: Type-check and build
+        run: |
+          set -euo pipefail
+          npm run typecheck
+          npm run typecheck:shared
+          npm run typecheck:api
+          npm run api:build
+          npm run build:workers
+
+      - name: Push to main
+        run: git push origin "HEAD:main"
