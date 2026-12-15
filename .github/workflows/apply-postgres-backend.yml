@@ -1,8 +1,8 @@
 name: Apply PostgreSQL backend to main
 
-# Temporary helper: applies the prepared postgres-backend branch to main,
-# copies the PostgreSQL backend files from arena/cb51ea07-countup, refreshes
-# bun.lock, checks the build and pushes to main. Delete this file afterwards.
+# Temporary helper: copies the PostgreSQL backend files from
+# arena/cb51ea07-countup onto this branch, refreshes bun.lock, checks the build
+# and pushes the result to main. Delete this file after it succeeds.
 on:
   workflow_dispatch:
 
@@ -16,23 +16,12 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: main
+          ref: postgres-backend
           fetch-depth: 0
 
       - uses: oven-sh/setup-bun@v2
         with:
           bun-version: latest
-
-      - name: Apply the prepared branch changes
-        run: |
-          set -euo pipefail
-          git rm -r -q --ignore-unmatch functions src/firebase \
-            .firebaserc firebase.json firebase-applet-config.json \
-            firebase-blueprint.json firestore.rules \
-            .github/workflows/firestore-rules.yml \
-            scripts/test-firestore-rules.mjs \
-            src/services/subscriptionPayments.domain.test.ts
-          git checkout origin/postgres-backend -- .
 
       - name: Copy backend files from the arena branch
         run: |
@@ -56,7 +45,7 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A
-          git commit -q -m "fix: refresh bun.lock for workspaces and backend deps"
+          git commit -q -m "feat: import PostgreSQL backend from arena/cb51ea07-countup"
 
       - name: Type-check and build
         run: |

@@ -67,7 +67,6 @@ export default defineConfig(({ mode }) => {
         output: {
           manualChunks(id) {
             if (!id.includes('node_modules')) return undefined;
-            if (id.includes('firebase') || id.includes('@firebase')) return 'firebase';
             if (id.includes('react') || id.includes('scheduler')) return 'react-vendor';
             return 'vendor';
           },
