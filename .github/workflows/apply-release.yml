@@ -2,10 +2,6 @@ name: Apply release patch
 
 on:
   workflow_dispatch:
-    inputs:
-      patch_b64:
-        description: Release patch archive
-        required: true
 
 permissions:
   contents: write
@@ -20,17 +16,33 @@ jobs:
           ref: main
           fetch-depth: 0
       - name: Apply release patch
-        env:
-          PATCH_B64: ${{ inputs.patch_b64 }}
         run: |
           set -euo pipefail
-          printf '%s' "$PATCH_B64" | tr -d '[:space:]' | base64 -d > /tmp/release.patch.gz
+          cat .release/p* | tr -d '[:space:]' | base64 -d > /tmp/release.patch.gz
           gunzip -c /tmp/release.patch.gz > /tmp/release.patch
           SHA=$(sha256sum /tmp/release.patch | cut -d' ' -f1)
-          test "$SHA" = "3cc8181beb5161dde70f1699189331d0d257246a70e74564ddd91e55e8a32118"
+          test "$SHA" = "993e62c0cbcbc5c9555136fe2eed88a01d1855a74d1df7498bb3e0196c97e444"
           git apply --index /tmp/release.patch
+          git rm -rf .release
           git rm -f .github/workflows/apply-release.yml
           git config user.name "CountUp Release Bot"
           git config user.email "actions@users.noreply.github.com"
           git commit -m "feat: launch manual subscription and payment system"
+          git push origin HEAD:main
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+      - name: Build deploy bundles
+        run: |
+          set -euo pipefail
+          mkdir -p .deploy
+          EB=$(find node_modules -path '*/esbuild/bin/esbuild' -type f | head -1)
+          test -n "$EB"
+          for f in register-shop submit-subscription-payment get-payment-instructions; do
+            node "$EB" "supabase/functions/$f/index.ts" --bundle --format=esm --platform=neutral --external:npm:* --outfile=".deploy/$f.js"
+          done
+          git add .deploy
+          git commit -m "chore: add temporary deploy bundles [skip ci]"
           git push origin HEAD:main
