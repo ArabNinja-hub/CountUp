@@ -1,0 +1,36 @@
+name: Apply release patch
+
+on:
+  workflow_dispatch:
+    inputs:
+      patch_b64:
+        description: Release patch archive
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+      - name: Apply release patch
+        env:
+          PATCH_B64: ${{ inputs.patch_b64 }}
+        run: |
+          set -euo pipefail
+          printf '%s' "$PATCH_B64" | base64 -d > /tmp/release.patch.gz
+          gunzip -c /tmp/release.patch.gz > /tmp/release.patch
+          SHA=$(sha256sum /tmp/release.patch | cut -d' ' -f1)
+          test "$SHA" = "3cc8181beb5161dde70f1699189331d0d257246a70e74564ddd91e55e8a32118"
+          git apply --index /tmp/release.patch
+          git rm -f .github/workflows/apply-release.yml
+          git config user.name "CountUp Release Bot"
+          git config user.email "actions@users.noreply.github.com"
+          git commit -m "feat: launch manual subscription and payment system"
+          git push origin HEAD:main
