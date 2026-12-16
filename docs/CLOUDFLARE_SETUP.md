@@ -1,6 +1,11 @@
-# CountUp — Cloudflare Pages & Edge Security Setup Guide
+# CountUp — Cloudflare Pages (Alternative) & Edge Security Setup Guide
 
-This guide walks you through deploying **CountUp** on **Cloudflare Pages**, configuring **Cloudflare Turnstile**, and setting up **WAF, Bot Fight Mode, Rate Limiting, and HTTPS rules** in plain language.
+> CountUp's current production target is the Cloudflare Worker documented in
+> [CLOUDFLARE_WORKERS.md](./CLOUDFLARE_WORKERS.md). Use this guide's build
+> settings only if you intentionally deploy a separate Cloudflare Pages project.
+
+This guide covers Cloudflare Pages, Cloudflare Turnstile, WAF, Bot Fight Mode,
+Rate Limiting, and HTTPS rules.
 
 ---
 
@@ -23,7 +28,7 @@ This guide walks you through deploying **CountUp** on **Cloudflare Pages**, conf
 | Variable Name | Value | Notes |
 | --- | --- | --- |
 | `NODE_VERSION` | `22` | Ensures Node.js 22 LTS is used during the Pages build. |
-| `VITE_BASE_PATH` | `/` | Serves CountUp from the domain root (`https://countup.zm/` or `https://<project>.pages.dev/`). |
+| `VITE_BASE_PATH` | `/` | Serves CountUp from the domain root (`https://mycountup.com/` or `https://<project>.pages.dev/`). |
 | `VITE_SUPABASE_URL` | `https://<your-project-ref>.supabase.co` | **Also narrows `Content-Security-Policy` `connect-src` in `dist/_headers` to this exact Supabase project host at build time.** |
 | `VITE_SUPABASE_ANON_KEY` | `<your-supabase-anon-public-key>` | Public anon key only. **Never** put `service_role` here (`src/supabase/client.ts` blocks startup if a `service_role` key is detected). |
 | `VITE_TURNSTILE_SITE_KEY` | `<your-turnstile-site-key>` | Public Cloudflare Turnstile widget site key. |
@@ -55,7 +60,7 @@ You do **not** need to hand-edit headers inside the Cloudflare Pages dashboard�
 1. In the Cloudflare Dashboard, open **Turnstile → Add widget**.
 2. Name it `CountUp Zambia Auth` (create a second widget `CountUp Staging` for staging if desired).
 3. Add your **Hostnames**:
-   - Your custom domain (e.g. `countup.zm` and `www.countup.zm`)
+   - Your custom domain (e.g. `mycountup.com` and `www.mycountup.com`)
    - Your Pages domain (e.g. `countup.pages.dev`)
 4. Choose **Managed** widget mode (automatically invisible for normal shopkeepers on MTN/Airtel/Zamtel phones and challenges suspicious bots).
 5. Copy:
@@ -66,7 +71,7 @@ You do **not** need to hand-edit headers inside the Cloudflare Pages dashboard�
 
 ## 4. Connect a Custom Domain & Configure HTTPS / TLS Settings
 
-Once you attach a custom domain (e.g. `countup.zm`) in **Workers & Pages → `<project>` → Custom domains** (orange-cloud **Proxied** in DNS), open that domain zone in Cloudflare and set:
+Once you attach a custom domain (e.g. `mycountup.com`) in **Workers & Pages → `<project>` → Custom domains** (orange-cloud **Proxied** in DNS), open that domain zone in Cloudflare and set:
 
 ### SSL/TLS → Overview & Edge Certificates
 
@@ -94,9 +99,9 @@ Open your domain zone in Cloudflare → **Security**:
 ### B. Bot Protection (**Security → Bots**)
 
 1. Turn **Bot Fight Mode = ON**.
-2. **Important if you proxy Supabase under a subdomain of the same zone** (e.g. `api.countup.zm`): Supabase Auth calls `/functions/v1/send-sms-hook` server-to-server. Keep Supabase on its native `https://<project-ref>.supabase.co` URL (recommended—CountUp's Edge Functions already enforce strict `ALLOWED_ORIGIN` CORS and CGNAT-tuned IP/phone limits), **or** if you proxy Supabase on a custom domain on Cloudflare Pro+, add a WAF **Skip** rule before Bot Fight / Super Bot Fight for:
+2. **Important if you proxy Supabase under a subdomain of the same zone** (e.g. `api.mycountup.com`): Supabase Auth calls `/functions/v1/send-sms-hook` server-to-server. Keep Supabase on its native `https://<project-ref>.supabase.co` URL (recommended—CountUp's Edge Functions already enforce strict `ALLOWED_ORIGIN` CORS and CGNAT-tuned IP/phone limits), **or** if you proxy Supabase on a custom domain on Cloudflare Pro+, add a WAF **Skip** rule before Bot Fight / Super Bot Fight for:
    ```txt
-   (http.host eq "api.countup.zm" and http.request.uri.path eq "/functions/v1/send-sms-hook")
+   (http.host eq "api.mycountup.com" and http.request.uri.path eq "/functions/v1/send-sms-hook")
    ```
 
 ### C. Rate Limiting Rules (**Security → WAF → Rate limiting rules**)
