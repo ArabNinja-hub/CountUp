@@ -1,7 +1,13 @@
 export type Language = 'en' | 'bem' | 'nya';
 
 export type PlanStatus =
-  'trial' | 'pending_payment' | 'active' | 'grace' | 'expired' | 'rejected' | 'suspended';
+  | 'trial'
+  | 'trial_expired'
+  | 'pending_payment'
+  | 'active'
+  | 'expired'
+  | 'rejected'
+  | 'suspended';
 
 export type PlanBillingCycle = 'monthly' | 'quarterly' | 'biannual';
 
@@ -20,6 +26,7 @@ export interface SubscriptionPayment {
   payerPhone: string;
   paymentDate: string;
   amountNgwee: number;
+  paymentScreenshotData?: string;
   status: SubscriptionPaymentStatus;
   rejectionReason?: string;
   submittedAt?: { toDate?: () => Date } | string;
@@ -41,7 +48,7 @@ export interface Shop {
   planStatus: PlanStatus;
   planType: PlanBillingCycle | 'trial';
   createdAt: string; // ISO string
-  trialEndsAt: string; // ISO string (30 days from creation)
+  trialEndsAt: string; // ISO string (14 days from creation)
   planExpiryDate: string; // ISO string for the current paid/trial end
   /** Millisecond mirrors used for entitlement checks. */
   trialEndsAtMs?: number;

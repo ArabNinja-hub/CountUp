@@ -85,7 +85,14 @@ export const AdminScreen: React.FC<AdminScreenProps> = ({ onBack, exitLabel = 'E
   const [isRefreshingAlerts, setIsRefreshingAlerts] = useState(false);
   const [resolvingAlertId, setResolvingAlertId] = useState<string | null>(null);
   const [shopFilter, setShopFilter] = useState<
-    'all' | 'active' | 'trial' | 'pending_payment' | 'expired' | 'suspended'
+    | 'all'
+    | 'active'
+    | 'trial'
+    | 'trial_expired'
+    | 'pending_payment'
+    | 'expired'
+    | 'rejected'
+    | 'suspended'
   >('all');
   const [paymentFilter, setPaymentFilter] = useState<PaymentFilter>('pending');
   const [paymentSearch, setPaymentSearch] = useState('');
@@ -122,9 +129,7 @@ export const AdminScreen: React.FC<AdminScreenProps> = ({ onBack, exitLabel = 'E
           undefined,
           entry.planExpiryAtMs
         ).status;
-        return shopFilter === 'active'
-          ? status === 'active' || status === 'grace'
-          : status === shopFilter;
+        return shopFilter === 'active' ? status === 'active' : status === shopFilter;
       });
     }
     return list;
@@ -147,7 +152,7 @@ export const AdminScreen: React.FC<AdminScreenProps> = ({ onBack, exitLabel = 'E
         entry.planExpiryAtMs
       );
       if (result.status === 'trial') trial++;
-      else if (result.status === 'active' || result.status === 'grace') active++;
+      else if (result.status === 'active') active++;
       else if (result.status === 'pending_payment') pending++;
       else if (result.status === 'suspended') suspended++;
       else expired++;
@@ -651,7 +656,7 @@ export const AdminScreen: React.FC<AdminScreenProps> = ({ onBack, exitLabel = 'E
             >
               {[
                 ['Shops', stats.total],
-                ['Active / grace', stats.active],
+                ['Active', stats.active],
                 ['Free trial', stats.trial],
                 ['Pending payment', stats.pending],
                 ['Expired', stats.expired],
@@ -804,6 +809,7 @@ export const AdminScreen: React.FC<AdminScreenProps> = ({ onBack, exitLabel = 'E
                   {visiblePayments.map((payment) => {
                     const pending = payment.status === 'pending';
                     const deciding = isUpdating === payment.id;
+                    const customerShop = allShops.find((entry) => entry.id === payment.shopId);
                     return (
                       <article
                         key={payment.id}
@@ -845,6 +851,11 @@ export const AdminScreen: React.FC<AdminScreenProps> = ({ onBack, exitLabel = 'E
                                     <p className="font-mono text-[10px] text-slate-500 truncate">
                                       {payment.shopId}
                                     </p>
+                                    {customerShop?.ownerPhone && (
+                                      <p className="font-mono text-[10px] text-slate-500">
+                                        Owner {customerShop.ownerPhone}
+                                      </p>
+                                    )}
                                   </div>
                                   <div>
                                     <p className="text-[10px] font-bold uppercase text-slate-500">
@@ -900,6 +911,25 @@ export const AdminScreen: React.FC<AdminScreenProps> = ({ onBack, exitLabel = 'E
                                 </div>
                               );
                             })()}
+                            {payment.paymentScreenshotData && (
+                              <div className="mt-2 rounded-lg border border-slate-200 bg-slate-50 p-2.5">
+                                <p className="text-[10px] font-bold uppercase text-slate-500">
+                                  Payment screenshot
+                                </p>
+                                <a
+                                  href={payment.paymentScreenshotData}
+                                  target="_blank"
+                                  rel="noreferrer"
+                                  className="mt-1 block"
+                                >
+                                  <img
+                                    src={payment.paymentScreenshotData}
+                                    alt="Payment screenshot submitted by customer"
+                                    className="max-h-56 w-auto max-w-full rounded-lg border border-slate-200"
+                                  />
+                                </a>
+                              </div>
+                            )}
                             <p className="text-xs text-slate-500">
                               Submitted {dateTime(payment.submittedAtMs)}
                             </p>
@@ -1007,7 +1037,16 @@ export const AdminScreen: React.FC<AdminScreenProps> = ({ onBack, exitLabel = 'E
                 aria-label="Shop subscription status filter"
               >
                 {(
-                  ['all', 'active', 'trial', 'pending_payment', 'expired', 'suspended'] as const
+                  [
+                    'all',
+                    'active',
+                    'trial',
+                    'trial_expired',
+                    'pending_payment',
+                    'expired',
+                    'rejected',
+                    'suspended',
+                  ] as const
                 ).map((filter) => (
                   <button
                     key={filter}

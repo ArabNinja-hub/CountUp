@@ -14,6 +14,7 @@ import { StockScreen } from './components/StockScreen';
 import { CreditBookScreen } from './components/CreditBookScreen';
 import { ReportsScreen } from './components/ReportsScreen';
 import { PlanScreen } from './components/PlanScreen';
+import { SubscriptionExpiredScreen } from './components/SubscriptionExpiredScreen';
 import { AdminScreen } from './components/AdminScreen';
 import { AuthScreen } from './components/AuthScreen';
 import { OfflineNotice } from './components/OfflineNotice';
@@ -224,6 +225,18 @@ const MainAppContent: React.FC = () => {
         <PlanScreen onClose={() => setIsPlanOpen(false)} />
       </div>
     );
+  }
+
+  const needsSubscriptionGate =
+    !isAdmin &&
+    !subscription.canRecordSales &&
+    (subscription.status === 'trial_expired' ||
+      subscription.status === 'expired' ||
+      subscription.status === 'pending_payment' ||
+      subscription.status === 'rejected');
+
+  if (needsSubscriptionGate) {
+    return withHelp(<SubscriptionExpiredScreen onOpenPlan={() => setIsPlanOpen(true)} />);
   }
 
   return withHelp(

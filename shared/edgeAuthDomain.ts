@@ -17,8 +17,8 @@ import {
 } from './authSecurity';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
-const TRIAL_DAYS = 30;
-const GRACE_DAYS = 3;
+const TRIAL_DAYS = 14;
+const GRACE_DAYS = 0;
 const RECOVERY_DOMAIN = 'countup-recovery-v2';
 
 export const PIN_RESET_WAITING_PERIOD_MS = 72 * 60 * 60 * 1000; // 72 hours

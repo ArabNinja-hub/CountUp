@@ -1,5 +1,8 @@
 import { PlanConfig } from '../types';
-import { SUBSCRIPTION_PLAN_TERMS } from '../../shared/subscriptionPlans';
+import {
+  SUBSCRIPTION_PLAN_TERMS,
+  TRIAL_DURATION_DAYS,
+} from '../../shared/subscriptionPlans';
 
 /**
  * =====================================================================
@@ -9,9 +12,9 @@ import { SUBSCRIPTION_PLAN_TERMS } from '../../shared/subscriptionPlans';
  * All prices are in Zambian Kwacha (K).
  */
 
-export const TRIAL_DURATION_DAYS = 30; // 30-day free trial for every new shop
-export const EXPIRY_WARNING_DAYS = 5; // In-app reminder 5 days before plan ends
-export const GRACE_PERIOD_DAYS = 3; // 3-day grace period after plan ends
+export { TRIAL_DURATION_DAYS };
+export const EXPIRY_WARNING_DAYS = 7; // 7-, 3-day and expiry-day in-app reminders
+export const GRACE_PERIOD_DAYS = 0; // No grace period: expired means blocked
 
 export const SUBSCRIPTION_PLANS: Record<string, PlanConfig> = {
   monthly: {
@@ -20,7 +23,7 @@ export const SUBSCRIPTION_PLANS: Record<string, PlanConfig> = {
     months: SUBSCRIPTION_PLAN_TERMS.monthly.months,
     priceKwacha: SUBSCRIPTION_PLAN_TERMS.monthly.priceNgwee / 100,
     monthlyRateKwacha: SUBSCRIPTION_PLAN_TERMS.monthly.priceNgwee / 100,
-    description: 'Billed monthly. Cancel anytime.',
+    description: 'K99.99 for 30 days. Manual Mobile Money. No auto-renewal.',
   },
   quarterly: {
     id: 'quarterly',
@@ -28,8 +31,8 @@ export const SUBSCRIPTION_PLANS: Record<string, PlanConfig> = {
     months: SUBSCRIPTION_PLAN_TERMS.quarterly.months,
     priceKwacha: SUBSCRIPTION_PLAN_TERMS.quarterly.priceNgwee / 100,
     monthlyRateKwacha: SUBSCRIPTION_PLAN_TERMS.quarterly.priceNgwee / 100 / 3,
-    discountBadge: 'Save 10%',
-    description: 'Pay for 3 months upfront and save.',
+    discountBadge: 'Legacy plan',
+    description: 'Legacy plan kept for earlier payment history.',
   },
   biannual: {
     id: 'biannual',
@@ -37,23 +40,50 @@ export const SUBSCRIPTION_PLANS: Record<string, PlanConfig> = {
     months: SUBSCRIPTION_PLAN_TERMS.biannual.months,
     priceKwacha: SUBSCRIPTION_PLAN_TERMS.biannual.priceNgwee / 100,
     monthlyRateKwacha: SUBSCRIPTION_PLAN_TERMS.biannual.priceNgwee / 100 / 6,
-    discountBadge: 'Save 16% (Best Value)',
-    description: 'Half-year peace of mind with our biggest discount.',
+    discountBadge: 'Legacy plan',
+    description: 'Legacy plan kept for earlier payment history.',
   },
 };
 
 /**
- * Helper to calculate subscription status and days remaining
+ * Helper to calculate subscription status and days remaining.
  */
 export type SubscriptionDisplayStatus =
-  'trial' | 'pending_payment' | 'active' | 'grace' | 'expired' | 'rejected' | 'suspended';
+  | 'trial'
+  | 'trial_expired'
+  | 'pending_payment'
+  | 'active'
+  | 'expired'
+  | 'rejected'
+  | 'suspended';
+
+export type RenewalReminderStage = '7_days' | '3_days' | 'expiry_day' | null;
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+function reminderStageFor(expiryMs: number, nowMs: number): RenewalReminderStage {
+  if (!Number.isFinite(expiryMs)) return null;
+  const nowDate = new Date(nowMs);
+  const expiryDate = new Date(expiryMs);
+  const startNow = Date.UTC(nowDate.getUTCFullYear(), nowDate.getUTCMonth(), nowDate.getUTCDate());
+  const startExpiry = Date.UTC(
+    expiryDate.getUTCFullYear(),
+    expiryDate.getUTCMonth(),
+    expiryDate.getUTCDate()
+  );
+  const calendarDays = Math.round((startExpiry - startNow) / DAY_MS);
+  if (calendarDays === 7) return '7_days';
+  if (calendarDays === 3) return '3_days';
+  if (calendarDays === 0) return 'expiry_day';
+  return null;
+}
 
 export function getSubscriptionInfo(
   createdAt: string,
   expiryDate?: string,
   currentStatus?: string,
   isDeactivated = false,
-  salesAccessUntilMs?: number,
+  _salesAccessUntilMs?: number,
   nowMs = Date.now(),
   planExpiryAtMs?: number
 ) {
@@ -62,38 +92,47 @@ export function getSubscriptionInfo(
     ? new Date(planExpiryAtMs as number)
     : expiryDate
       ? new Date(expiryDate)
-      : new Date(new Date(createdAt).getTime() + TRIAL_DURATION_DAYS * 24 * 60 * 60 * 1000);
+      : new Date(new Date(createdAt).getTime() + TRIAL_DURATION_DAYS * DAY_MS);
   const expiryMs = effectiveExpiry.getTime();
   const diffMs = expiryMs - now;
-  const diffDays = Math.ceil(diffMs / (1000 * 60 * 60 * 24));
-  const accessUntil = Number.isFinite(salesAccessUntilMs)
-    ? (salesAccessUntilMs as number)
-    : expiryMs + GRACE_PERIOD_DAYS * 24 * 60 * 60 * 1000;
-  const graceDaysRemaining = Math.max(0, Math.ceil((accessUntil - now) / (1000 * 60 * 60 * 24)));
+  const diffDays = Math.ceil(diffMs / DAY_MS);
+  const hasPaidAccess = now < expiryMs;
 
   let status: SubscriptionDisplayStatus;
   if (isDeactivated || currentStatus === 'suspended') {
     status = 'suspended';
-  } else if (now >= accessUntil) {
-    status = 'expired';
-  } else if (currentStatus === 'pending_payment' || currentStatus === 'rejected') {
-    status = currentStatus;
-  } else if (diffMs > 0) {
-    status = currentStatus === 'trial' || (!currentStatus && !expiryDate) ? 'trial' : 'active';
+  } else if (currentStatus === 'pending_payment' || currentStatus === 'manual_pending') {
+    status = 'pending_payment';
+  } else if (currentStatus === 'rejected') {
+    status = 'rejected';
+  } else if (currentStatus === 'trial' || (!currentStatus && !expiryDate)) {
+    status = hasPaidAccess ? 'trial' : 'trial_expired';
+  } else if (hasPaidAccess) {
+    status = 'active';
   } else {
-    status = 'grace';
+    status = 'expired';
   }
 
-  const isWarningPeriod = diffDays > 0 && diffDays <= EXPIRY_WARNING_DAYS;
+  const isWarningPeriod =
+    status !== 'suspended' &&
+    status !== 'expired' &&
+    status !== 'trial_expired' &&
+    diffDays > 0 &&
+    diffDays <= EXPIRY_WARNING_DAYS;
   const canRecordSales =
-    status !== 'suspended' && now < accessUntil && (status !== 'expired' || now < accessUntil);
+    !isDeactivated && currentStatus !== 'suspended' && hasPaidAccess;
+  const renewalReminder =
+    status === 'trial' || status === 'active'
+      ? reminderStageFor(expiryMs, now)
+      : null;
 
   return {
     daysRemaining: diffDays,
-    graceDaysRemaining,
+    graceDaysRemaining: 0,
     effectiveExpiry,
     status,
     isWarningPeriod,
     canRecordSales,
+    renewalReminder,
   };
 }

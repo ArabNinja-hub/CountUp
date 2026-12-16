@@ -28,6 +28,7 @@ Deno.serve(async (req) => {
       p_payment_date: parsed.paymentDate,
       p_operation_id: parsed.operationId,
       p_expected_amount_ngwee: parsed.expectedAmountNgwee,
+      p_payment_screenshot_data: parsed.paymentScreenshotData,
     });
 
     if (error) {

@@ -15,6 +15,7 @@ import {
   Customer,
   Expense,
   Item,
+  PlanStatus,
   Sale,
   SaleItem,
   Shop,
@@ -57,7 +58,8 @@ export function shopRowToDomain(
     name: row.name,
     ownerPhone: row.owner_phone ?? '',
     ownerUid: row.owner_user_id,
-    planStatus: row.plan_status,
+    planStatus:
+      (row.plan_status as string) === 'grace' ? 'active' : (row.plan_status as PlanStatus),
     planType: row.plan_type,
     createdAt: row.created_at,
     trialEndsAt: row.trial_ends_at,
@@ -464,6 +466,9 @@ export function subscriptionPaymentRowToDomain(row: SubscriptionPaymentRow): Sub
     payerPhone: row.payer_phone,
     paymentDate: row.payment_date,
     amountNgwee,
+    ...(row.payment_screenshot_data
+      ? { paymentScreenshotData: row.payment_screenshot_data }
+      : {}),
     status: row.status,
     ...(row.rejection_reason ? { rejectionReason: row.rejection_reason } : {}),
     submittedAt: row.submitted_at,

@@ -16,6 +16,7 @@ import {
 } from '../types';
 import { translations, Translations } from '../i18n/translations';
 import { getSubscriptionInfo } from '../config/plans';
+import { SUBSCRIPTION_PLAN_TERMS } from '../../shared/subscriptionPlans';
 import {
   extendShopSubscription,
   reviewManualSubscriptionPayment,
@@ -228,6 +229,8 @@ interface ShopContextType {
     transactionReference: string;
     payerPhone: string;
     paymentDate: string;
+    amountPaidNgwee?: number;
+    paymentScreenshotData?: string;
     operationId?: string;
   }) => Promise<void>;
   reviewSubscriptionPayment: (input: {
@@ -1824,6 +1827,8 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
     transactionReference: string;
     payerPhone: string;
     paymentDate: string;
+    amountPaidNgwee?: number;
+    paymentScreenshotData?: string;
     operationId?: string;
   }) => {
     if (!navigator.onLine || !user || !shop)
@@ -1834,7 +1839,13 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
       throw new Error('Sync the shop and pending entries before submitting a payment.');
     if (user.uid !== shop.ownerUid && user.uid !== shop.id)
       throw new Error('Only the shop owner can submit a subscription payment.');
-    await submitManualSubscriptionPayment({ ...input, shopId: shop.id });
+    const expectedAmountNgwee =
+      input.amountPaidNgwee ?? SUBSCRIPTION_PLAN_TERMS[input.planId].priceNgwee;
+    await submitManualSubscriptionPayment({
+      ...input,
+      shopId: shop.id,
+      expectedAmountNgwee,
+    });
     await refreshAdminAndPaymentsAfterMutation();
   };
 
@@ -1980,12 +1991,13 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
         shop.planExpiryAtMs
       )
     : {
-        daysRemaining: 30,
-        graceDaysRemaining: 33,
+        daysRemaining: 14,
+        graceDaysRemaining: 0,
         effectiveExpiry: new Date(),
         status: 'trial' as const,
         isWarningPeriod: false,
         canRecordSales: true,
+        renewalReminder: null,
       };
 
   // A shop suspended by the platform owner is read-only: records stay viewable and

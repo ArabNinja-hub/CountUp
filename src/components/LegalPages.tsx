@@ -64,7 +64,7 @@ const legalContent: Record<LegalDocType, LegalDoc> = {
       {
         title: 'Data Storage, Retention & Deletion',
         content: [
-          'Active & Expired Shops: Your shop records are retained while your shop exists. If your trial or paid plan expires (after the 3-day grace period), new sales recording pauses, while your existing records remain read-only and exportable so you never lose your books while renewing.',
+          'Active & Expired Shops: Your shop records are retained while your shop exists. If your trial or paid plan expires, new sales recording pauses, while your existing records remain viewable and exportable so you never lose your books while renewing.',
           'Immediate Self-Service Deletion: Opening Settings → Account & Access → Delete Shop (confirmed with your shop name and 4-digit PIN) immediately and permanently deletes your shop, items, sales, credit book, expenses, stock movements, and authentication sessions from Supabase, and clears local device storage.',
           'What Remains After Deletion: To prevent repeated free-trial abuse and preserve financial audit integrity, only a non-reversible salted/peppered SHA-256 hash of the trial phone number (`used_trial_phones`, containing zero raw phone numbers) and minimal non-ledger audit metadata are retained.',
           'Backups: Export a JSON or CSV copy regularly from Settings → Data & Backups. Once you delete a shop, deleted shop records cannot be recovered.',
@@ -117,12 +117,13 @@ const legalContent: Record<LegalDocType, LegalDoc> = {
         ],
       },
       {
-        title: 'Subscriptions, Grace Period & Payments',
+        title: 'Subscriptions & Manual Payments',
         content: [
-          'Free Trial: Eligible first-time phone numbers receive a 30-day free trial. Deleting and re-registering with a previously used phone number does not grant a second free trial.',
-          'Paid Plans (Zambian Kwacha): 1 Month (K99), 3 Months (K269), or 6 Months (K499). Plans do not auto-renew.',
-          'Manual Mobile Money Verification: Renewals are paid manually to the Airtel Money or MTN Mobile Money details shown on the Plan screen, followed by submitting the operator transaction reference in CountUp. Submitting a reference sets status to pending until an administrator independently verifies the transfer and approves it.',
-          '3-Day Grace Period & Offline Window: Every trial and paid plan includes 3 extra days of sales access after expiry so you can renew without interruption. Offline sales recorded within the bounded 72-hour sync window sync normally; sales synced more than 72 hours late on an active or grace plan are kept and marked as synced late, while expired shops reject backdated sales.',
+          'Free Trial: Eligible first-time phone numbers receive a 14-day free trial. Deleting and re-registering with a previously used phone number does not grant a second free trial.',
+          'CountUp Pro (Zambian Kwacha): K99.99 per month for 30 days of access. There is one monthly plan. No automatic renewal and no automatic deductions.',
+          'Manual Mobile Money Verification: Pay manually using MTN Mobile Money (+260962838581 — Mwelwa Bwalya) or Airtel Money (+260778110879 — Ronisher Bwalya), then submit the amount paid, transaction reference, payment phone number, date paid and an optional screenshot. Your status shows Pending Verification until an administrator independently verifies the transfer and approves it.',
+          'Expiry & Offline Window: When a trial or CountUp Pro subscription expires, new sales and premium actions are blocked by the server, and a subscription-expired screen is shown. You can still sign in, view your status, see payment instructions and export your business data. Offline sales recorded within the bounded 72-hour sync window sync normally while access is active; expired shops reject backdated sales.',
+          'Renewal Reminders: CountUp shows in-app reminders 7 days before expiry, 3 days before expiry and on the expiry date. You choose when to renew manually. CountUp never charges you automatically.',
           'Refunds: Fees for activated subscription periods are non-refundable. Your existing data remains viewable and exportable even when a plan is expired.',
         ],
       },

@@ -19,6 +19,7 @@ import {
   Trash2,
   KeyRound,
   CircleHelp,
+  Clock3,
 } from 'lucide-react';
 import { Language } from '../types';
 import { menuCopy } from '../i18n/screenText';
@@ -46,6 +47,7 @@ export const Header: React.FC<{ onOpenHelp: () => void }> = ({ onOpenHelp }) => 
     items,
     customers,
     isAdmin,
+    subscription,
   } = useShop();
 
   const [showLangMenu, setShowLangMenu] = useState(false);
@@ -436,6 +438,36 @@ export const Header: React.FC<{ onOpenHelp: () => void }> = ({ onOpenHelp }) => 
           </div>
         </div>
       )}
+
+      {/* In-app renewal reminder: 7 days, 3 days, and expiry day. No auto-charge. */}
+      {subscription.renewalReminder &&
+        (subscription.status === 'trial' || subscription.status === 'active') && (
+          <div
+            role="status"
+            className="border-b border-amber-200 bg-amber-50 px-3 py-2 text-amber-950 sm:px-6"
+          >
+            <div className="mx-auto flex max-w-7xl flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+              <div className="flex items-start gap-2 text-xs leading-relaxed">
+                <Clock3 className="mt-0.5 h-4 w-4 shrink-0 text-amber-700" />
+                <span className="font-semibold">
+                  {subscription.renewalReminder === '7_days'
+                    ? 'Your CountUp access ends in 7 days. You can renew manually when ready.'
+                    : subscription.renewalReminder === '3_days'
+                      ? 'Your CountUp access ends in 3 days. Renew manually to avoid interruption.'
+                      : 'Your CountUp access ends today. Renew manually to keep recording sales.'}{' '}
+                  CountUp never charges you automatically.
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={() => window.dispatchEvent(new CustomEvent('open-plan'))}
+                className="min-h-[36px] self-start rounded-lg bg-amber-900 px-3 py-1.5 text-xs font-bold text-white hover:bg-amber-950 sm:self-auto"
+              >
+                Renew manually
+              </button>
+            </div>
+          </div>
+        )}
 
       {/* Low Stock / Credit Alert Bar (only when there are alerts) */}
       {(lowStockCount > 0 || debtCustomerCount > 0) && (

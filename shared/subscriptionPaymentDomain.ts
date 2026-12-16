@@ -1,5 +1,7 @@
 import { EdgeDomainError } from './edgeAuthDomain.ts';
 import {
+  OFFICIAL_PAYMENT_NAMES,
+  OFFICIAL_PAYMENT_NUMBERS,
   SUBSCRIPTION_PLAN_TERMS,
   type ManualPaymentNetwork,
   type PlanBillingCycle,
@@ -8,6 +10,8 @@ import {
 export interface ManualPaymentInstructionsResponse extends Record<string, unknown> {
   mtn: string;
   airtel: string;
+  mtnName: string;
+  airtelName: string;
   verification: 'manual';
   plans: typeof SUBSCRIPTION_PLAN_TERMS;
 }
@@ -24,16 +28,11 @@ export interface PaymentInstructionsShopLookup {
 export function resolveServerPaymentNumbersFromEnv(env: {
   mtnNumber?: string | null;
   airtelNumber?: string | null;
-}): { mtn: string; airtel: string } {
-  const mtn = (env.mtnNumber ?? '').trim();
-  const airtel = (env.airtelNumber ?? '').trim();
-  if (!mtn || !airtel) {
-    throw new EdgeDomainError(
-      503,
-      'payment_instructions_unconfigured',
-      'Manual mobile money receiving numbers are not configured on the server.'
-    );
-  }
+}): { mtn: string; airtel: string; mtnName: string; airtelName: string } {
+  // Official receiving numbers are public billing details. Server env values
+  // can override them, but a missing env var must not hide the billing page.
+  const mtn = (env.mtnNumber ?? '').trim() || OFFICIAL_PAYMENT_NUMBERS.mtn;
+  const airtel = (env.airtelNumber ?? '').trim() || OFFICIAL_PAYMENT_NUMBERS.airtel;
   if (mtn.length > 40 || airtel.length > 40) {
     throw new EdgeDomainError(
       500,
@@ -41,7 +40,12 @@ export function resolveServerPaymentNumbersFromEnv(env: {
       'Server payment receiving numbers are misconfigured.'
     );
   }
-  return { mtn, airtel };
+  return {
+    mtn,
+    airtel,
+    mtnName: OFFICIAL_PAYMENT_NAMES.mtn,
+    airtelName: OFFICIAL_PAYMENT_NAMES.airtel,
+  };
 }
 
 export async function handleGetPaymentInstructions(
@@ -89,6 +93,8 @@ export async function handleGetPaymentInstructions(
   return {
     mtn: numbers.mtn,
     airtel: numbers.airtel,
+    mtnName: numbers.mtnName,
+    airtelName: numbers.airtelName,
     verification: 'manual',
     plans: SUBSCRIPTION_PLAN_TERMS,
   };
@@ -111,6 +117,8 @@ export function assertPlatformAdminMfaCaller(caller: {
   }
 }
 
+const SCREENSHOT_DATA_URL = /^data:image\/(png|jpeg|jpg|webp);base64,[A-Za-z0-9+/=]+$/;
+
 export function parseSubmitPaymentPayload(body: Record<string, unknown>): {
   shopId: string;
   planId: PlanBillingCycle;
@@ -120,6 +128,7 @@ export function parseSubmitPaymentPayload(body: Record<string, unknown>): {
   paymentDate: string;
   operationId: string | null;
   expectedAmountNgwee: number | null;
+  paymentScreenshotData: string | null;
 } {
   const shopId = typeof body.shopId === 'string' ? body.shopId.trim() : '';
   const planIdRaw = typeof body.planId === 'string' ? body.planId.trim().toLowerCase() : '';
@@ -133,6 +142,22 @@ export function parseSubmitPaymentPayload(body: Record<string, unknown>): {
       ? body.operationId.trim()
       : null;
 
+  let paymentScreenshotData: string | null = null;
+  if (body.paymentScreenshotData !== undefined && body.paymentScreenshotData !== null) {
+    if (typeof body.paymentScreenshotData !== 'string') {
+      throw new EdgeDomainError(400, 'invalid_screenshot', 'Payment screenshot must be an image.');
+    }
+    const clean = body.paymentScreenshotData.trim();
+    if (clean.length > 400_000 || !SCREENSHOT_DATA_URL.test(clean)) {
+      throw new EdgeDomainError(
+        400,
+        'invalid_screenshot',
+        'Payment screenshot must be a PNG, JPEG or WebP image under 300 KB.'
+      );
+    }
+    paymentScreenshotData = clean;
+  }
+
   let expectedAmountNgwee: number | null = null;
   if (body.expectedAmountNgwee !== undefined && body.expectedAmountNgwee !== null) {
     if (
@@ -142,7 +167,7 @@ export function parseSubmitPaymentPayload(body: Record<string, unknown>): {
       throw new EdgeDomainError(
         400,
         'invalid_amount',
-        'Expected plan amount must be an integer ngwee value.'
+        'Amount paid must be a whole ngwee value.'
       );
     }
     expectedAmountNgwee = body.expectedAmountNgwee;
@@ -177,6 +202,7 @@ export function parseSubmitPaymentPayload(body: Record<string, unknown>): {
     paymentDate,
     operationId,
     expectedAmountNgwee,
+    paymentScreenshotData,
   };
 }
 

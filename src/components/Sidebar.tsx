@@ -112,22 +112,28 @@ export const Sidebar: React.FC = () => {
             <span>Plan</span>
             <span
               className={`font-semibold px-2 py-0.5 rounded text-[10px] ${
-                subscription.status === 'expired'
+                subscription.status === 'expired' || subscription.status === 'trial_expired'
                   ? 'bg-rose-100 text-rose-700'
-                  : subscription.status === 'grace'
+                  : subscription.status === 'pending_payment'
                     ? 'bg-amber-100 text-amber-700'
                     : subscription.status === 'trial'
                       ? 'bg-emerald-100 text-emerald-700'
-                      : 'bg-slate-100 text-slate-700'
+                      : subscription.status === 'rejected'
+                        ? 'bg-rose-100 text-rose-700'
+                        : 'bg-slate-100 text-slate-700'
               }`}
             >
               {subscription.status === 'trial'
                 ? `${subscription.daysRemaining}d trial`
                 : subscription.status === 'active'
                   ? 'Active'
-                  : subscription.status === 'grace'
-                    ? `${subscription.graceDaysRemaining}d grace`
-                    : 'Expired'}
+                  : subscription.status === 'trial_expired'
+                    ? 'Trial ended'
+                    : subscription.status === 'pending_payment'
+                      ? 'Pending'
+                      : subscription.status === 'rejected'
+                        ? 'Rejected'
+                        : 'Expired'}
             </span>
           </div>
         </div>

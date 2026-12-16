@@ -317,6 +317,7 @@ export interface SubscriptionPaymentRow {
   payer_phone: string;
   payment_date: string;
   amount_ngwee: number;
+  payment_screenshot_data?: string | null;
   status: SubscriptionPaymentStatus;
   rejection_reason: string | null;
   submitted_at: string;

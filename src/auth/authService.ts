@@ -195,7 +195,7 @@ export function mapDomainShopToClientShop(record: DomainShopRecord): Shop {
     name: record.name,
     ownerPhone: record.owner_phone ?? '',
     ownerUid: record.owner_user_id,
-    planStatus: record.plan_status,
+    planStatus: record.plan_status === 'grace' ? 'active' : record.plan_status,
     planType: record.plan_type,
     createdAt: record.created_at,
     trialEndsAt: record.trial_ends_at,
@@ -214,7 +214,12 @@ export function mapDomainShopToClientShop(record: DomainShopRecord): Shop {
       ? { subscriptionPaymentId: record.subscription_payment_id }
       : {}),
     ...(record.status_before_suspension
-      ? { statusBeforeSuspension: record.status_before_suspension }
+      ? {
+          statusBeforeSuspension:
+            record.status_before_suspension === 'grace'
+              ? ('active' as const)
+              : record.status_before_suspension,
+        }
       : {}),
     isDeactivated: record.is_deactivated,
     currency: 'ZMW',

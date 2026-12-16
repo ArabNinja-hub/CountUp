@@ -9,6 +9,8 @@ import { ManualPaymentNetwork, PlanBillingCycle } from '../types';
 export interface ManualPaymentInstructions {
   mtn: string;
   airtel: string;
+  mtnName?: string;
+  airtelName?: string;
   verification: 'manual';
 }
 
@@ -55,6 +57,7 @@ export async function submitManualSubscriptionPayment(
     paymentDate: string;
     operationId?: string;
     expectedAmountNgwee?: number;
+    paymentScreenshotData?: string;
   },
   client: ShopRpcQueryClient = getActiveShopWriteClient()
 ): Promise<{ id: string; status: 'pending'; idempotent?: boolean }> {
@@ -67,6 +70,7 @@ export async function submitManualSubscriptionPayment(
     p_payment_date: input.paymentDate,
     p_operation_id: input.operationId ?? null,
     p_expected_amount_ngwee: input.expectedAmountNgwee ?? null,
+    p_payment_screenshot_data: input.paymentScreenshotData ?? null,
   });
   if (error) {
     throw normalizeSupabaseError(error);
