@@ -1,8 +1,9 @@
-name: Deploy Cloudflare Worker
+name: Deploy Cloudflare Worker and Pages
 
-# Deploys the `countup` Worker from `wrangler.toml` after each push to main.
-# Needs two repository secrets (Settings -> Secrets and variables -> Actions):
-#   CLOUDFLARE_API_TOKEN  - API token with the "Edit Cloudflare Workers" template
+# Deploys the `countup` Worker and the `countup-zambia` Pages site after each
+# push to main. Needs two repository secrets (Settings -> Secrets and variables
+# -> Actions):
+#   CLOUDFLARE_API_TOKEN  - API token with Workers Scripts and Pages edit rights
 #   CLOUDFLARE_ACCOUNT_ID - your Cloudflare account ID
 # Until both secrets exist this workflow skips the deploy and stays green.
 on:
@@ -14,12 +15,12 @@ permissions:
   contents: read
 
 concurrency:
-  group: cloudflare-worker
+  group: cloudflare-deploy
   cancel-in-progress: false
 
 jobs:
   deploy:
-    name: Build and deploy Worker
+    name: Build and deploy Worker and Pages
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -35,7 +36,7 @@ jobs:
           set -euo pipefail
           if [ -z "${TOKEN}" ] || [ -z "${ACCOUNT}" ]; then
             echo "ready=false" >> "$GITHUB_OUTPUT"
-            echo "::notice::CLOUDFLARE_API_TOKEN or CLOUDFLARE_ACCOUNT_ID is not set; skipping Worker deploy."
+            echo "::notice::CLOUDFLARE_API_TOKEN or CLOUDFLARE_ACCOUNT_ID is not set; skipping Cloudflare deploy."
           else
             echo "ready=true" >> "$GITHUB_OUTPUT"
           fi
@@ -63,3 +64,15 @@ jobs:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           command: deploy
+
+      - name: Build Pages output
+        if: steps.cf.outputs.ready == 'true'
+        run: bun run build:cloudflare
+
+      - name: Deploy Pages
+        if: steps.cf.outputs.ready == 'true'
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          command: pages deploy dist --project-name countup-zambia --branch main --commit-dirty=true
