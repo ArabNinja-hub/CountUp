@@ -141,16 +141,22 @@ Supabase service role key, PIN pepper or SMS keys in client files.
 
 ## Deployment
 
-**Cloudflare Workers** serves the site at
-`https://countup.ronisherbwalya.workers.dev/`. Settings are in `wrangler.toml`:
+**Cloudflare Workers** is configured to serve the production site at
+[`https://mycountup.com/`](https://mycountup.com/) after the custom domain is
+active and the Worker is deployed (the `workers.dev` address remains a
+fallback). Settings are in `wrangler.toml`:
 
+- `routes` attaches `mycountup.com` as a Cloudflare custom domain.
 - `[build] command` runs `npm run build:workers` before each deploy.
 - `[assets] directory` is `./dist`.
 - `not_found_handling = "single-page-application"` handles deep links.
 
-The pull-request and `main` checks are in `.github/workflows/checks.yml`; the
-backend/database checks are in `.github/workflows/backend-db.yml`. Details are in
-[docs/CLOUDFLARE_WORKERS.md](docs/CLOUDFLARE_WORKERS.md).
+The domain must also be active in the same Cloudflare account as the Worker,
+and sign-in requires the matching Turnstile and Supabase allowlists. See
+[docs/CLOUDFLARE_WORKERS.md](docs/CLOUDFLARE_WORKERS.md) for the one-time
+setup. The pull-request and `main` checks are in
+`.github/workflows/checks.yml`; the backend/database checks are in
+`.github/workflows/backend-db.yml`.
 
 ---
 
