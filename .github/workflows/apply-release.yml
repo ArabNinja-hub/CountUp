@@ -24,7 +24,7 @@ jobs:
           PATCH_B64: ${{ inputs.patch_b64 }}
         run: |
           set -euo pipefail
-          printf '%s' "$PATCH_B64" | base64 -d > /tmp/release.patch.gz
+          printf '%s' "$PATCH_B64" | tr -d '[:space:]' | base64 -d > /tmp/release.patch.gz
           gunzip -c /tmp/release.patch.gz > /tmp/release.patch
           SHA=$(sha256sum /tmp/release.patch | cut -d' ' -f1)
           test "$SHA" = "3cc8181beb5161dde70f1699189331d0d257246a70e74564ddd91e55e8a32118"
