@@ -960,7 +960,7 @@ try {
   assert.ifError(errD);
   createdUserIds.push(userDRes.user.id);
 
-  // Seed Shop D on 2027-01-31T12:30:00.000Z so Phase 4 approval also verifies live UTC Jan 31 -> Feb 28 clamping!
+  // Seed Shop D on 2027-01-31T12:30:00.000Z so Phase 4 approval verifies the fixed 30-day term!
   const jan31Iso = '2027-01-31T12:30:00.000Z';
   const feb03Iso = '2027-02-03T12:30:00.000Z';
   assert.ifError(
@@ -1238,7 +1238,7 @@ try {
   assert.ifError(rejC1Err);
   assert.equal(rejC1.status, 'rejected');
 
-  // Shop D can now reuse the released MTN reference, and approval clamps 2027-01-31 + 1m -> 2027-02-28!
+  // Shop D can now reuse the released MTN reference, and approval adds 30 days: 2027-01-31 -> 2027-03-02!
   const { data: payD1, error: payD1Err } = await clientD.rpc('submit_subscription_payment', {
     p_shop_id: shopDId,
     p_plan_id: 'monthly',
@@ -1258,8 +1258,8 @@ try {
     p_operation_id: 'ci_p4_app_d1',
   });
   assert.ifError(appD1Err);
-  assert.equal(new Date(appD1.subscription_expiry_at).toISOString(), '2027-02-28T12:30:00.000Z');
-  assert.equal(new Date(appD1.sales_access_until).toISOString(), '2027-03-03T12:30:00.000Z');
+  assert.equal(new Date(appD1.subscription_expiry_at).toISOString(), '2027-03-02T12:30:00.000Z');
+  assert.equal(new Date(appD1.sales_access_until).toISOString(), '2027-03-02T12:30:00.000Z');
 
   // Idempotent admin extension on Shop D
   const { data: extD1, error: extD1Err } = await adminClient.rpc('admin_extend_shop_subscription', {
