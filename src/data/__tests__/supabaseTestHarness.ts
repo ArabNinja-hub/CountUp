@@ -123,14 +123,24 @@ export function buildJwtClaims(
   };
 }
 
-export async function createTestSupabaseDb() {
+export async function createTestSupabaseDb(
+  includeMigration: (file: string) => boolean = () => true
+) {
   const db = new PGlite();
   await db.exec(SUPABASE_AUTH_BOOTSTRAP_SQL);
 
   const migrationsDir = path.resolve(process.cwd(), 'supabase/migrations');
-  const entries = (await readdir(migrationsDir)).filter((f) => f.endsWith('.sql')).sort();
+  const entries = (await readdir(migrationsDir))
+    .filter((f) => f.endsWith('.sql') && includeMigration(f))
+    .sort();
   for (const file of entries) {
-    const sql = await readFile(path.join(migrationsDir, file), 'utf8');
+    let sql = await readFile(path.join(migrationsDir, file), 'utf8');
+    // PGlite does not ship pg_net. Preserve the reminder tables and migration
+    // logic, but omit the unavailable network extension; the cron block already
+    // skips scheduling when pg_net is absent. Live Supabase runs the full SQL.
+    if (file === '20261217000200_lifecycle_email_reminders.sql') {
+      sql = sql.replace('CREATE EXTENSION IF NOT EXISTS pg_net;', '');
+    }
     await db.exec(sql);
   }
 

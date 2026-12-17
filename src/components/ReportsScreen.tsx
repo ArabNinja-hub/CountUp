@@ -596,7 +596,10 @@ _Recorded with Countup Zambia_`;
                 <span>Sales &amp; Profit Trend</span>
               </h3>
               <div className="flex flex-wrap items-center justify-end gap-x-3 gap-y-1 text-[11px] text-slate-500">
-                <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-1 font-semibold text-emerald-800" aria-label="Live sales data">
+                <span
+                  className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-1 font-semibold text-emerald-800"
+                  aria-label="Live sales data"
+                >
                   <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-600" /> Live
                 </span>
                 <span className="flex items-center space-x-1">

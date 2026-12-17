@@ -15,7 +15,11 @@ const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
 type Purpose = 'signup' | 'signin' | 'recovery';
 
-function json(status: number, body: Record<string, unknown>, headers: Record<string, string>): Response {
+function json(
+  status: number,
+  body: Record<string, unknown>,
+  headers: Record<string, string>
+): Response {
   return new Response(JSON.stringify(body), { status, headers });
 }
 
@@ -137,7 +141,8 @@ Deno.serve(async (req) => {
   let body: Record<string, unknown>;
   try {
     const parsed: unknown = await req.json();
-    if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) throw new Error('bad');
+    if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed))
+      throw new Error('bad');
     body = parsed as Record<string, unknown>;
   } catch {
     return json(400, { error: 'Invalid request.', code: 'invalid_json' }, cors.headers);
@@ -146,7 +151,11 @@ Deno.serve(async (req) => {
   const email = typeof body.email === 'string' ? body.email.trim().toLowerCase() : '';
   const purpose = body.purpose;
   if (!EMAIL_PATTERN.test(email)) {
-    return json(400, { error: 'Enter a valid email address.', code: 'invalid_email' }, cors.headers);
+    return json(
+      400,
+      { error: 'Enter a valid email address.', code: 'invalid_email' },
+      cors.headers
+    );
   }
   if (purpose !== 'signup' && purpose !== 'signin' && purpose !== 'recovery') {
     return json(400, { error: 'Invalid email type.', code: 'invalid_purpose' }, cors.headers);
@@ -158,7 +167,11 @@ Deno.serve(async (req) => {
   const supabaseUrl = Deno.env.get('SUPABASE_URL') ?? '';
   const serviceRoleKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '';
   if (!resendKey || !supabaseUrl || !serviceRoleKey) {
-    return json(500, { error: 'Email sender is not configured.', code: 'not_configured' }, cors.headers);
+    return json(
+      500,
+      { error: 'Email sender is not configured.', code: 'not_configured' },
+      cors.headers
+    );
   }
 
   const admin = createClient(supabaseUrl, serviceRoleKey, {
@@ -217,7 +230,10 @@ Deno.serve(async (req) => {
     console.error('auth_email_user_state failed', stateError.message);
     return json(
       500,
-      { error: 'We could not send the email right now. Try again in a minute.', code: 'lookup_failed' },
+      {
+        error: 'We could not send the email right now. Try again in a minute.',
+        code: 'lookup_failed',
+      },
       cors.headers
     );
   }
@@ -276,7 +292,10 @@ Deno.serve(async (req) => {
     if (!actionLink) {
       return json(
         500,
-        { error: 'We could not create your reset link right now. Try again in a minute.', code: 'code_failed' },
+        {
+          error: 'We could not create your reset link right now. Try again in a minute.',
+          code: 'code_failed',
+        },
         cors.headers
       );
     }
@@ -327,7 +346,10 @@ Deno.serve(async (req) => {
     console.error('send-auth-email Resend failed', sent.error);
     return json(
       502,
-      { error: 'We could not send the email right now. Try again in a minute.', code: 'email_send_failed' },
+      {
+        error: 'We could not send the email right now. Try again in a minute.',
+        code: 'email_send_failed',
+      },
       cors.headers
     );
   }

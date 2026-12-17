@@ -38,6 +38,7 @@ export interface Shop {
   id: string;
   name: string;
   ownerPhone: string;
+  contactPhone?: string;
   ownerUid: string;
   planStatus: PlanStatus;
   planType: PlanBillingCycle | 'trial';

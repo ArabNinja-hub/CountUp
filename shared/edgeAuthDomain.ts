@@ -62,6 +62,8 @@ export interface DomainShopRecord {
   owner_phone: string | null;
   /** Verified lowercase email address. Null for phone-only shop accounts. */
   owner_email?: string | null;
+  /** Unverified contact number, separate from the verified login identity. */
+  contact_phone?: string | null;
   plan_status:
     'trial' | 'pending_payment' | 'active' | 'grace' | 'expired' | 'rejected' | 'suspended';
   plan_type: 'trial' | 'monthly' | 'quarterly' | 'biannual';
@@ -705,6 +707,7 @@ export async function handleRegisterShop(
     verifiedEmail?: string | null;
     sessionId: string;
     shopName: string;
+    contactPhone?: string;
     pin: string;
     pepper: string;
     phoneHashSalt?: string;
@@ -742,6 +745,19 @@ export async function handleRegisterShop(
 
   if (!isValidFourDigitPin(input.pin)) {
     throw new EdgeDomainError(400, 'invalid_pin', 'Enter a PIN with exactly 4 numbers.');
+  }
+
+  let contactPhone: string | null = null;
+  if (input.contactPhone !== undefined) {
+    try {
+      contactPhone = normalizeZambianPhoneE164(input.contactPhone);
+    } catch {
+      throw new EdgeDomainError(
+        400,
+        'invalid_contact_phone',
+        'Enter a valid Zambian contact number.'
+      );
+    }
   }
 
   const iterations = input.iterations ?? SERVER_PBKDF2_ITERATIONS;
@@ -822,6 +838,7 @@ export async function handleRegisterShop(
       name: cleanName,
       owner_phone: canonicalPhone,
       owner_email: cleanEmail,
+      contact_phone: contactPhone,
       plan_status: planStatus,
       plan_type: 'trial',
       trial_ends_at: trialEndsIso,
@@ -1358,6 +1375,8 @@ export async function handleDeleteShop(
       'This shop has no contact on file. Contact support.'
     );
   }
+  // Use the verified identity stored at registration, never contact_phone:
+  // a contact number is unverified and can differ from the sign-in identity.
   const phoneHash = await hashOwnerIdentityForTrialGuard({
     phone: shop.owner_phone,
     email: shop.owner_email,

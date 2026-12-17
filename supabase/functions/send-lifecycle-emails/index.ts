@@ -152,8 +152,7 @@ function buildReminder(shop: ShopRow, nowMs: number): Outgoing | null {
     const daysLeft = Math.ceil((endMs - nowMs) / DAY_MS);
     if (daysLeft <= 7) {
       const stage = daysLeft <= 1 ? '1d' : daysLeft <= 3 ? '3d' : '7d';
-      const when =
-        daysLeft <= 1 ? 'tomorrow' : `in ${daysLeft} day${daysLeft === 1 ? '' : 's'}`;
+      const when = daysLeft <= 1 ? 'tomorrow' : `in ${daysLeft} day${daysLeft === 1 ? '' : 's'}`;
       return {
         shopId: shop.id,
         to,
@@ -201,8 +200,7 @@ function buildReminder(shop: ShopRow, nowMs: number): Outgoing | null {
     const daysLeft = Math.ceil((endMs - nowMs) / DAY_MS);
     if (daysLeft <= 7) {
       const stage = daysLeft <= 1 ? '1d' : daysLeft <= 3 ? '3d' : '7d';
-      const when =
-        daysLeft <= 1 ? 'tomorrow' : `in ${daysLeft} day${daysLeft === 1 ? '' : 's'}`;
+      const when = daysLeft <= 1 ? 'tomorrow' : `in ${daysLeft} day${daysLeft === 1 ? '' : 's'}`;
       return {
         shopId: shop.id,
         to,

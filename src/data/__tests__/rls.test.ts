@@ -234,7 +234,9 @@ describe('Phase 1 — Postgres Schema, Constraints, Triggers & Row Level Securit
         WHERE schemaname = 'public'
         ORDER BY tablename`
     );
-    expect(tables.rows.map((r) => r.tablename)).toEqual([...EXPECTED_TABLES].sort());
+    expect(tables.rows.map((r) => r.tablename)).toEqual(
+      [...EXPECTED_TABLES, 'auth_email_sends', 'email_reminders'].sort()
+    );
     for (const row of tables.rows) {
       expect(row.rowsecurity, `RLS must be enabled on ${row.tablename}`).toBe(true);
     }

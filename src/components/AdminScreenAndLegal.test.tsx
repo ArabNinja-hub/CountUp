@@ -6,6 +6,7 @@ import { LegalPages } from './LegalPages';
 import { AdminScreen } from './AdminScreen';
 import { ToastProvider } from './Toast';
 
+const adminDeleteShopMock = vi.fn().mockResolvedValue(undefined);
 const reviewSubscriptionPaymentMock = vi.fn().mockResolvedValue(undefined);
 const adminResolvePlatformAlertMock = vi.fn().mockResolvedValue(undefined);
 const adminRefreshPlatformAlertsMock = vi.fn().mockResolvedValue(undefined);
@@ -72,6 +73,7 @@ vi.mock('../context/ShopContext', () => ({
     reviewSubscriptionPayment: reviewSubscriptionPaymentMock,
     adminExtendShop: vi.fn().mockResolvedValue(undefined),
     adminToggleDeactivate: vi.fn().mockResolvedValue(undefined),
+    adminDeleteShop: adminDeleteShopMock,
     adminReconcileLedgers: vi.fn().mockResolvedValue({
       checkedAt: '2026-11-20T10:00:00.000Z',
       shopsChecked: 1,
@@ -182,6 +184,34 @@ describe('Pre-5 Check #2 & Phase 5: AdminScreen Payment Review, Monitoring & Leg
         reason: 'Reference not found on MTN statement',
       });
     });
+  });
+
+  it('requires the exact shop name before deleting, and cancel does not delete', async () => {
+    render(
+      <ToastProvider>
+        <AdminScreen onBack={vi.fn()} />
+      </ToastProvider>
+    );
+    fireEvent.click(screen.getByRole('button', { name: /^Shops/ }));
+    fireEvent.click(screen.getByRole('button', { name: /Delete user \/ shop/ }));
+    expect(screen.getByText(/sign-in account is not deleted/)).toBeTruthy();
+    const confirm = screen.getByRole('button', { name: 'Delete forever' }) as HTMLButtonElement;
+    expect(confirm.disabled).toBe(true);
+    fireEvent.change(screen.getByLabelText(/Type the exact shop name/), {
+      target: { value: 'wrong' },
+    });
+    expect(confirm.disabled).toBe(true);
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    expect(adminDeleteShopMock).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: /Delete user \/ shop/ }));
+    fireEvent.change(screen.getByLabelText(/Type the exact shop name/), {
+      target: { value: 'Chilenje Market Kiosk' },
+    });
+    fireEvent.change(screen.getByLabelText('Reason (optional)'), {
+      target: { value: 'Requested' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Delete forever' }));
+    await waitFor(() => expect(adminDeleteShopMock).toHaveBeenCalledWith('shop-1', 'Requested'));
   });
 
   it('updates Privacy Policy, Terms & Security pages for Supabase, Cloudflare, Turnstile, SMS, retention & deletion with zero Firebase/ShopBook copy', () => {
