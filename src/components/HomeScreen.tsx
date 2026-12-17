@@ -155,7 +155,7 @@ export const HomeScreen: React.FC<{ onAddProduct: () => void; onOpenHelp: () => 
               {h.recordSale}
             </button>
           )}
-          <div className="grid grid-cols-3 gap-2">
+          <div className={`grid gap-2 ${readOnly ? 'grid-cols-2' : 'grid-cols-3'}`}>
             {[
               ...(readOnly ? [] : [{ label: h.addProductShort, icon: Plus, run: onAddProduct }]),
               { label: h.viewCredit, icon: BookUser, run: () => setActiveTab('credit') },

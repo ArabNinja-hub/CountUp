@@ -36,10 +36,10 @@ export const Sidebar: React.FC = () => {
   ];
 
   const syncLabel = !isOnline
-    ? 'Offline — saved locally'
+    ? 'Offline — saved on this phone'
     : pendingSyncCount > 0
-      ? `${pendingSyncCount} pending sync`
-      : 'Online & synced';
+      ? `Saving ${pendingSyncCount} change${pendingSyncCount === 1 ? '' : 's'}…`
+      : 'Online — all saved';
 
   return (
     <aside className="hidden md:flex md:flex-col md:w-64 lg:w-72 shrink-0 border-r border-slate-200 bg-white sticky top-0 h-screen">
@@ -49,9 +49,9 @@ export const Sidebar: React.FC = () => {
           <img src={icon} alt="Countup" className="w-7 h-7 object-contain" />
         </div>
         <div className="min-w-0">
-          <p className="font-black text-slate-900 text-[15px] leading-tight truncate">Countup</p>
+          <p className="font-black text-slate-900 text-[15px] leading-tight truncate">CountUp</p>
           <p className="text-[11px] text-emerald-700 font-semibold tracking-wide uppercase">
-            Kiosk POS
+            Sales &amp; stock
           </p>
         </div>
       </div>
