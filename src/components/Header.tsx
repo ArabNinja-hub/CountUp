@@ -19,6 +19,7 @@ import {
   Trash2,
   KeyRound,
   CircleHelp,
+  LifeBuoy,
   Clock3,
   Check,
 } from 'lucide-react';
@@ -213,6 +214,16 @@ export const Header: React.FC<{ onOpenHelp: () => void }> = ({ onOpenHelp }) => 
                 </div>
 
                 <div className="py-1">
+                  <button
+                    onClick={() => {
+                      setShowSettingsMenu(false);
+                      window.dispatchEvent(new CustomEvent('open-support'));
+                    }}
+                    className="w-full text-left px-3.5 py-2 text-xs flex items-center space-x-2.5 hover:bg-emerald-50 text-slate-700 transition-colors"
+                  >
+                    <LifeBuoy className="w-4 h-4 text-emerald-700" />
+                    <span className="font-semibold">Support</span>
+                  </button>
                   {/* Subscription / Plan */}
                   <button
                     onClick={() => {
