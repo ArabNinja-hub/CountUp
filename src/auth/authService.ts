@@ -745,11 +745,28 @@ export async function verifyEmailCode(rawEmail: string, code: string): Promise<A
   if (!/^\d{6}$/.test(cleanCode)) {
     throw new AuthServiceError('Enter the 6-digit code from the email.', 'invalid_code');
   }
-  const { data, error } = await supabase.auth.verifyOtp({
+  const first = await supabase.auth.verifyOtp({
     email,
     token: cleanCode,
     type: 'email',
   });
+  let data = first.data;
+  let error = first.error;
+  if (error || !data.session) {
+    // A new sign-up gets a confirmation code. Supabase checks that code as
+    // type 'signup', while a sign-in code is type 'email'.
+    const signup = await supabase.auth.verifyOtp({
+      email,
+      token: cleanCode,
+      type: 'signup',
+    });
+    if (!signup.error && signup.data.session) {
+      data = signup.data;
+      error = null;
+    } else if (signup.error) {
+      error = signup.error;
+    }
+  }
   if (error || !data.session) {
     throw new AuthServiceError(
       friendlyEmailCodeError(error?.message ?? ''),

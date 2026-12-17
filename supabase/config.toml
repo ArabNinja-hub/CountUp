@@ -72,3 +72,8 @@ uri = "pg-functions://postgres/public/custom_access_token_hook"
 # silently fails to send.
 [functions.send-sms-hook]
 verify_jwt = false
+
+# Daily lifecycle email reminders (trial ending, expiry, payment decisions).
+# The job proves itself with the x-cron-secret header checked inside the function.
+[functions.send-lifecycle-emails]
+verify_jwt = false
