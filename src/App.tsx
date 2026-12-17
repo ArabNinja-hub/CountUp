@@ -24,6 +24,7 @@ import { LegalPages } from './components/LegalPages';
 import { HelpGuide } from './components/HelpGuide';
 import { RecoveryCodeModal } from './components/RecoveryCodeModal';
 import { WelcomeTransition } from './components/WelcomeTransition';
+import { SupportPage } from './components/SupportPage';
 import icon from '/brand/icon.png';
 
 const ADMIN_VIEW_STORAGE_KEY = 'countup_admin_view_open';
@@ -137,6 +138,7 @@ const MainAppContent: React.FC = () => {
   const autoOpenedAdminRef = React.useRef(isAdminOpen);
   const [isHelpOpen, setIsHelpOpen] = useState(false);
   const [legalPage, setLegalPage] = useState<'privacy' | 'terms' | 'security' | null>(null);
+  const [isSupportOpen, setIsSupportOpen] = useState(false);
   const openHelp = useCallback(() => setIsHelpOpen(true), []);
   const closeHelp = useCallback(() => setIsHelpOpen(false), []);
 
@@ -195,6 +197,7 @@ const MainAppContent: React.FC = () => {
     };
     const handleOpenLegal = (e: CustomEvent) =>
       setLegalPage(e.detail as 'privacy' | 'terms' | 'security');
+    const handleOpenSupport = () => setIsSupportOpen(true);
     const handleExportData = () => {
       // Export all data as JSON (Shop contains no plain-text PIN)
       const exportData = {
@@ -224,12 +227,14 @@ const MainAppContent: React.FC = () => {
     };
 
     window.addEventListener('open-plan', handleOpenPlan as EventListener);
+    window.addEventListener('open-support', handleOpenSupport as EventListener);
     window.addEventListener('open-admin', handleOpenAdmin as EventListener);
     window.addEventListener('open-legal', handleOpenLegal as EventListener);
     window.addEventListener('export-data', handleExportData as EventListener);
 
     return () => {
       window.removeEventListener('open-plan', handleOpenPlan as EventListener);
+      window.removeEventListener('open-support', handleOpenSupport as EventListener);
       window.removeEventListener('open-admin', handleOpenAdmin as EventListener);
       window.removeEventListener('open-legal', handleOpenLegal as EventListener);
       window.removeEventListener('export-data', handleExportData as EventListener);
@@ -306,6 +311,14 @@ const MainAppContent: React.FC = () => {
   // A brand-new shop greets its owner once, then opens on its own.
   if (welcomeShopName) {
     return <WelcomeTransition shopName={welcomeShopName} onDone={closeWelcome} />;
+  }
+
+  if (isSupportOpen) {
+    return withHelp(
+      <div className="min-h-screen bg-slate-50 text-slate-900">
+        <SupportPage onClose={() => setIsSupportOpen(false)} />
+      </div>
+    );
   }
 
   if (legalPage) {
