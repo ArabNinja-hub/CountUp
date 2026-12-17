@@ -540,48 +540,48 @@ export const StockScreen: React.FC<{ initialAdd?: boolean; onConsumedInitialAdd?
 
                 {/* Column 5: Edit & Delete Actions */}
                 {!readOnly && (
-                <div className="lg:col-span-2 mt-2 lg:mt-0 flex items-center justify-end space-x-1.5">
-                  {activeSubTab === 'archived' ? (
-                    <button
-                      onClick={() => void handleRestore(item)}
-                      className="min-h-[40px] px-3 text-xs font-bold text-emerald-800 hover:bg-emerald-50 rounded-lg flex items-center gap-1"
-                      aria-label={`Restore ${item.name}`}
-                    >
-                      <RotateCcw className="w-4 h-4" />
-                      {s.restore}
-                    </button>
-                  ) : (
-                    <>
+                  <div className="lg:col-span-2 mt-2 lg:mt-0 flex items-center justify-end space-x-1.5">
+                    {activeSubTab === 'archived' ? (
                       <button
-                        onClick={() => setAdjustingItem(item)}
-                        className="flex min-h-[40px] items-center gap-1 rounded-lg px-2 text-xs font-bold text-slate-600 hover:bg-slate-100 hover:text-emerald-800"
-                        title={s.adjustStock}
-                        aria-label={`Adjust stock for ${item.name}`}
+                        onClick={() => void handleRestore(item)}
+                        className="min-h-[40px] px-3 text-xs font-bold text-emerald-800 hover:bg-emerald-50 rounded-lg flex items-center gap-1"
+                        aria-label={`Restore ${item.name}`}
                       >
-                        <SlidersHorizontal className="w-4 h-4" />
-                        <span>{s.adjust}</span>
+                        <RotateCcw className="w-4 h-4" />
+                        {s.restore}
                       </button>
-                      <button
-                        onClick={() => handleOpenEdit(item)}
-                        className="flex min-h-[40px] items-center gap-1 rounded-lg px-2 text-xs font-bold text-slate-600 hover:bg-slate-100 hover:text-slate-900"
-                        title={s.editItemTitle}
-                        aria-label={`Edit ${item.name}`}
-                      >
-                        <Edit2 className="w-4 h-4" />
-                        <span>{s.edit}</span>
-                      </button>
-                      <button
-                        onClick={() => setItemToDelete(item)}
-                        className="flex min-h-[40px] items-center gap-1 rounded-lg px-2 text-xs font-bold text-slate-500 hover:bg-rose-50 hover:text-rose-600"
-                        title={s.archiveItem}
-                        aria-label={`Remove ${item.name}`}
-                      >
-                        <Trash2 className="w-4 h-4" />
-                        <span>{s.archive}</span>
-                      </button>
-                    </>
-                  )}
-                </div>
+                    ) : (
+                      <>
+                        <button
+                          onClick={() => setAdjustingItem(item)}
+                          className="flex min-h-[40px] items-center gap-1 rounded-lg px-2 text-xs font-bold text-slate-600 hover:bg-slate-100 hover:text-emerald-800"
+                          title={s.adjustStock}
+                          aria-label={`Adjust stock for ${item.name}`}
+                        >
+                          <SlidersHorizontal className="w-4 h-4" />
+                          <span>{s.adjust}</span>
+                        </button>
+                        <button
+                          onClick={() => handleOpenEdit(item)}
+                          className="flex min-h-[40px] items-center gap-1 rounded-lg px-2 text-xs font-bold text-slate-600 hover:bg-slate-100 hover:text-slate-900"
+                          title={s.editItemTitle}
+                          aria-label={`Edit ${item.name}`}
+                        >
+                          <Edit2 className="w-4 h-4" />
+                          <span>{s.edit}</span>
+                        </button>
+                        <button
+                          onClick={() => setItemToDelete(item)}
+                          className="flex min-h-[40px] items-center gap-1 rounded-lg px-2 text-xs font-bold text-slate-500 hover:bg-rose-50 hover:text-rose-600"
+                          title={s.archiveItem}
+                          aria-label={`Remove ${item.name}`}
+                        >
+                          <Trash2 className="w-4 h-4" />
+                          <span>{s.archive}</span>
+                        </button>
+                      </>
+                    )}
+                  </div>
                 )}
               </div>
             );

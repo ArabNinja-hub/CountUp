@@ -92,23 +92,20 @@ describe('Manual subscription & payment system (K99.99 / 30 days / 14-day trial)
 
   async function upsertItem(shop: { shopId: string; owner: TestIdentity }, name: string) {
     await ctx.asUser(shop.owner, async (tx) => {
-      await tx.query(
-        `SELECT public.upsert_shop_item($1::uuid, $2, $3, $4::jsonb, NULL)`,
-        [
-          shop.shopId,
-          `op-item-${randomUUID()}`,
-          `new-${randomUUID()}`,
-          JSON.stringify({
-            name,
-            buying_price_ngwee: 100,
-            buying_price_known: true,
-            selling_price_ngwee: 200,
-            quantity: 5,
-            low_stock_threshold: 2,
-            is_deleted: false,
-          }),
-        ]
-      );
+      await tx.query(`SELECT public.upsert_shop_item($1::uuid, $2, $3, $4::jsonb, NULL)`, [
+        shop.shopId,
+        `op-item-${randomUUID()}`,
+        `new-${randomUUID()}`,
+        JSON.stringify({
+          name,
+          buying_price_ngwee: 100,
+          buying_price_known: true,
+          selling_price_ngwee: 200,
+          quantity: 5,
+          low_stock_threshold: 2,
+          is_deleted: false,
+        }),
+      ]);
     });
   }
 
@@ -179,10 +176,9 @@ describe('Manual subscription & payment system (K99.99 / 30 days / 14-day trial)
     expect(info.canRecordSales).toBe(false);
     // Login and reads are still allowed. Only premium writes are blocked.
     const shopVisible = await ctx.asUser(created.owner, async (tx) => {
-      const r = await tx.query<{ id: string }>(
-        `SELECT id FROM public.shops WHERE id = $1`,
-        [created.shopId]
-      );
+      const r = await tx.query<{ id: string }>(`SELECT id FROM public.shops WHERE id = $1`, [
+        created.shopId,
+      ]);
       return r.rows[0]?.id ?? null;
     });
     expect(shopVisible).toBe(created.shopId);
@@ -417,10 +413,12 @@ describe('Manual subscription & payment system (K99.99 / 30 days / 14-day trial)
     });
     expect(renewed.status).toBe('pending');
     const approved = await ctx.asUser(adminAal2, async (tx) => {
-      const r = await tx.query<{ res: { subscription_start_at: string; subscription_expiry_at: string } }>(
-        `SELECT public.review_subscription_payment($1::uuid, 'approve', NULL, $2) AS res`,
-        [renewed.id, `op-renew-approve-${randomUUID()}`]
-      );
+      const r = await tx.query<{
+        res: { subscription_start_at: string; subscription_expiry_at: string };
+      }>(`SELECT public.review_subscription_payment($1::uuid, 'approve', NULL, $2) AS res`, [
+        renewed.id,
+        `op-renew-approve-${randomUUID()}`,
+      ]);
       return r.rows[0]!.res;
     });
     expect(new Date(approved.subscription_expiry_at).getTime()).toBe(
@@ -459,9 +457,9 @@ describe('Manual subscription & payment system (K99.99 / 30 days / 14-day trial)
     const shopB = await createShop({ trialEndsAt: new Date(now.getTime() + 86_400_000) });
     const ref = `MTN-DUP-${randomUUID().slice(0, 8)}`;
     await submitPayment(shopA, { ref, op: `op-dup-a-${randomUUID()}` });
-    await expect(
-      submitPayment(shopB, { ref, op: `op-dup-b-${randomUUID()}` })
-    ).rejects.toThrow(/already been submitted/i);
+    await expect(submitPayment(shopB, { ref, op: `op-dup-b-${randomUUID()}` })).rejects.toThrow(
+      /already been submitted/i
+    );
   });
 
   it('Permanent retention lifecycle: expiry keeps every record readable, blocks every write, and renewal restores the same shop', async () => {
@@ -483,46 +481,37 @@ describe('Manual subscription & payment system (K99.99 / 30 days / 14-day trial)
 
     // 1. Active subscriber creates business entries.
     await ctx.asUser(shopA.owner, async (tx) => {
-      await tx.query(
-        `SELECT public.upsert_shop_item($1::uuid, $2, $3, $4::jsonb, NULL)`,
-        [
-          shopA.shopId,
-          `op-item-${randomUUID()}`,
-          itemId,
-          JSON.stringify({
-            name: 'Retention Bread',
-            buying_price_ngwee: 100,
-            buying_price_known: true,
-            selling_price_ngwee: 200,
-            quantity: 8,
-            low_stock_threshold: 2,
-            is_deleted: false,
-          }),
-        ]
-      );
-      await tx.query(
-        `SELECT public.upsert_shop_expense($1::uuid, $2, $3, $4::jsonb)`,
-        [
-          shopA.shopId,
-          `op-exp-${randomUUID()}`,
-          expenseId,
-          JSON.stringify({
-            category: 'rent',
-            amount_ngwee: 2500,
-            note: 'Shop rent',
-            is_deleted: false,
-          }),
-        ]
-      );
-      await tx.query(
-        `SELECT public.upsert_shop_customer($1::uuid, $2, $3, $4::jsonb)`,
-        [
-          shopA.shopId,
-          `op-cust-${randomUUID()}`,
-          customerId,
-          JSON.stringify({ name: 'Retention Customer', phone: '' }),
-        ]
-      );
+      await tx.query(`SELECT public.upsert_shop_item($1::uuid, $2, $3, $4::jsonb, NULL)`, [
+        shopA.shopId,
+        `op-item-${randomUUID()}`,
+        itemId,
+        JSON.stringify({
+          name: 'Retention Bread',
+          buying_price_ngwee: 100,
+          buying_price_known: true,
+          selling_price_ngwee: 200,
+          quantity: 8,
+          low_stock_threshold: 2,
+          is_deleted: false,
+        }),
+      ]);
+      await tx.query(`SELECT public.upsert_shop_expense($1::uuid, $2, $3, $4::jsonb)`, [
+        shopA.shopId,
+        `op-exp-${randomUUID()}`,
+        expenseId,
+        JSON.stringify({
+          category: 'rent',
+          amount_ngwee: 2500,
+          note: 'Shop rent',
+          is_deleted: false,
+        }),
+      ]);
+      await tx.query(`SELECT public.upsert_shop_customer($1::uuid, $2, $3, $4::jsonb)`, [
+        shopA.shopId,
+        `op-cust-${randomUUID()}`,
+        customerId,
+        JSON.stringify({ name: 'Retention Customer', phone: '' }),
+      ]);
     });
     await ctx.asServiceRole(async (tx) => {
       await tx.query(
@@ -557,7 +546,10 @@ describe('Manual subscription & payment system (K99.99 / 30 days / 14-day trial)
           id: string;
           total_amount_ngwee: number;
           created_at: Date;
-        }>(`SELECT id, total_amount_ngwee, created_at FROM public.sales WHERE shop_id = $1 ORDER BY id`, [shopId]);
+        }>(
+          `SELECT id, total_amount_ngwee, created_at FROM public.sales WHERE shop_id = $1 ORDER BY id`,
+          [shopId]
+        );
         return {
           shops: shops.rows,
           items: items.rows,
@@ -600,18 +592,15 @@ describe('Manual subscription & payment system (K99.99 / 30 days / 14-day trial)
       await tx.exec('SET LOCAL ROLE supabase_auth_admin');
       const r = await tx.query<{
         claims: { claims?: { app_metadata?: { shop_id?: string } } };
-      }>(
-        `SELECT public.custom_access_token_hook($1::jsonb) AS claims`,
-        [
-          JSON.stringify({
-            user_id: shopA.owner.id,
-            claims: {
-              app_metadata: { shop_id: shopA.shopId },
-              session_id: shopA.owner.sessionId,
-            },
-          }),
-        ]
-      );
+      }>(`SELECT public.custom_access_token_hook($1::jsonb) AS claims`, [
+        JSON.stringify({
+          user_id: shopA.owner.id,
+          claims: {
+            app_metadata: { shop_id: shopA.shopId },
+            session_id: shopA.owner.sessionId,
+          },
+        }),
+      ]);
       return r.rows[0]!.claims;
     });
     expect(claimResult.claims?.app_metadata?.shop_id).toBe(shopA.shopId);
@@ -627,15 +616,17 @@ describe('Manual subscription & payment system (K99.99 / 30 days / 14-day trial)
     await expect(upsertItem(shopA, 'Blocked While Expired')).rejects.toThrow(/expired/i);
     await expect(
       ctx.asUser(shopA.owner, async (tx) => {
-        await tx.query(
-          `SELECT public.upsert_shop_expense($1::uuid, $2, $3, $4::jsonb)`,
-          [
-            shopA.shopId,
-            `op-exp-blocked-${randomUUID()}`,
-            `blocked-exp-${randomUUID()}`,
-            JSON.stringify({ category: 'other', amount_ngwee: 100, note: 'Blocked', is_deleted: false }),
-          ]
-        );
+        await tx.query(`SELECT public.upsert_shop_expense($1::uuid, $2, $3, $4::jsonb)`, [
+          shopA.shopId,
+          `op-exp-blocked-${randomUUID()}`,
+          `blocked-exp-${randomUUID()}`,
+          JSON.stringify({
+            category: 'other',
+            amount_ngwee: 100,
+            note: 'Blocked',
+            is_deleted: false,
+          }),
+        ]);
       })
     ).rejects.toThrow(/expired/i);
     await expect(
@@ -651,15 +642,12 @@ describe('Manual subscription & payment system (K99.99 / 30 days / 14-day trial)
     // 6. Expired user cannot modify or delete existing entries.
     await expect(
       ctx.asUser(shopA.owner, async (tx) => {
-        await tx.query(
-          `SELECT public.upsert_shop_expense($1::uuid, $2, $3, $4::jsonb)`,
-          [
-            shopA.shopId,
-            `op-exp-edit-${randomUUID()}`,
-            expenseId,
-            JSON.stringify({ amount_ngwee: 1, is_deleted: true }),
-          ]
-        );
+        await tx.query(`SELECT public.upsert_shop_expense($1::uuid, $2, $3, $4::jsonb)`, [
+          shopA.shopId,
+          `op-exp-edit-${randomUUID()}`,
+          expenseId,
+          JSON.stringify({ amount_ngwee: 1, is_deleted: true }),
+        ]);
       })
     ).rejects.toThrow(/expired/i);
     const directChanges = await ctx.asUser(shopA.owner, async (tx) => {
@@ -761,15 +749,12 @@ describe('Manual subscription & payment system (K99.99 / 30 days / 14-day trial)
     // 9. User can create new entries again after renewal.
     await upsertItem(shopA, 'After Renewal Item');
     await ctx.asUser(shopA.owner, async (tx) => {
-      await tx.query(
-        `SELECT public.upsert_shop_customer($1::uuid, $2, $3, $4::jsonb)`,
-        [
-          shopA.shopId,
-          `op-cust-after-${randomUUID()}`,
-          `after-cust-${randomUUID()}`,
-          JSON.stringify({ name: 'After Renewal Customer', phone: '' }),
-        ]
-      );
+      await tx.query(`SELECT public.upsert_shop_customer($1::uuid, $2, $3, $4::jsonb)`, [
+        shopA.shopId,
+        `op-cust-after-${randomUUID()}`,
+        `after-cust-${randomUUID()}`,
+        JSON.stringify({ name: 'After Renewal Customer', phone: '' }),
+      ]);
     });
     const afterNewEntries = await readShopRecords(shopA.owner, shopA.shopId);
     expect(afterNewEntries.items.length).toBe(before.items.length + 1);
@@ -861,10 +846,9 @@ describe('Manual subscription & payment system (K99.99 / 30 days / 14-day trial)
     });
     // Advance the database clock 2 days: no payment/charge or expiry change happens automatically.
     await ctx.asServiceRole(async (tx) => {
-      await tx.query(
-        `UPDATE public.subscription_payments SET status = status WHERE shop_id = $1`,
-        [created.shopId]
-      );
+      await tx.query(`UPDATE public.subscription_payments SET status = status WHERE shop_id = $1`, [
+        created.shopId,
+      ]);
     });
     const after = await ctx.asServiceRole(async (tx) => {
       const r = await tx.query<{ plan_expiry_at: Date; plan_status: string }>(
