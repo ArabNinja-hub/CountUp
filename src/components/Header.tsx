@@ -20,6 +20,7 @@ import {
   KeyRound,
   CircleHelp,
   Clock3,
+  Check,
 } from 'lucide-react';
 import { Language } from '../types';
 import { menuCopy } from '../i18n/screenText';
@@ -101,7 +102,7 @@ export const Header: React.FC<{ onOpenHelp: () => void }> = ({ onOpenHelp }) => 
             <p className="hidden sm:flex text-[11px] text-emerald-200/90 truncate items-center space-x-1.5">
               <span>{shop?.ownerPhone}</span>
               <span className="text-emerald-500">·</span>
-              <span className="text-emerald-300 font-medium">ZMW (K)</span>
+              <span className="text-emerald-300 font-medium">Kwacha (K)</span>
             </p>
           </div>
         </div>
@@ -171,9 +172,9 @@ export const Header: React.FC<{ onOpenHelp: () => void }> = ({ onOpenHelp }) => 
                         : 'text-slate-700'
                     }`}
                   >
-                    <span>{langNames[langKey].label}</span>
-                    <span className="text-[10px] text-slate-400 uppercase font-mono">
-                      {langKey}
+                    <span className="flex items-center justify-between gap-2">
+                      {langNames[langKey].label}
+                      {language === langKey && <Check className="h-3.5 w-3.5 text-emerald-700" />}
                     </span>
                   </button>
                 ))}
