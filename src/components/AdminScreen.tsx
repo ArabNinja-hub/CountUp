@@ -12,6 +12,7 @@ import {
   Search,
   ShieldCheck,
   Store,
+  Trash2,
 } from 'lucide-react';
 import { SUBSCRIPTION_PLAN_TERMS } from '../../shared/subscriptionPlans';
 import { getSubscriptionInfo } from '../config/plans';
@@ -64,6 +65,7 @@ export const AdminScreen: React.FC<AdminScreenProps> = ({ onBack, exitLabel = 'E
     shop,
     adminExtendShop,
     adminToggleDeactivate,
+    adminDeleteShop,
     adminResetPinLockout,
     adminInitiatePinReset,
     adminReconcileLedgers,
@@ -104,6 +106,9 @@ export const AdminScreen: React.FC<AdminScreenProps> = ({ onBack, exitLabel = 'E
   );
   const [identityCheckNote, setIdentityCheckNote] = useState('');
   const [isUpdating, setIsUpdating] = useState<string | null>(null);
+  const [deletingShopId, setDeletingShopId] = useState<string | null>(null);
+  const [deleteConfirmation, setDeleteConfirmation] = useState('');
+  const [deleteReason, setDeleteReason] = useState('');
   const [activeSection, setActiveSection] = useState<AdminSection>('overview');
 
   const shopList = useMemo(() => {
@@ -254,6 +259,25 @@ export const AdminScreen: React.FC<AdminScreenProps> = ({ onBack, exitLabel = 'E
       });
     } catch (error) {
       notify('Could not change shop status', {
+        kind: 'error',
+        detail: error instanceof Error ? error.message : 'Check your connection and try again.',
+      });
+    } finally {
+      setIsUpdating(null);
+    }
+  };
+
+  const handleDeleteShop = async (target: Shop) => {
+    if (deleteConfirmation !== target.name || isUpdating) return;
+    setIsUpdating(target.id);
+    try {
+      await adminDeleteShop(target.id, deleteReason);
+      setDeletingShopId(null);
+      setDeleteConfirmation('');
+      setDeleteReason('');
+      notify(`${target.name} deleted`, { kind: 'success' });
+    } catch (error) {
+      notify('Could not delete shop', {
         kind: 'error',
         detail: error instanceof Error ? error.message : 'Check your connection and try again.',
       });
@@ -1089,7 +1113,9 @@ export const AdminScreen: React.FC<AdminScreenProps> = ({ onBack, exitLabel = 'E
                               </span>
                             </div>
                             <p className="mt-1 break-all text-xs text-slate-600">
-                              Owner phone: {entry.ownerPhone} · Shop ID: {entry.id}
+                              Contact number:{' '}
+                              {entry.contactPhone || entry.ownerPhone || 'Not provided'} · Shop ID:{' '}
+                              {entry.id}
                             </p>
                             <p className="text-xs text-slate-600">
                               Plan: {entry.planType || 'trial'} · expires{' '}
@@ -1157,8 +1183,71 @@ export const AdminScreen: React.FC<AdminScreenProps> = ({ onBack, exitLabel = 'E
                               )}
                               {entry.isDeactivated ? 'Reactivate' : 'Suspend'}
                             </button>
+                            <button
+                              type="button"
+                              disabled={isUpdating !== null || shop?.id === entry.id}
+                              onClick={() => {
+                                setDeletingShopId(entry.id);
+                                setDeleteConfirmation('');
+                                setDeleteReason('');
+                              }}
+                              className="flex min-h-[40px] items-center gap-1 rounded-lg border border-red-700 px-3 text-xs font-bold text-red-800 disabled:opacity-50"
+                            >
+                              <Trash2 className="h-4 w-4" /> Delete user / shop
+                            </button>
                           </div>
                         </div>
+                        {deletingShopId === entry.id && (
+                          <div
+                            role="group"
+                            aria-label={`Delete ${entry.name}`}
+                            className="mt-3 space-y-3 rounded-lg border border-red-300 bg-red-50 p-3"
+                          >
+                            <p className="text-sm font-bold text-red-900">
+                              Permanently delete {entry.name}?
+                            </p>
+                            <p className="text-sm text-red-900">
+                              This permanently deletes the shop and its business records. It cannot
+                              be undone. The owner's sign-in account is not deleted. Audit and trial
+                              history are retained.
+                            </p>
+                            <label className="block text-sm font-semibold text-red-900">
+                              Type the exact shop name to confirm
+                              <input
+                                value={deleteConfirmation}
+                                onChange={(event) => setDeleteConfirmation(event.target.value)}
+                                className="mt-1 min-h-[42px] w-full rounded-lg border border-red-300 bg-white px-3 font-normal"
+                              />
+                            </label>
+                            <label className="block text-sm font-semibold text-red-900">
+                              Reason (optional)
+                              <input
+                                value={deleteReason}
+                                onChange={(event) => setDeleteReason(event.target.value)}
+                                maxLength={500}
+                                className="mt-1 min-h-[42px] w-full rounded-lg border border-red-300 bg-white px-3 font-normal"
+                              />
+                            </label>
+                            <div className="flex gap-2">
+                              <button
+                                type="button"
+                                disabled={isUpdating !== null || deleteConfirmation !== entry.name}
+                                onClick={() => void handleDeleteShop(entry)}
+                                className="min-h-[40px] rounded-lg bg-red-800 px-3 text-sm font-bold text-white disabled:opacity-50"
+                              >
+                                Delete forever
+                              </button>
+                              <button
+                                type="button"
+                                disabled={isUpdating !== null}
+                                onClick={() => setDeletingShopId(null)}
+                                className="min-h-[40px] rounded-lg border border-slate-300 px-3 text-sm font-bold"
+                              >
+                                Cancel
+                              </button>
+                            </div>
+                          </div>
+                        )}
                         {resettingLockoutShopId === entry.id && (
                           <div className="mt-3 space-y-2 border-t border-slate-100 pt-3">
                             <label className="block text-xs font-semibold text-slate-700">

@@ -194,6 +194,7 @@ export function mapDomainShopToClientShop(record: DomainShopRecord): Shop {
     id: record.id,
     name: record.name,
     ownerPhone: record.owner_phone ?? '',
+    contactPhone: record.contact_phone ?? undefined,
     ownerUid: record.owner_user_id,
     planStatus: record.plan_status === 'grace' ? 'active' : record.plan_status,
     planType: record.plan_type,
@@ -283,9 +284,7 @@ export function hasOpenedPasswordRecoveryLink(): boolean {
 }
 
 /** Tells the app when a password reset link is opened or finished. */
-export function subscribeToPasswordRecovery(
-  listener: (active: boolean) => void
-): () => void {
+export function subscribeToPasswordRecovery(listener: (active: boolean) => void): () => void {
   ensurePasswordRecoveryListener();
   passwordRecoveryListeners.add(listener);
   return () => {
@@ -382,6 +381,7 @@ export async function checkShopUnlockStatus(): Promise<ShopUnlockStatus> {
 export async function registerShopWithServer(input: {
   name: string;
   pin: string;
+  contactPhone: string;
 }): Promise<{ shop: Shop; recoveryCode: string; trialGranted: boolean }> {
   const res = await invokeEdgeFunction<{
     shop: DomainShopRecord;
@@ -905,7 +905,10 @@ export async function signUpWithShopEmail(
         err instanceof AuthServiceError
           ? err.message
           : 'We could not send the code email right now. Try again in a minute.';
-      throw new AuthServiceError(detail, err instanceof AuthServiceError ? err.code : 'email_code_failed');
+      throw new AuthServiceError(
+        detail,
+        err instanceof AuthServiceError ? err.code : 'email_code_failed'
+      );
     }
     return { needsEmailCode: true, identity: null };
   }
@@ -919,7 +922,10 @@ export async function signUpWithShopEmail(
         err instanceof AuthServiceError
           ? err.message
           : 'We could not send the code email right now. Try again in a minute.';
-      throw new AuthServiceError(detail, err instanceof AuthServiceError ? err.code : 'email_code_failed');
+      throw new AuthServiceError(
+        detail,
+        err instanceof AuthServiceError ? err.code : 'email_code_failed'
+      );
     }
   }
   return { needsEmailCode, identity };

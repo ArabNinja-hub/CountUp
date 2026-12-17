@@ -29,13 +29,14 @@ export const DeleteShopModal: React.FC<DeleteShopModalProps> = ({ onClose }) => 
     setIsDeleting(true);
     setError('');
     try {
-      const ok = await deleteShopAccount(confirmation.trim(), pin);
-      if (!ok) throw new Error('Deletion did not complete');
+      const ok = await deleteShopAccount(confirmation.trim(), pin, setError);
+      if (!ok) {
+        setError((message) => message || 'Deletion did not finish. Please try again.');
+        return;
+      }
       onClose();
-    } catch {
-      setError(
-        'Deletion did not finish. Check your 4-digit PIN and internet connection, then try again.'
-      );
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Deletion did not finish. Please try again.');
     } finally {
       setIsDeleting(false);
     }

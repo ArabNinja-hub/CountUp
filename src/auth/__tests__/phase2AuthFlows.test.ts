@@ -190,10 +190,10 @@ describe('Phase 2 + All 9 Follow-Ups: Auth, SIM-Swap, MFA, SMS Caps & PIN Securi
 
           const inserted = await tx.query<Record<string, unknown>>(
             `INSERT INTO public.shops (
-               id, owner_user_id, name, owner_phone, owner_email, plan_status, plan_type,
+               id, owner_user_id, name, owner_phone, owner_email, contact_phone, plan_status, plan_type,
                trial_ends_at, plan_expiry_at, sales_access_until,
                status_before_suspension, is_deactivated, currency
-             ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13)
+             ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14)
              RETURNING *`,
             [
               shop.id,
@@ -201,6 +201,7 @@ describe('Phase 2 + All 9 Follow-Ups: Auth, SIM-Swap, MFA, SMS Caps & PIN Securi
               shop.name,
               shop.owner_phone,
               shop.owner_email ?? null,
+              shop.contact_phone ?? null,
               shop.plan_status,
               shop.plan_type,
               shop.trial_ends_at,
@@ -1119,6 +1120,7 @@ describe('Phase 2 + All 9 Follow-Ups: Auth, SIM-Swap, MFA, SMS Caps & PIN Securi
       verifiedEmail: owner.email,
       sessionId: 'email-sess-1',
       shopName: 'Matero Email Shop',
+      contactPhone: '0977123456',
       pin: '2468',
       pepper: PEPPER,
       iterations: FAST_ITERATIONS,
@@ -1127,6 +1129,7 @@ describe('Phase 2 + All 9 Follow-Ups: Auth, SIM-Swap, MFA, SMS Caps & PIN Securi
     expect(registered.trialGranted).toBe(true);
     expect(registered.shop.owner_phone).toBeNull();
     expect(registered.shop.owner_email).toBe('bwino@shop.co.zm');
+    expect(registered.shop.contact_phone).toBe('+260977123456');
 
     const stored = await harness.asServiceRole(async (tx) => {
       const res = await tx.query<Record<string, unknown>>(
@@ -1166,6 +1169,54 @@ describe('Phase 2 + All 9 Follow-Ups: Auth, SIM-Swap, MFA, SMS Caps & PIN Securi
       return res.rows[0]?.n;
     });
     expect(Number(duplicate)).toBe(1);
+
+    const otherUser = await harness.createAuthUser({
+      email: 'other@shop.co.zm',
+      emailVerified: true,
+    });
+    await expect(
+      handleDeleteShop(repo, {
+        userId: otherUser.id,
+        sessionId: 'email-sess-1',
+        confirmationName: 'Matero Email Shop',
+        pin: '2468',
+        pepper: PEPPER,
+      })
+    ).rejects.toMatchObject({ code: 'shop_not_found' });
+    await expect(
+      handleDeleteShop(repo, {
+        userId: owner.id,
+        sessionId: 'unverified-session',
+        confirmationName: 'Matero Email Shop',
+        pin: '2468',
+        pepper: PEPPER,
+      })
+    ).rejects.toMatchObject({ code: 'session_not_verified' });
+    await expect(
+      handleDeleteShop(repo, {
+        userId: owner.id,
+        sessionId: 'email-sess-1',
+        confirmationName: 'Matero Email Shop',
+        pin: '0000',
+        pepper: PEPPER,
+      })
+    ).rejects.toMatchObject({ code: 'incorrect_pin' });
+
+    await handleDeleteShop(repo, {
+      userId: owner.id,
+      sessionId: 'email-sess-1',
+      confirmationName: 'Matero Email Shop',
+      pin: '2468',
+      pepper: PEPPER,
+    });
+    const retained = await harness.asServiceRole(async (tx) =>
+      tx.query<{ last_deleted_at: string | null }>(
+        'SELECT last_deleted_at FROM public.used_trial_phones WHERE first_shop_id = $1',
+        [registered.shop.id]
+      )
+    );
+    expect(retained.rows[0].last_deleted_at).toBeTruthy();
+    expect(await repo.findShopByOwnerUserId(owner.id)).toBeNull();
 
     const unverified = await harness.createAuthUser({ email: 'new@shop.co.zm' });
     await expect(

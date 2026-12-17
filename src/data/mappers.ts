@@ -57,6 +57,7 @@ export function shopRowToDomain(
     id: row.id,
     name: row.name,
     ownerPhone: row.owner_phone ?? '',
+    contactPhone: row.contact_phone ?? undefined,
     ownerUid: row.owner_user_id,
     planStatus:
       (row.plan_status as string) === 'grace' ? 'active' : (row.plan_status as PlanStatus),

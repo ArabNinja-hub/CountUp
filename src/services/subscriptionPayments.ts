@@ -133,6 +133,23 @@ export async function extendShopSubscription(
   };
 }
 
+export async function deleteShopAsAdmin(
+  input: {
+    shopId: string;
+    reason?: string;
+  },
+  client: ShopRpcQueryClient = getActiveShopWriteClient()
+): Promise<{ deleted: true }> {
+  const { error } = await client.rpc('admin_delete_shop', {
+    p_shop_id: input.shopId,
+    p_reason: input.reason ?? null,
+  });
+  if (error) {
+    throw normalizeSupabaseError(error);
+  }
+  return { deleted: true };
+}
+
 export async function setShopSuspended(
   input: {
     shopId: string;

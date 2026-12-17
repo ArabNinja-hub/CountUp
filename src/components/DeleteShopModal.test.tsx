@@ -69,8 +69,16 @@ describe('Shop deletion (server Edge Function with name + PIN)', () => {
       });
       fireEvent.click(screen.getByRole('button', { name: 'Delete forever' }));
 
-      await waitFor(() => expect(deleteShopAccount).toHaveBeenCalledWith('My Shop', '1234'));
-      await waitFor(() => expect(screen.getByText(/Deletion did not finish/i)).toBeTruthy());
+      await waitFor(() =>
+        expect(deleteShopAccount).toHaveBeenCalledWith('My Shop', '1234', expect.any(Function))
+      );
+      await waitFor(() =>
+        expect(
+          screen.getByText(
+            result instanceof Error ? /network interrupted/i : /Deletion did not finish/i
+          )
+        ).toBeTruthy()
+      );
       expect(onClose).not.toHaveBeenCalled();
       expect(
         (screen.getByRole('button', { name: 'Delete forever' }) as HTMLButtonElement).disabled

@@ -18,6 +18,7 @@ import { translations, Translations } from '../i18n/translations';
 import { getSubscriptionInfo } from '../config/plans';
 import { SUBSCRIPTION_PLAN_TERMS } from '../../shared/subscriptionPlans';
 import {
+  deleteShopAsAdmin,
   extendShopSubscription,
   reviewManualSubscriptionPayment,
   setShopSuspended,
@@ -201,7 +202,8 @@ interface ShopContextType {
   signInWithGoogle: () => Promise<void>;
   completeShopRegistration: (
     name: string,
-    pin: string
+    pin: string,
+    contactPhone: string
   ) => Promise<{ recoveryCode: string; trialGranted: boolean }>;
   unlockCloudShopWithPin: (pin: string) => Promise<boolean>;
   recoverCloudShopPin: (recoveryCode: string, newPin: string) => Promise<{ recoveryCode: string }>;
@@ -241,7 +243,11 @@ interface ShopContextType {
   }) => Promise<void>;
   logout: () => Promise<void>;
   /** Permanently deletes this shop and every record that belongs to it after server verification. */
-  deleteShopAccount: (confirmationName: string, pin: string) => Promise<boolean>;
+  deleteShopAccount: (
+    confirmationName: string,
+    pin: string,
+    onError?: (message: string) => void
+  ) => Promise<boolean>;
   /** Verifies the current PIN on the server and updates both server and local salted PBKDF2 hashes. */
   changePin: (currentPin: string, newPin: string) => Promise<boolean>;
 
@@ -324,6 +330,8 @@ interface ShopContextType {
   allShops: Shop[];
   adminExtendShop: (shopId: string, days: number, operationId?: string) => Promise<void>;
   adminToggleDeactivate: (shopId: string, operationId?: string) => Promise<void>;
+  /** Permanently deletes another shop (separate from suspend). Blocked for the admin's own shop. */
+  adminDeleteShop: (shopId: string, reason?: string) => Promise<void>;
   adminResetPinLockout: (shopId: string, identityCheckNote: string) => Promise<void>;
   adminInitiatePinReset: (
     shopId: string,
@@ -1545,7 +1553,8 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const completeShopRegistration = async (
     name: string,
-    pin: string
+    pin: string,
+    contactPhone: string
   ): Promise<{ recoveryCode: string; trialGranted: boolean }> => {
     if (queueRef.current.length || syncingRef.current) {
       throw new Error('Sync pending entries before creating another shop.');
@@ -1562,6 +1571,7 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
       } = await registerShopWithServer({
         name,
         pin,
+        contactPhone,
       });
       await activateOpenedShop(createdShop, pin);
       setWelcomeShopName(createdShop.name);
@@ -1922,15 +1932,23 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   // Permanently delete the shop and all of its records via the server Edge Function,
   // which verifies shop name + PIN and retains the phone trial/suspension record.
-  const deleteShopAccount = async (confirmationName: string, pin: string): Promise<boolean> => {
-    if (
-      !shopRef.current ||
-      !navigator.onLine ||
-      !currentUserRef.current ||
-      queueRef.current.length ||
-      syncingRef.current
-    )
+  const deleteShopAccount = async (
+    confirmationName: string,
+    pin: string,
+    onError?: (message: string) => void
+  ): Promise<boolean> => {
+    if (!shopRef.current || !currentUserRef.current) {
+      onError?.('Your session has ended. Sign in again before deleting your shop.');
       return false;
+    }
+    if (!navigator.onLine) {
+      onError?.('Connect to the internet before deleting your shop.');
+      return false;
+    }
+    if (queueRef.current.length || syncingRef.current) {
+      onError?.('Wait for pending entries to finish syncing before deleting your shop.');
+      return false;
+    }
     const activeShop = shopRef.current;
     setIsLoading(true);
 
@@ -1966,6 +1984,7 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
       return true;
     } catch (e) {
       console.error('Shop deletion failed:', e);
+      onError?.(e instanceof Error && e.message ? e.message : 'Deletion failed. Please try again.');
       notify('Shop deletion did not finish', {
         kind: 'error',
         detail:
@@ -2795,6 +2814,21 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
     await refreshAdminAndPaymentsAfterMutation();
   };
 
+  const adminDeleteShop = async (shopId: string, reason?: string) => {
+    const targetShop = adminTarget(shopId);
+    if (targetShop.ownerUid && currentUserRef.current?.uid === targetShop.ownerUid) {
+      throw new Error(
+        'You cannot delete your own shop from the admin console. Use Settings -> Delete shop instead.'
+      );
+    }
+    const cleanReason = reason?.trim() ?? '';
+    if (cleanReason.length > 500)
+      throw new Error('Deletion reason must be 500 characters or fewer.');
+    await deleteShopAsAdmin({ shopId, reason: cleanReason || undefined });
+    setAllShops((previous) => previous.filter((entry) => entry.id !== shopId));
+    await refreshAdminAndPaymentsAfterMutation();
+  };
+
   const adminResetPinLockout = async (shopId: string, identityCheckNote: string) => {
     adminTarget(shopId);
     await adminResetShopPinLockout({ shopId, identityCheckNote });
@@ -2986,6 +3020,7 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
         allShops,
         adminExtendShop,
         adminToggleDeactivate,
+        adminDeleteShop,
         adminResetPinLockout,
         adminInitiatePinReset,
         adminReconcileLedgers,

@@ -64,6 +64,9 @@ const fake = vi.hoisted(() => {
 vi.mock('../auth/authService', async () => {
   const security = await import('../../shared/authSecurity');
   return {
+    hasOpenedPasswordRecoveryLink: () => false,
+    subscribeToPasswordRecovery: () => () => undefined,
+    normalizePhoneFallback: security.normalizeZambianPhoneE164,
     AuthServiceError: class AuthServiceError extends Error {
       readonly code: string;
       constructor(message: string, code = 'auth_error') {
@@ -1672,7 +1675,11 @@ describe('CountUp integrated business and authentication flows (mock Firebase)',
 
     let regResult!: { recoveryCode: string; trialGranted: boolean };
     await act(async () => {
-      regResult = await current.completeShopRegistration('Owner entered shop', '2580');
+      regResult = await current.completeShopRegistration(
+        'Owner entered shop',
+        '2580',
+        '0977123456'
+      );
     });
 
     expect(regResult.trialGranted).toBe(true);
@@ -1707,7 +1714,7 @@ describe('CountUp integrated business and authentication flows (mock Firebase)',
     await act(async () => {
       await current.sendPhoneVerificationCode('+260 977 222 333');
       await current.verifyPhoneVerificationCode('+260 977 222 333', '123456');
-      const first = await current.completeShopRegistration('First Shop', '1234');
+      const first = await current.completeShopRegistration('First Shop', '1234', '0977123456');
       expect(first.trialGranted).toBe(true);
     });
     expect(current.shop?.planStatus).toBe('trial');
@@ -1720,7 +1727,7 @@ describe('CountUp integrated business and authentication flows (mock Firebase)',
     await act(async () => {
       await current.sendPhoneVerificationCode('0977222333');
       await current.verifyPhoneVerificationCode('0977222333', '123456');
-      const second = await current.completeShopRegistration('Second Shop', '4321');
+      const second = await current.completeShopRegistration('Second Shop', '4321', '0977123456');
       expect(second.trialGranted).toBe(false);
     });
     expect(current.shop?.planStatus).toBe('expired');
@@ -1756,9 +1763,9 @@ describe('CountUp integrated business and authentication flows (mock Firebase)',
     await mount();
 
     await expect(current.sendPhoneVerificationCode('0977000000')).rejects.toThrow(/internet/i);
-    await expect(current.completeShopRegistration('Offline shop', '1234')).rejects.toThrow(
-      /Verify your phone number online/i
-    );
+    await expect(
+      current.completeShopRegistration('Offline shop', '1234', '0977123456')
+    ).rejects.toThrow(/Verify your phone number online/i);
     expect(current.shop).toBeNull();
   });
 
@@ -1922,9 +1929,9 @@ describe('CountUp integrated business and authentication flows (mock Firebase)',
     };
     await mount();
 
-    await expect(current.completeShopRegistration('Another Shop', '1234')).rejects.toThrow(
-      /Sync pending entries/i
-    );
+    await expect(
+      current.completeShopRegistration('Another Shop', '1234', '0977123456')
+    ).rejects.toThrow(/Sync pending entries/i);
     await expect(current.unlockCloudShopWithPin('1234')).rejects.toThrow(/Sync pending entries/i);
   });
 
@@ -1948,7 +1955,7 @@ describe('CountUp integrated business and authentication flows (mock Firebase)',
 
     await act(async () => {
       await current.verifyPhoneVerificationCode(shop.ownerPhone, '123456');
-      await current.completeShopRegistration('Reopened Shop', '5678');
+      await current.completeShopRegistration('Reopened Shop', '5678', '0977123456');
     });
     expect(current.shop?.isDeactivated).toBe(true);
     expect(current.shop?.planStatus).toBe('suspended');
@@ -2075,7 +2082,9 @@ describe('CountUp integrated business and authentication flows (mock Firebase)',
     });
     fireEvent.click(within(dialog).getByRole('button', { name: 'Delete forever' }));
     await act(async () => finish());
-    await waitFor(() => expect(within(dialog).getByText(/Deletion did not finish/i)).toBeTruthy());
+    await waitFor(() =>
+      expect(within(dialog).getByText(/Some records may already have been removed/i)).toBeTruthy()
+    );
   });
 
   it('does not enter a registered shop if saving its local PBKDF2 PIN lock fails', async () => {
@@ -2098,9 +2107,9 @@ describe('CountUp integrated business and authentication flows (mock Firebase)',
         if (key.startsWith('countup_pin_lock_v2:')) throw new Error('storage full');
         return original.call(this, key, value);
       });
-    await expect(current.completeShopRegistration('New shop', '1234')).rejects.toThrow(
-      /storage full/
-    );
+    await expect(
+      current.completeShopRegistration('New shop', '1234', '0977123456')
+    ).rejects.toThrow(/storage full/);
     expect(current.shop).toBeNull();
     storage.mockRestore();
   });

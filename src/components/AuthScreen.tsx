@@ -17,7 +17,11 @@ import {
 } from 'lucide-react';
 import { authCopy } from '../i18n/screenText';
 import { emailAuthCopy } from '../i18n/emailAuthText';
-import { hasOpenedPasswordRecoveryLink, type ShopUnlockStatus } from '../auth/authService';
+import {
+  normalizePhoneFallback,
+  hasOpenedPasswordRecoveryLink,
+  type ShopUnlockStatus,
+} from '../auth/authService';
 import type { PendingPinResetSummary } from '../../shared/edgeAuthDomain';
 import { LegalPages } from './LegalPages';
 import { AdminLoginPanel } from './AdminLoginPanel';
@@ -128,6 +132,7 @@ export const AuthScreen: React.FC<{ onOpenHelp: () => void; onAdminSignedIn: () 
   const [verifiedPhoneE164, setVerifiedPhoneE164] = useState('');
   const [otpCode, setOtpCode] = useState('');
   const [shopName, setShopName] = useState('');
+  const [contactPhone, setContactPhone] = useState('');
   const [pin, setPin] = useState('');
   const [confirmPin, setConfirmPin] = useState('');
   const [recoveryCode, setRecoveryCode] = useState('');
@@ -547,6 +552,13 @@ export const AuthScreen: React.FC<{ onOpenHelp: () => void; onAdminSignedIn: () 
       setError(c.enterShopName);
       return;
     }
+    let normalizedContact: string;
+    try {
+      normalizedContact = normalizePhoneFallback(contactPhone);
+    } catch {
+      setError('Enter a valid Zambian contact number, for example 0977123456.');
+      return;
+    }
     if (!/^\d{4}$/.test(pin)) {
       setError(c.pinFourNumbers);
       return;
@@ -557,7 +569,7 @@ export const AuthScreen: React.FC<{ onOpenHelp: () => void; onAdminSignedIn: () 
     }
     setBusy(true);
     try {
-      await completeShopRegistration(shopName.trim(), pin);
+      await completeShopRegistration(shopName.trim(), pin, normalizedContact);
     } catch (err) {
       setError(err instanceof Error ? err.message : c.registerFailed);
     } finally {
@@ -1128,6 +1140,21 @@ export const AuthScreen: React.FC<{ onOpenHelp: () => void; onAdminSignedIn: () 
               onChange={(evt) => setShopName(evt.target.value)}
               required
             />
+
+            <Field
+              inputId="register-contact-phone"
+              label="Contact number"
+              icon={Phone}
+              type="tel"
+              autoComplete="tel"
+              placeholder="e.g. 0977123456"
+              value={contactPhone}
+              onChange={(evt) => setContactPhone(evt.target.value)}
+              required
+            />
+            <p className="text-xs text-slate-600">
+              CountUp may use this number to contact you. It is not your sign-in number.
+            </p>
 
             <Field
               inputId="register-pin"

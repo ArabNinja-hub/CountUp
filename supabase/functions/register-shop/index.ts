@@ -1,4 +1,4 @@
-import { handleRegisterShop } from '../../../shared/edgeAuthDomain.ts';
+import { EdgeDomainError, handleRegisterShop } from '../../../shared/edgeAuthDomain.ts';
 import {
   createSupabaseEdgeAuthRepository,
   errorResponse,
@@ -16,6 +16,9 @@ Deno.serve(async (req) => {
     const caller = await requireAuthenticatedCaller(req);
     const body = await parseJsonObject(req);
     const shopName = typeof body.name === 'string' ? body.name : '';
+    const contactPhone = typeof body.contactPhone === 'string' ? body.contactPhone.trim() : '';
+    if (!contactPhone)
+      throw new EdgeDomainError(400, 'invalid_contact_phone', 'Enter a contact number.');
     const pin = typeof body.pin === 'string' ? body.pin : '';
     const verifiedPhone = caller.user.phone_confirmed_at ? caller.user.phone : null;
     const verifiedEmail = caller.user.email_confirmed_at ? caller.user.email : null;
@@ -27,6 +30,7 @@ Deno.serve(async (req) => {
       verifiedEmail,
       sessionId: caller.sessionId,
       shopName,
+      contactPhone,
       pin,
       pepper: Deno.env.get('COUNTUP_PIN_PEPPER') ?? '',
       phoneHashSalt: Deno.env.get('COUNTUP_PHONE_HASH_SALT') ?? undefined,

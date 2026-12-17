@@ -13,6 +13,9 @@ Deno.serve(async (req) => {
   if (earlyResponse) return earlyResponse;
 
   try {
+    // Resolve the owner from the authenticated Supabase session, not a phone
+    // number supplied by the client. Email/password and Google sign-ins both
+    // use the same user ID and verified shop session as registration/unlock.
     const caller = await requireAuthenticatedCaller(req);
     const body = await parseJsonObject(req);
     const confirmationName = typeof body.confirmationName === 'string' ? body.confirmationName : '';
