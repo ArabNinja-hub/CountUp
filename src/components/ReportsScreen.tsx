@@ -38,7 +38,9 @@ export const ReportsScreen: React.FC = () => {
     t,
     shop,
     items,
+    subscription,
   } = useShop();
+  const readOnly = subscription ? subscription.canRecordSales === false : false;
   const { notify } = useToast();
 
   const [timeView, setTimeView] = useState<'day' | 'week' | 'month'>('day');
@@ -307,7 +309,7 @@ export const ReportsScreen: React.FC = () => {
 
   // Undo a sale recorded by mistake: puts stock back and clears the credit it created
   const handleVoidSale = async () => {
-    if (!saleToVoid) return;
+    if (!saleToVoid || readOnly) return;
     setIsVoiding(true);
     try {
       const voided = await voidSale(saleToVoid.id);
@@ -339,7 +341,7 @@ export const ReportsScreen: React.FC = () => {
     }
   };
   const handleDeleteExpense = async () => {
-    if (!expenseToDelete) return;
+    if (!expenseToDelete || readOnly) return;
     setIsDeletingExpense(true);
     const removed = expenseToDelete;
     try {
@@ -428,13 +430,15 @@ _Recorded with Countup Zambia_`;
 
         {/* Action buttons */}
         <div className="flex flex-wrap items-center gap-2">
-          <button
-            onClick={() => setIsExpenseModalOpen(true)}
-            className="min-h-[38px] px-3 py-1.5 rounded-xl text-xs font-bold bg-rose-50 text-rose-800 border border-rose-200 hover:bg-rose-100 transition-colors flex items-center space-x-1"
-          >
-            <Plus className="w-3.5 h-3.5" />
-            <span>{t.addExpense.replace(/^\+\s*/, '')}</span>
-          </button>
+          {!readOnly && (
+            <button
+              onClick={() => setIsExpenseModalOpen(true)}
+              className="min-h-[38px] px-3 py-1.5 rounded-xl text-xs font-bold bg-rose-50 text-rose-800 border border-rose-200 hover:bg-rose-100 transition-colors flex items-center space-x-1"
+            >
+              <Plus className="w-3.5 h-3.5" />
+              <span>{t.addExpense.replace(/^\+\s*/, '')}</span>
+            </button>
+          )}
 
           <button
             onClick={() => window.print()}
@@ -702,12 +706,14 @@ _Recorded with Countup Zambia_`;
               })}
             </p>
           </div>
-          <button
-            onClick={() => setIsExpenseModalOpen(true)}
-            className="text-xs font-bold text-rose-800 hover:text-rose-950 underline"
-          >
-            + Record Expense
-          </button>
+          {!readOnly && (
+            <button
+              onClick={() => setIsExpenseModalOpen(true)}
+              className="text-xs font-bold text-rose-800 hover:text-rose-950 underline"
+            >
+              + Record Expense
+            </button>
+          )}
         </div>
       </div>
 
@@ -821,16 +827,17 @@ _Recorded with Countup Zambia_`;
                       <span className="font-black text-slate-900 tabular-nums block">
                         {formatKwacha(sale.totalAmount)}
                       </span>
-                      {canUndo ? (
-                        <button
-                          onClick={() => setSaleToVoid(sale)}
-                          className="text-[10px] font-bold text-slate-400 hover:text-rose-600"
-                        >
-                          Undo sale
-                        </button>
-                      ) : (
-                        <span className="text-[10px] text-slate-300">Past day</span>
-                      )}
+                      {!readOnly &&
+                        (canUndo ? (
+                          <button
+                            onClick={() => setSaleToVoid(sale)}
+                            className="text-[10px] font-bold text-slate-400 hover:text-rose-600"
+                          >
+                            Undo sale
+                          </button>
+                        ) : (
+                          <span className="text-[10px] text-slate-300">Past day</span>
+                        ))}
                     </div>
                   </div>
                 );
@@ -846,12 +853,14 @@ _Recorded with Countup Zambia_`;
               <Receipt className="w-4 h-4 text-rose-600" />
               <span>Recorded Expenses</span>
             </h3>
-            <button
-              onClick={() => setIsExpenseModalOpen(true)}
-              className="text-xs font-bold text-emerald-800 hover:text-emerald-950"
-            >
-              + Add
-            </button>
+            {!readOnly && (
+              <button
+                onClick={() => setIsExpenseModalOpen(true)}
+                className="text-xs font-bold text-emerald-800 hover:text-emerald-950"
+              >
+                + Add
+              </button>
+            )}
           </div>
 
           {filteredExpenses.length === 0 ? (
@@ -876,14 +885,16 @@ _Recorded with Countup Zambia_`;
                     <span className="font-black text-rose-800 tabular-nums">
                       -{formatKwacha(expense.amount)}
                     </span>
-                    <button
-                      onClick={() => setExpenseToDelete(expense)}
-                      className="p-1 text-slate-300 hover:text-rose-600 transition-colors"
-                      title="Delete expense"
-                      aria-label={`Delete ${expense.category} expense`}
-                    >
-                      <Trash2 className="w-3.5 h-3.5" />
-                    </button>
+                    {!readOnly && (
+                      <button
+                        onClick={() => setExpenseToDelete(expense)}
+                        className="p-1 text-slate-300 hover:text-rose-600 transition-colors"
+                        title="Delete expense"
+                        aria-label={`Delete ${expense.category} expense`}
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    )}
                   </div>
                 </div>
               ))}
@@ -893,9 +904,11 @@ _Recorded with Countup Zambia_`;
       </div>
 
       {/* Expenses Modal */}
-      <ExpensesModal isOpen={isExpenseModalOpen} onClose={() => setIsExpenseModalOpen(false)} />
+      {!readOnly && (
+        <ExpensesModal isOpen={isExpenseModalOpen} onClose={() => setIsExpenseModalOpen(false)} />
+      )}
 
-      {saleToVoid && (
+      {saleToVoid && !readOnly && (
         <ConfirmDialog
           title={`Undo this ${formatKwacha(saleToVoid.totalAmount)} sale?`}
           description={
@@ -920,7 +933,7 @@ _Recorded with Countup Zambia_`;
         />
       )}
 
-      {expenseToDelete && (
+      {expenseToDelete && !readOnly && (
         <ConfirmDialog
           title="Delete this expense?"
           description={

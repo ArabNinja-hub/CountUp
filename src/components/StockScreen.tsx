@@ -34,7 +34,9 @@ export const StockScreen: React.FC<{ initialAdd?: boolean; onConsumedInitialAdd?
     restoreItem,
     t,
     language,
+    subscription,
   } = useShop();
+  const readOnly = subscription ? subscription.canRecordSales === false : false;
   const { notify } = useToast();
   const s = stockCopy[language] ?? stockCopy.en;
 
@@ -87,6 +89,7 @@ export const StockScreen: React.FC<{ initialAdd?: boolean; onConsumedInitialAdd?
 
   // Open add modal
   const handleOpenAdd = () => {
+    if (readOnly) return;
     setEditingItem(null);
     setFormError('');
     setShowItemOptions(false);
@@ -103,6 +106,7 @@ export const StockScreen: React.FC<{ initialAdd?: boolean; onConsumedInitialAdd?
 
   // Open edit modal
   const handleOpenEdit = (item: Item) => {
+    if (readOnly) return;
     setEditingItem(item);
     setFormError('');
     setShowItemOptions(false);
@@ -120,7 +124,7 @@ export const StockScreen: React.FC<{ initialAdd?: boolean; onConsumedInitialAdd?
   // Save (add or edit), validating every field before anything is written
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (isSaving) return;
+    if (isSaving || readOnly) return;
     setFormError('');
 
     const name = formData.name.trim();
@@ -199,6 +203,7 @@ export const StockScreen: React.FC<{ initialAdd?: boolean; onConsumedInitialAdd?
   };
 
   const handleRestore = async (item: Item) => {
+    if (readOnly) return;
     try {
       await restoreItem(item);
       notify(`${item.name} restored to stock`);
@@ -212,7 +217,7 @@ export const StockScreen: React.FC<{ initialAdd?: boolean; onConsumedInitialAdd?
 
   // Delete with an undo, so a mis-tap cannot lose a product and its prices
   const handleConfirmDelete = async () => {
-    if (!itemToDelete) return;
+    if (!itemToDelete || readOnly) return;
     setIsDeleting(true);
     const removed = itemToDelete;
     try {
@@ -235,6 +240,7 @@ export const StockScreen: React.FC<{ initialAdd?: boolean; onConsumedInitialAdd?
   };
 
   const handleRestock = async (item: Item, amount: number) => {
+    if (readOnly) return;
     try {
       await quickRestock(item.id, amount);
       notify(`${item.name} restocked +${amount}`, {
@@ -269,13 +275,15 @@ export const StockScreen: React.FC<{ initialAdd?: boolean; onConsumedInitialAdd?
             {lowStockItems.length > 0 ? s.runningLow(lowStockItems.length) : ''}
           </p>
         </div>
-        <button
-          onClick={handleOpenAdd}
-          className="flex min-h-[44px] items-center gap-1.5 rounded-xl bg-emerald-800 px-4 text-xs font-bold text-white shadow-xs transition-colors hover:bg-emerald-900"
-        >
-          <Plus className="w-4 h-4" />
-          <span>{t.addItem.replace(/^\+\s*/, '')}</span>
-        </button>
+        {!readOnly && (
+          <button
+            onClick={handleOpenAdd}
+            className="flex min-h-[44px] items-center gap-1.5 rounded-xl bg-emerald-800 px-4 text-xs font-bold text-white shadow-xs transition-colors hover:bg-emerald-900"
+          >
+            <Plus className="w-4 h-4" />
+            <span>{t.addItem.replace(/^\+\s*/, '')}</span>
+          </button>
+        )}
       </div>
 
       <details className="rounded-2xl border border-slate-200 bg-white px-4 shadow-xs">
@@ -384,12 +392,14 @@ export const StockScreen: React.FC<{ initialAdd?: boolean; onConsumedInitialAdd?
                 >
                   {s.clearSearch}
                 </button>
-                <button
-                  onClick={handleOpenAdd}
-                  className="bg-emerald-800 hover:bg-emerald-900 text-white font-bold text-xs px-4 py-2.5 rounded-xl shadow-xs transition-colors"
-                >
-                  {t.addItem}
-                </button>
+                {!readOnly && (
+                  <button
+                    onClick={handleOpenAdd}
+                    className="bg-emerald-800 hover:bg-emerald-900 text-white font-bold text-xs px-4 py-2.5 rounded-xl shadow-xs transition-colors"
+                  >
+                    {t.addItem}
+                  </button>
+                )}
               </div>
             </>
           ) : (
@@ -408,7 +418,7 @@ export const StockScreen: React.FC<{ initialAdd?: boolean; onConsumedInitialAdd?
                     ? s.lowHint
                     : t.noItemsYetHint}
               </p>
-              {activeSubTab === 'all' && (
+              {activeSubTab === 'all' && !readOnly && (
                 <button
                   onClick={handleOpenAdd}
                   className="mt-4 bg-emerald-800 hover:bg-emerald-900 text-white font-bold text-xs px-5 py-2.5 rounded-xl shadow-xs transition-colors"
@@ -512,7 +522,8 @@ export const StockScreen: React.FC<{ initialAdd?: boolean; onConsumedInitialAdd?
 
                     {/* Quick restock shortcuts */}
                     <div className="flex items-center space-x-1">
-                      {activeSubTab !== 'archived' &&
+                      {!readOnly &&
+                        activeSubTab !== 'archived' &&
                         [5, 10].map((amount) => (
                           <button
                             key={amount}
@@ -528,6 +539,7 @@ export const StockScreen: React.FC<{ initialAdd?: boolean; onConsumedInitialAdd?
                 </div>
 
                 {/* Column 5: Edit & Delete Actions */}
+                {!readOnly && (
                 <div className="lg:col-span-2 mt-2 lg:mt-0 flex items-center justify-end space-x-1.5">
                   {activeSubTab === 'archived' ? (
                     <button
@@ -570,6 +582,7 @@ export const StockScreen: React.FC<{ initialAdd?: boolean; onConsumedInitialAdd?
                     </>
                   )}
                 </div>
+                )}
               </div>
             );
           })}
@@ -577,7 +590,7 @@ export const StockScreen: React.FC<{ initialAdd?: boolean; onConsumedInitialAdd?
       )}
 
       {/* Add / Edit Product Modal Sheet */}
-      {isAddModalOpen && (
+      {isAddModalOpen && !readOnly && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/40 backdrop-blur-xs">
           <div
             role="dialog"
@@ -779,7 +792,7 @@ export const StockScreen: React.FC<{ initialAdd?: boolean; onConsumedInitialAdd?
         </div>
       )}
 
-      {itemToDelete && (
+      {itemToDelete && !readOnly && (
         <ConfirmDialog
           title={s.removeTitle(itemToDelete.name)}
           description={

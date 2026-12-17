@@ -14,7 +14,7 @@ import { StockScreen } from './components/StockScreen';
 import { CreditBookScreen } from './components/CreditBookScreen';
 import { ReportsScreen } from './components/ReportsScreen';
 import { PlanScreen } from './components/PlanScreen';
-import { SubscriptionExpiredScreen } from './components/SubscriptionExpiredScreen';
+import { SubscriptionReadOnlyNotice } from './components/SubscriptionReadOnlyNotice';
 import { AdminScreen } from './components/AdminScreen';
 import { AuthScreen } from './components/AuthScreen';
 import { OfflineNotice } from './components/OfflineNotice';
@@ -227,18 +227,6 @@ const MainAppContent: React.FC = () => {
     );
   }
 
-  const needsSubscriptionGate =
-    !isAdmin &&
-    !subscription.canRecordSales &&
-    (subscription.status === 'trial_expired' ||
-      subscription.status === 'expired' ||
-      subscription.status === 'pending_payment' ||
-      subscription.status === 'rejected');
-
-  if (needsSubscriptionGate) {
-    return withHelp(<SubscriptionExpiredScreen onOpenPlan={() => setIsPlanOpen(true)} />);
-  }
-
   return withHelp(
     <>
       <div inert={isLoading} className="min-h-screen bg-slate-50 text-slate-900 font-sans">
@@ -249,6 +237,9 @@ const MainAppContent: React.FC = () => {
           <div className="flex-1 min-w-0 flex flex-col">
             {/* Top Header */}
             <Header onOpenHelp={openHelp} />
+
+            {/* Read-only renewal notice when the trial or plan has ended */}
+            <SubscriptionReadOnlyNotice onOpenPlan={() => setIsPlanOpen(true)} />
 
             {/* Offline sync notice toast */}
             <OfflineNotice />

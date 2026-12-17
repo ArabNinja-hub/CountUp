@@ -2031,9 +2031,17 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
     createdAt: now,
   });
 
+  const assertWritable = () => {
+    if (!subscription.canRecordSales) {
+      throw new Error(
+        'Your subscription has expired or this shop is read-only. Your records are safe, but changes are locked until you renew.'
+      );
+    }
+  };
+
   const recordSale = async (saleData: Omit<Sale, 'id' | 'shopId' | 'createdAt'>): Promise<Sale> => {
     if (!shop) throw new Error('No active shop');
-    if (!subscription.canRecordSales) throw new Error('New sales are locked for this shop.');
+    assertWritable();
     // A conflicting stock line can write the item, movement and a conflict record.
     // Reserve room for the sale, customer and idempotency marker under Firestore's
     // 500-write transaction limit even if every line needs a recount.
@@ -2198,6 +2206,7 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const voidSale = async (saleId: string): Promise<Sale> => {
     if (!shop) throw new Error('No active shop');
+    assertWritable();
     const sale = salesRef.current.find((entry) => entry.id === saleId);
     if (!sale) throw new Error('That sale is no longer in your records.');
     if (!isTodayIso(sale.createdAt))
@@ -2289,6 +2298,7 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
     itemData: Omit<Item, 'id' | 'shopId' | 'createdAt' | 'updatedAt'>
   ): Promise<string> => {
     if (!shop) throw new Error('No active shop');
+    assertWritable();
     if (
       !itemData.name.trim() ||
       !Number.isSafeInteger(itemData.quantity) ||
@@ -2334,6 +2344,7 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setQuantity = false
   ) => {
     if (!shop) throw new Error('No active shop');
+    assertWritable();
     const item = itemsRef.current.find((candidate) => candidate.id === itemId);
     if (!item) throw new Error('That product is no longer in your stock book.');
     // Only editable business fields are accepted; IDs and ownership never change.
@@ -2449,6 +2460,7 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const deleteItem = async (itemId: string) => {
     if (!shop) return;
+    assertWritable();
     const item = itemsRef.current.find((candidate) => candidate.id === itemId);
     if (!item) return;
     const archived = { ...item, isDeleted: true };
@@ -2465,6 +2477,7 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
   const restoreItem = async (item: Item) => {
     if (!shop) return;
+    assertWritable();
     const restored: Item = { ...item, isDeleted: false, updatedAt: new Date().toISOString() };
     await persistOperation('item', [
       {
@@ -2484,6 +2497,7 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
   const resolveStockConflict = async (conflictId: string) => {
     if (!shop) return;
+    assertWritable();
     await persistOperation('stock_update', [
       { path: `shops/${shop.id}/stock_conflicts/${conflictId}`, data: { resolved: true } },
     ]);
@@ -2495,6 +2509,7 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const addCustomer = async (name: string, phone?: string): Promise<Customer> => {
     if (!shop) throw new Error('No active shop');
+    assertWritable();
     if (!name.trim()) throw new Error('Enter a customer name.');
     const nowIso = new Date().toISOString();
     const customer: Customer = {
@@ -2519,6 +2534,7 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
     patch: Pick<Customer, 'name' | 'phone' | 'notes'>
   ) => {
     if (!shop) throw new Error('No active shop');
+    assertWritable();
     const customer = customersRef.current.find((candidate) => candidate.id === customerId);
     if (!customer || !patch.name.trim()) throw new Error('Enter a customer name.');
     const updated = {
@@ -2552,6 +2568,7 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
     paymentMethod: 'cash' | 'momo' = 'cash'
   ): Promise<{ applied: number; remaining: number }> => {
     if (!shop) throw new Error('No active shop');
+    assertWritable();
     const customer = customersRef.current.find((candidate) => candidate.id === customerId);
     if (!customer) throw new Error('That customer is no longer in your credit book.');
     const cents = toNgwee(amount);
@@ -2596,6 +2613,7 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const addExpense = async (category: Expense['category'], amount: number, note?: string) => {
     if (!shop) throw new Error('No active shop');
+    assertWritable();
     if (toNgwee(amount) <= 0) throw new Error('Enter an amount greater than zero.');
     const expense: Expense = {
       id: createRecordId('exp'),
@@ -2613,6 +2631,7 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
   const deleteExpense = async (expenseId: string) => {
     if (!shop) return;
+    assertWritable();
     await persistOperation('expense', [
       { path: `shops/${shop.id}/expenses/${expenseId}`, data: { isDeleted: true } },
     ]);
@@ -2621,6 +2640,7 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
   const restoreExpense = async (expense: Expense) => {
     if (!shop) return;
+    assertWritable();
     await persistOperation('expense', [
       { path: `shops/${shop.id}/expenses/${expense.id}`, data: { ...expense, isDeleted: false } },
     ]);

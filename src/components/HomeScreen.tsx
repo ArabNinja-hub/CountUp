@@ -39,7 +39,9 @@ export const HomeScreen: React.FC<{ onAddProduct: () => void; onOpenHelp: () => 
     pendingSyncCount,
     stockConflicts,
     language,
+    subscription,
   } = useShop();
+  const readOnly = subscription ? subscription.canRecordSales === false : false;
   const h = homeCopy[language] ?? homeCopy.en;
   const today = localDateKey();
   const todaySales = sales.filter(
@@ -128,12 +130,14 @@ export const HomeScreen: React.FC<{ onAddProduct: () => void; onOpenHelp: () => 
               </li>
             ))}
           </ol>
-          <button
-            onClick={onAddProduct}
-            className="mt-4 flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-emerald-800 px-4 text-sm font-semibold text-white hover:bg-emerald-900"
-          >
-            <Plus className="h-4 w-4" /> {h.addProduct}
-          </button>
+          {!readOnly && (
+            <button
+              onClick={onAddProduct}
+              className="mt-4 flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-emerald-800 px-4 text-sm font-semibold text-white hover:bg-emerald-900"
+            >
+              <Plus className="h-4 w-4" /> {h.addProduct}
+            </button>
+          )}
         </section>
       )}
 
@@ -142,16 +146,18 @@ export const HomeScreen: React.FC<{ onAddProduct: () => void; onOpenHelp: () => 
           {h.quickActions}
         </h2>
         <div className="space-y-2">
-          <button
-            onClick={() => setActiveTab('sell')}
-            className="flex min-h-14 w-full items-center justify-center gap-2 rounded-2xl bg-emerald-800 px-4 text-base font-bold text-white shadow-sm hover:bg-emerald-900"
-          >
-            <ShoppingBag className="h-5 w-5 shrink-0" />
-            {h.recordSale}
-          </button>
+          {!readOnly && (
+            <button
+              onClick={() => setActiveTab('sell')}
+              className="flex min-h-14 w-full items-center justify-center gap-2 rounded-2xl bg-emerald-800 px-4 text-base font-bold text-white shadow-sm hover:bg-emerald-900"
+            >
+              <ShoppingBag className="h-5 w-5 shrink-0" />
+              {h.recordSale}
+            </button>
+          )}
           <div className="grid grid-cols-3 gap-2">
             {[
-              { label: h.addProductShort, icon: Plus, run: onAddProduct },
+              ...(readOnly ? [] : [{ label: h.addProductShort, icon: Plus, run: onAddProduct }]),
               { label: h.viewCredit, icon: BookUser, run: () => setActiveTab('credit') },
               { label: h.viewReports, icon: BarChart3, run: () => setActiveTab('reports') },
             ].map(({ label, icon: Icon, run }) => (

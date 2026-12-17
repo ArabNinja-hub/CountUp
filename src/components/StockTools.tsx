@@ -9,7 +9,9 @@ export const StockTools: React.FC<{
   adjustingItem: Item | null;
   onCloseAdjustment: () => void;
 }> = ({ adjustingItem, onCloseAdjustment }) => {
-  const { stockMovements, stockConflicts, resolveStockConflict, adjustStock } = useShop();
+  const { stockMovements, stockConflicts, resolveStockConflict, adjustStock, subscription } =
+    useShop();
+  const readOnly = subscription ? subscription.canRecordSales === false : false;
   const { notify } = useToast();
   const [showHistory, setShowHistory] = useState(false);
   const [mode, setMode] = useState<'add' | 'subtract' | 'set'>('add');
@@ -19,6 +21,7 @@ export const StockTools: React.FC<{
   const [busy, setBusy] = useState(false);
   const openConflicts = stockConflicts.filter((conflict) => !conflict.resolved);
   const markRecounted = async (conflictId: string) => {
+    if (readOnly) return;
     try {
       await resolveStockConflict(conflictId);
     } catch (err) {
@@ -37,7 +40,7 @@ export const StockTools: React.FC<{
   };
   const save = async (event: React.FormEvent) => {
     event.preventDefault();
-    if (!adjustingItem || busy) return;
+    if (!adjustingItem || busy || readOnly) return;
     if (!quantity.trim()) {
       setError('Enter a whole quantity.');
       return;
@@ -87,12 +90,14 @@ export const StockTools: React.FC<{
                   </>
                 )}
               </span>
-              <button
-                onClick={() => void markRecounted(conflict.id)}
-                className="min-h-[40px] px-3 rounded-lg bg-amber-900 text-white font-bold"
-              >
-                Mark recounted
-              </button>
+              {!readOnly && (
+                <button
+                  onClick={() => void markRecounted(conflict.id)}
+                  className="min-h-[40px] px-3 rounded-lg bg-amber-900 text-white font-bold"
+                >
+                  Mark recounted
+                </button>
+              )}
             </div>
           ))}
         </section>
@@ -144,7 +149,7 @@ export const StockTools: React.FC<{
             </ul>
           ))}
       </section>
-      {adjustingItem && (
+      {adjustingItem && !readOnly && (
         <div
           className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/40"
           role="dialog"

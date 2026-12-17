@@ -26,8 +26,18 @@ import { parseKwachaToNgwee } from '../utils/money';
 import { CustomerEditor } from './CustomerEditor';
 
 export const CreditBookScreen: React.FC = () => {
-  const { customers, sales, creditPayments, addCustomer, recordCreditPayment, t, shop, language } =
-    useShop();
+  const {
+    customers,
+    sales,
+    creditPayments,
+    addCustomer,
+    recordCreditPayment,
+    t,
+    shop,
+    language,
+    subscription,
+  } = useShop();
+  const readOnly = subscription ? subscription.canRecordSales === false : false;
   const { notify } = useToast();
 
   const [searchQuery, setSearchQuery] = useState('');
@@ -147,7 +157,7 @@ export const CreditBookScreen: React.FC = () => {
   // Save new customer
   const handleAddCustomerSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!newCustName.trim() || customerSavingRef.current) return;
+    if (readOnly || !newCustName.trim() || customerSavingRef.current) return;
     customerSavingRef.current = true;
     setIsCustomerSaving(true);
     setCustomerError('');
@@ -175,7 +185,7 @@ export const CreditBookScreen: React.FC = () => {
   // shopkeeper exactly what is left afterwards.
   const handlePaymentSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!paymentModalCustomer || paymentSavingRef.current) return;
+    if (readOnly || !paymentModalCustomer || paymentSavingRef.current) return;
     setPaymentError('');
 
     let amount: number;
@@ -243,16 +253,18 @@ export const CreditBookScreen: React.FC = () => {
             · {customers.filter((customer) => customer.totalOwed === 0).length} cleared
           </p>
         </div>
-        <button
-          onClick={() => {
-            setCustomerError('');
-            setIsAddCustomerOpen(true);
-          }}
-          className="flex min-h-[44px] items-center gap-1.5 rounded-md bg-emerald-800 px-4 text-sm font-semibold text-white transition-colors hover:bg-emerald-900"
-        >
-          <UserPlus className="h-4 w-4" />
-          <span>{t.newCustomer.replace(/^\+\s*/, '')}</span>
-        </button>
+        {!readOnly && (
+          <button
+            onClick={() => {
+              setCustomerError('');
+              setIsAddCustomerOpen(true);
+            }}
+            className="flex min-h-[44px] items-center gap-1.5 rounded-md bg-emerald-800 px-4 text-sm font-semibold text-white transition-colors hover:bg-emerald-900"
+          >
+            <UserPlus className="h-4 w-4" />
+            <span>{t.newCustomer.replace(/^\+\s*/, '')}</span>
+          </button>
+        )}
       </div>
 
       {/* Main Responsive Grid: Left customer list, Right detailed customer ledger statement */}
@@ -287,15 +299,17 @@ export const CreditBookScreen: React.FC = () => {
               <p className="text-xs text-slate-400 mt-0.5">
                 Add customers when recording credit sales
               </p>
-              <button
-                onClick={() => {
-                  setCustomerError('');
-                  setIsAddCustomerOpen(true);
-                }}
-                className="mt-3 bg-emerald-800 text-white font-bold text-xs px-4 py-2 rounded-xl"
-              >
-                {t.newCustomer}
-              </button>
+              {!readOnly && (
+                <button
+                  onClick={() => {
+                    setCustomerError('');
+                    setIsAddCustomerOpen(true);
+                  }}
+                  className="mt-3 bg-emerald-800 text-white font-bold text-xs px-4 py-2 rounded-xl"
+                >
+                  {t.newCustomer}
+                </button>
+              )}
             </div>
           ) : (
             <div className="bg-white rounded-2xl border border-slate-200/90 shadow-xs divide-y divide-slate-100 overflow-hidden">
@@ -366,20 +380,22 @@ export const CreditBookScreen: React.FC = () => {
                             <MessageSquare className="w-4 h-4" />
                           </button>
                         )}
-                        <button
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            setPaymentModalCustomer(customer);
-                            setPaymentAmount('');
-                            setPaymentNote('');
-                            setPaymentMethod('cash');
-                            setPaymentError('');
-                          }}
-                          aria-label={`Record payment from ${customer.name}`}
-                          className="min-h-[40px] text-[11px] font-bold text-emerald-800 hover:text-emerald-950 px-2 rounded bg-emerald-100 hover:bg-emerald-200 transition-colors"
-                        >
-                          Record payment
-                        </button>
+                        {!readOnly && (
+                          <button
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setPaymentModalCustomer(customer);
+                              setPaymentAmount('');
+                              setPaymentNote('');
+                              setPaymentMethod('cash');
+                              setPaymentError('');
+                            }}
+                            aria-label={`Record payment from ${customer.name}`}
+                            className="min-h-[40px] text-[11px] font-bold text-emerald-800 hover:text-emerald-950 px-2 rounded bg-emerald-100 hover:bg-emerald-200 transition-colors"
+                          >
+                            Record payment
+                          </button>
+                        )}
                       </div>
                     </div>
                   </div>
@@ -410,12 +426,14 @@ export const CreditBookScreen: React.FC = () => {
                 </div>
 
                 <div className="flex flex-wrap items-center gap-2">
-                  <button
-                    onClick={() => setEditingCustomer(activeCustomer)}
-                    className="min-h-[40px] px-3 rounded-xl text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200"
-                  >
-                    Edit customer
-                  </button>
+                  {!readOnly && (
+                    <button
+                      onClick={() => setEditingCustomer(activeCustomer)}
+                      className="min-h-[40px] px-3 rounded-xl text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200"
+                    >
+                      Edit customer
+                    </button>
+                  )}
                   {activeCustomer.totalOwed > 0 && (
                     <button
                       onClick={() => handleOpenReminder(activeCustomer)}
@@ -426,19 +444,21 @@ export const CreditBookScreen: React.FC = () => {
                     </button>
                   )}
 
-                  <button
-                    onClick={() => {
-                      setPaymentModalCustomer(activeCustomer);
-                      setPaymentAmount('');
-                      setPaymentNote('');
-                      setPaymentMethod('cash');
-                      setPaymentError('');
-                    }}
-                    className="min-h-[40px] px-3.5 py-1.5 rounded-xl text-xs font-bold bg-emerald-800 hover:bg-emerald-900 text-white flex items-center space-x-1.5 shadow-xs transition-colors"
-                  >
-                    <CheckCircle2 className="w-3.5 h-3.5" />
-                    <span>{t.recordPayment}</span>
-                  </button>
+                  {!readOnly && (
+                    <button
+                      onClick={() => {
+                        setPaymentModalCustomer(activeCustomer);
+                        setPaymentAmount('');
+                        setPaymentNote('');
+                        setPaymentMethod('cash');
+                        setPaymentError('');
+                      }}
+                      className="min-h-[40px] px-3.5 py-1.5 rounded-xl text-xs font-bold bg-emerald-800 hover:bg-emerald-900 text-white flex items-center space-x-1.5 shadow-xs transition-colors"
+                    >
+                      <CheckCircle2 className="w-3.5 h-3.5" />
+                      <span>{t.recordPayment}</span>
+                    </button>
+                  )}
                 </div>
               </div>
 
@@ -520,12 +540,12 @@ export const CreditBookScreen: React.FC = () => {
         </div>
       </div>
 
-      {editingCustomer && (
+      {editingCustomer && !readOnly && (
         <CustomerEditor customer={editingCustomer} onClose={() => setEditingCustomer(null)} />
       )}
 
       {/* Record Payment Modal */}
-      {paymentModalCustomer && (
+      {paymentModalCustomer && !readOnly && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/40 backdrop-blur-xs">
           <div className="bg-white rounded-3xl p-6 max-w-sm w-full shadow-2xl border border-slate-200 animate-in fade-in zoom-in-95">
             <div className="flex items-center justify-between pb-3 border-b border-slate-100">
@@ -725,7 +745,7 @@ export const CreditBookScreen: React.FC = () => {
       )}
 
       {/* Add Customer Modal */}
-      {isAddCustomerOpen && (
+      {isAddCustomerOpen && !readOnly && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/40 backdrop-blur-xs">
           <div className="bg-white rounded-3xl p-5 sm:p-6 max-w-sm w-full shadow-2xl border border-slate-200 animate-in fade-in zoom-in-95">
             <div className="flex items-center justify-between pb-3 border-b border-slate-100">

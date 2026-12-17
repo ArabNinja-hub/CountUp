@@ -1,11 +1,15 @@
 # Cloudflare Worker that serves CountUp on the custom domain and workers.dev fallback.
-# `custom_domain = true` lets Cloudflare provision DNS and TLS for mycountup.com.
+# `custom_domain = true` lets Cloudflare provision DNS and TLS for mycountup.com
+# and www.mycountup.com.
 # Workers Builds runs `npx wrangler deploy`, which runs the build below first,
 # so each deployment serves a fresh `dist/`.
 name = "countup"
 compatibility_date = "2026-12-14"
 workers_dev = true
-routes = [{ pattern = "mycountup.com", custom_domain = true }]
+routes = [
+  { pattern = "mycountup.com", custom_domain = true },
+  { pattern = "www.mycountup.com", custom_domain = true },
+]
 
 [build]
 command = "npm run build:workers"
