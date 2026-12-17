@@ -605,11 +605,20 @@ export async function completePlatformAdminMfa(
 }
 
 export async function sendAdminPasswordReset(email: string): Promise<void> {
-  const { error } = await supabase.auth.resetPasswordForEmail(email.trim());
-  if (error) {
+  const cleanEmail = email.trim().toLowerCase();
+  const { error } = await supabase.auth.resetPasswordForEmail(cleanEmail);
+  if (error && isCaptchaOrRateLimitError(error)) {
     throw new AuthServiceError(
       'We could not send the reset email. Contact CountUp support to reset your password.',
       error.code ?? 'reset_failed'
+    );
+  }
+  try {
+    await sendAccountEmail(cleanEmail, 'recovery');
+  } catch {
+    throw new AuthServiceError(
+      'We could not send the reset email. Contact CountUp support to reset your password.',
+      'reset_failed'
     );
   }
 }
@@ -716,6 +725,55 @@ function appReturnUrl(): string {
   return `${window.location.origin}${import.meta.env.BASE_URL ?? '/'}`;
 }
 
+/**
+ * Sends a real account email through our own sender (Resend).
+ * Supabase mail templates cannot be edited from the app, so CountUp sends its
+ * own sign-up code, sign-in code and password reset link.
+ */
+async function sendAccountEmail(
+  email: string,
+  purpose: 'signup' | 'signin' | 'recovery'
+): Promise<{ sent: boolean }> {
+  try {
+    const result = await invokeEdgeFunction<{ ok: boolean; sent?: boolean }>('send-auth-email', {
+      email,
+      purpose,
+    });
+    return { sent: result?.sent !== false };
+  } catch (err) {
+    if (err instanceof AuthServiceError) {
+      const lower = err.message.toLowerCase();
+      if (
+        lower.includes('edge function') ||
+        lower.includes('failed to fetch') ||
+        lower.includes('network')
+      ) {
+        throw new AuthServiceError(
+          'We could not send the email right now. Try again in a minute.',
+          err.code
+        );
+      }
+      throw err;
+    }
+    throw new AuthServiceError(
+      'We could not send the email right now. Try again in a minute.',
+      'email_send_failed'
+    );
+  }
+}
+
+function isCaptchaOrRateLimitError(error: { message?: string; status?: number } | null): boolean {
+  if (!error) return false;
+  const lower = (error.message ?? '').toLowerCase();
+  return (
+    error.status === 429 ||
+    lower.includes('captcha') ||
+    lower.includes('security check') ||
+    lower.includes('rate limit') ||
+    lower.includes('too many')
+  );
+}
+
 /** Sends a 6-digit sign-in code to an email address. */
 export async function requestEmailCode(
   rawEmail: string,
@@ -729,11 +787,29 @@ export async function requestEmailCode(
       ...(captchaToken ? { captchaToken } : {}),
     },
   });
-  if (error) {
+  // Supabase still checks the security check (captcha) here. If only the
+  // Supabase mailer failed, we still send the code with our own sender below.
+  if (error && isCaptchaOrRateLimitError(error)) {
     throw new AuthServiceError(
       friendlyEmailSendError(error.message),
       error.code ?? 'email_code_failed'
     );
+  }
+  try {
+    await sendAccountEmail(email, 'signin');
+  } catch (err) {
+    if (err instanceof AuthServiceError && err.code === 'user_not_found') {
+      throw new AuthServiceError(
+        'No CountUp account uses this email. Create an account first.',
+        'user_not_found'
+      );
+    }
+    throw err instanceof AuthServiceError
+      ? err
+      : new AuthServiceError(
+          'We could not send the email right now. Try again in a minute.',
+          'email_code_failed'
+        );
   }
   return { email };
 }
@@ -806,7 +882,19 @@ export async function signUpWithShopEmail(
     throw new AuthServiceError(friendlySignUpError(error.message), error.code ?? 'signup_failed');
   }
   const identity = mapSessionToIdentity(data.session);
-  return { needsEmailCode: !identity, identity };
+  const needsEmailCode = !identity;
+  if (needsEmailCode) {
+    try {
+      await sendAccountEmail(email, 'signup');
+    } catch (err) {
+      const detail =
+        err instanceof AuthServiceError
+          ? err.message
+          : 'We could not send the code email right now. Try again in a minute.';
+      throw new AuthServiceError(detail, err instanceof AuthServiceError ? err.code : 'email_code_failed');
+    }
+  }
+  return { needsEmailCode, identity };
 }
 
 /** Signs in with email and password. */
@@ -857,8 +945,20 @@ export async function sendShopPasswordResetEmail(
     redirectTo: appReturnUrl() || undefined,
     ...(captchaToken ? { captchaToken } : {}),
   });
-  if (error) {
+  // Keep the security check from Supabase, but send the real link with our
+  // own sender. Unknown emails report success so the form does not reveal them.
+  if (error && isCaptchaOrRateLimitError(error)) {
     throw new AuthServiceError(friendlyEmailSendError(error.message), error.code ?? 'reset_failed');
+  }
+  try {
+    await sendAccountEmail(email, 'recovery');
+  } catch (err) {
+    throw err instanceof AuthServiceError
+      ? err
+      : new AuthServiceError(
+          'We could not send the reset email right now. Try again in a minute.',
+          'reset_failed'
+        );
   }
 }
 

@@ -77,3 +77,8 @@ verify_jwt = false
 # The job proves itself with the x-cron-secret header checked inside the function.
 [functions.send-lifecycle-emails]
 verify_jwt = false
+
+# Custom signup, sign-in and password-reset emails sent through Resend.
+# The app calls it with the publishable key; rate limits are enforced inside.
+[functions.send-auth-email]
+verify_jwt = false

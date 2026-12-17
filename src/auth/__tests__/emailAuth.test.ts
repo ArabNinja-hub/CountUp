@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
-const { authMock } = vi.hoisted(() => ({
+const { authMock, functionsMock } = vi.hoisted(() => ({
+  functionsMock: { invoke: vi.fn() },
   authMock: {
     signInWithOtp: vi.fn(),
     verifyOtp: vi.fn(),
@@ -15,7 +16,7 @@ const { authMock } = vi.hoisted(() => ({
 }));
 
 vi.mock('../../supabase/client', () => ({
-  supabase: { auth: authMock },
+  supabase: { auth: authMock, functions: functionsMock },
   isSupabaseConfigured: () => true,
   openedPasswordRecoveryLink: false,
 }));
@@ -45,6 +46,7 @@ const session = {
 beforeEach(() => {
   vi.clearAllMocks();
   authMock.refreshSession.mockResolvedValue({ data: { session }, error: null });
+  functionsMock.invoke.mockResolvedValue({ data: { ok: true, sent: true }, error: null });
 });
 
 describe('email sign-in', () => {
@@ -61,6 +63,44 @@ describe('email sign-in', () => {
   it('rejects a malformed email before any network call', async () => {
     await expect(requestEmailCode('not-an-email')).rejects.toBeInstanceOf(AuthServiceError);
     expect(authMock.signInWithOtp).not.toHaveBeenCalled();
+  });
+
+  it('still sends the sign-in code with our own sender when the Supabase mailer fails', async () => {
+    authMock.signInWithOtp.mockResolvedValue({
+      error: { message: 'Error sending magic link email', code: 'unexpected_failure' },
+    });
+    const result = await requestEmailCode('keeper@shop.co.zm');
+    expect(result.email).toBe('keeper@shop.co.zm');
+    expect(functionsMock.invoke).toHaveBeenCalledWith('send-auth-email', {
+      body: { email: 'keeper@shop.co.zm', purpose: 'signin' },
+    });
+  });
+
+  it('keeps the security check error and does not send a code', async () => {
+    authMock.signInWithOtp.mockResolvedValue({
+      error: { message: 'Captcha protection: request denied', code: 'captcha_failed' },
+    });
+    await expect(requestEmailCode('keeper@shop.co.zm')).rejects.toThrow(/security check/i);
+    expect(functionsMock.invoke).not.toHaveBeenCalled();
+  });
+
+  it('says plainly when no account uses the email', async () => {
+    authMock.signInWithOtp.mockResolvedValue({
+      error: { message: 'Signups not allowed for otp', code: 'otp_disabled' },
+    });
+    functionsMock.invoke.mockResolvedValue({
+      data: null,
+      error: {
+        message: 'Edge Function returned a non-2xx status code',
+        context: new Response(
+          JSON.stringify({
+            error: 'No CountUp account uses this email. Create an account first.',
+            code: 'user_not_found',
+          })
+        ),
+      },
+    });
+    await expect(requestEmailCode('keeper@shop.co.zm')).rejects.toThrow(/No CountUp account/i);
   });
 
   it('opens a session for a correct 6-digit code', async () => {
@@ -89,11 +129,25 @@ describe('email sign-in', () => {
     ).rejects.toThrow(/do not match/);
   });
 
-  it('asks for the email code when sign-up needs confirmation', async () => {
+  it('asks for the email code and sends it through Resend when sign-up needs confirmation', async () => {
     authMock.signUp.mockResolvedValue({ data: { session: null, user: null }, error: null });
     const result = await signUpWithShopEmail('keeper@shop.co.zm', 'long-enough-pass');
     expect(result.needsEmailCode).toBe(true);
     expect(result.identity).toBeNull();
+    expect(functionsMock.invoke).toHaveBeenCalledWith('send-auth-email', {
+      body: { email: 'keeper@shop.co.zm', purpose: 'signup' },
+    });
+  });
+
+  it('tells the user when the sign-up code email could not be sent', async () => {
+    authMock.signUp.mockResolvedValue({ data: { session: null, user: null }, error: null });
+    functionsMock.invoke.mockResolvedValue({
+      data: null,
+      error: new Error('Edge Function returned a non-2xx status code'),
+    });
+    await expect(signUpWithShopEmail('keeper@shop.co.zm', 'long-enough-pass')).rejects.toThrow(
+      /could not send the email/i
+    );
   });
 
   it('refuses a password shorter than 12 characters on sign-up', async () => {
@@ -103,13 +157,17 @@ describe('email sign-in', () => {
     expect(authMock.signUp).not.toHaveBeenCalled();
   });
 
-  it('sends the reset link and shows plain words when it fails', async () => {
+  it('sends the reset link with our own sender and shows plain words when it fails', async () => {
     authMock.resetPasswordForEmail.mockResolvedValue({ error: null });
     await sendShopPasswordResetEmail('keeper@shop.co.zm');
     expect(authMock.resetPasswordForEmail).toHaveBeenCalledTimes(1);
+    expect(functionsMock.invoke).toHaveBeenCalledWith('send-auth-email', {
+      body: { email: 'keeper@shop.co.zm', purpose: 'recovery' },
+    });
 
-    authMock.resetPasswordForEmail.mockResolvedValue({
-      error: { message: 'Unable to send email', code: 'email_send_failed' },
+    functionsMock.invoke.mockResolvedValue({
+      data: null,
+      error: new Error('Edge Function returned a non-2xx status code'),
     });
     await expect(sendShopPasswordResetEmail('keeper@shop.co.zm')).rejects.toThrow(
       /could not send the email/i
