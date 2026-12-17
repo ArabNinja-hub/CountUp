@@ -2,7 +2,7 @@ import type { Session, User as SupabaseUser } from '@supabase/supabase-js';
 import { normalizeZambianPhoneE164 } from '../../shared/authSecurity';
 import type { DomainShopRecord, PendingPinResetSummary } from '../../shared/edgeAuthDomain';
 import type { PlatformAlertRow } from '../data/database.types';
-import { isSupabaseConfigured, supabase } from '../supabase/client';
+import { isSupabaseConfigured, openedPasswordRecoveryLink, supabase } from '../supabase/client';
 import type { Shop } from '../types';
 import { takeAdminSignInCaptchaToken } from './adminCaptchaToken';
 
@@ -257,6 +257,40 @@ async function invokeEdgeFunction<TResponse>(
     );
   }
   return data as TResponse;
+}
+
+let passwordRecoveryActive = openedPasswordRecoveryLink;
+let passwordRecoveryListening = false;
+const passwordRecoveryListeners = new Set<(active: boolean) => void>();
+
+function setPasswordRecoveryActive(active: boolean): void {
+  passwordRecoveryActive = active;
+  passwordRecoveryListeners.forEach((listener) => listener(active));
+}
+
+function ensurePasswordRecoveryListener(): void {
+  if (passwordRecoveryListening) return;
+  passwordRecoveryListening = true;
+  supabase.auth.onAuthStateChange((event) => {
+    if (event === 'PASSWORD_RECOVERY') setPasswordRecoveryActive(true);
+  });
+}
+
+/** True while this page was opened from a "Reset password" email link. */
+export function hasOpenedPasswordRecoveryLink(): boolean {
+  ensurePasswordRecoveryListener();
+  return passwordRecoveryActive;
+}
+
+/** Tells the app when a password reset link is opened or finished. */
+export function subscribeToPasswordRecovery(
+  listener: (active: boolean) => void
+): () => void {
+  ensurePasswordRecoveryListener();
+  passwordRecoveryListeners.add(listener);
+  return () => {
+    passwordRecoveryListeners.delete(listener);
+  };
 }
 
 export async function getActiveAuthIdentity(): Promise<AuthUserIdentity | null> {
@@ -824,6 +858,7 @@ export async function updatePasswordAfterReset(password: string): Promise<void> 
     );
   }
   await supabase.auth.refreshSession().catch(() => undefined);
+  setPasswordRecoveryActive(false);
 }
 
 /** Optional: hands the browser to Google, then Supabase returns a session. */

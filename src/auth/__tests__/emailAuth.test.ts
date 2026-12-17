@@ -17,6 +17,7 @@ const { authMock } = vi.hoisted(() => ({
 vi.mock('../../supabase/client', () => ({
   supabase: { auth: authMock },
   isSupabaseConfigured: () => true,
+  openedPasswordRecoveryLink: false,
 }));
 
 import {
