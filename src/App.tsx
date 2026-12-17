@@ -26,6 +26,77 @@ import { RecoveryCodeModal } from './components/RecoveryCodeModal';
 import { WelcomeTransition } from './components/WelcomeTransition';
 import icon from '/brand/icon.png';
 
+const ADMIN_VIEW_STORAGE_KEY = 'countup_admin_view_open';
+
+function readAdminViewOpen(): boolean {
+  try {
+    return localStorage.getItem(ADMIN_VIEW_STORAGE_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
+function writeAdminViewOpen(open: boolean): void {
+  try {
+    if (open) localStorage.setItem(ADMIN_VIEW_STORAGE_KEY, '1');
+    else localStorage.removeItem(ADMIN_VIEW_STORAGE_KEY);
+  } catch {
+    // Storage can be blocked in private mode; persistence is optional.
+  }
+}
+
+// On phones the admin sections become a fixed bottom bar (like the shop app),
+// so every section stays visible without horizontal scrolling.
+const ADMIN_MOBILE_NAV_CSS = `
+@media (max-width: 1023px) {
+  body:has(nav[aria-label='Admin console sections']) {
+    padding-bottom: calc(4.5rem + env(safe-area-inset-bottom));
+  }
+  body:has(nav[aria-label='Admin console sections']) nav[aria-label='Admin console sections'] {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 40;
+    margin: 0;
+    padding: 0.4rem 0.5rem calc(0.4rem + env(safe-area-inset-bottom));
+    border-radius: 1.1rem 1.1rem 0 0;
+    border-width: 1px 0 0;
+  }
+  body:has(nav[aria-label='Admin console sections']) nav[aria-label='Admin console sections'] > div {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 0.3rem;
+    overflow: visible;
+    padding-bottom: 0;
+  }
+  body:has(nav[aria-label='Admin console sections']) nav[aria-label='Admin console sections'] button {
+    position: relative;
+    flex-direction: column;
+    justify-content: center;
+    gap: 0.15rem;
+    min-height: 54px;
+    padding: 0.35rem 0.2rem;
+    text-align: center;
+    border-radius: 0.85rem;
+  }
+  body:has(nav[aria-label='Admin console sections']) nav[aria-label='Admin console sections'] button > span:not(:last-child) {
+    font-size: 10px;
+    line-height: 1.1;
+    max-width: 100%;
+    white-space: nowrap;
+  }
+  body:has(nav[aria-label='Admin console sections']) nav[aria-label='Admin console sections'] button > span:last-child {
+    position: absolute;
+    top: 3px;
+    right: 4px;
+    margin: 0;
+    padding: 1px 5px;
+    font-size: 9px;
+  }
+}
+`;
+
 const MainAppContent: React.FC = () => {
   const {
     shop,
@@ -62,18 +133,36 @@ const MainAppContent: React.FC = () => {
   useEffect(() => subscribeToPasswordRecovery(setIsPasswordRecovery), []);
   const [isPlanOpen, setIsPlanOpen] = useState(false);
   const [addProductFromHome, setAddProductFromHome] = useState(false);
-  const [isAdminOpen, setIsAdminOpen] = useState(false);
+  const [isAdminOpen, setIsAdminOpen] = useState<boolean>(() => readAdminViewOpen());
+  const autoOpenedAdminRef = React.useRef(isAdminOpen);
   const [isHelpOpen, setIsHelpOpen] = useState(false);
   const [legalPage, setLegalPage] = useState<'privacy' | 'terms' | 'security' | null>(null);
   const openHelp = useCallback(() => setIsHelpOpen(true), []);
   const closeHelp = useCallback(() => setIsHelpOpen(false), []);
 
-  // A closed or lost cloud session must never reopen a previous admin view.
+  // Keep the admin console open across page reloads while the verified admin
+  // session is still valid. A missing session closes it and clears the flag.
   useEffect(() => {
-    if (!user) setIsAdminOpen(false);
-  }, [user]);
+    if (isLoading) return;
+    if (!user) {
+      writeAdminViewOpen(false);
+      setIsAdminOpen(false);
+      return;
+    }
+    if (autoOpenedAdminRef.current && !isAdmin) {
+      // The restored session is no longer admin/MFA verified; go to sign in.
+      autoOpenedAdminRef.current = false;
+      writeAdminViewOpen(false);
+      setIsAdminOpen(false);
+      return;
+    }
+    if (isAdminOpen && isAdmin) writeAdminViewOpen(true);
+    else if (!isAdminOpen) writeAdminViewOpen(false);
+  }, [isLoading, user, isAdmin, isAdminOpen]);
 
   const exitAdmin = async () => {
+    autoOpenedAdminRef.current = false;
+    writeAdminViewOpen(false);
     if (!shop) {
       try {
         await cancelEmailLogin();
@@ -181,6 +270,7 @@ const MainAppContent: React.FC = () => {
   if (isAdminOpen && isAdmin && user) {
     return withHelp(
       <div className="min-h-screen bg-slate-50 text-slate-900">
+        <style>{ADMIN_MOBILE_NAV_CSS}</style>
         <AdminScreen onBack={() => void exitAdmin()} exitLabel={shop ? 'Exit admin' : 'Sign out'} />
       </div>
     );
@@ -189,7 +279,7 @@ const MainAppContent: React.FC = () => {
   if (isAdminOpen && user && !shop && !isAdmin) {
     return withHelp(
       <div className="flex min-h-screen items-center justify-center bg-slate-50 p-4">
-        <div className="w-full max-w-sm rounded-3xl border border-slate-200 bg-white p-6 text-center shadow-sm">
+        <div className="w-full max-w-sm rounded-2xl border border-slate-200 bg-white p-6 text-center shadow-sm">
           <h1 className="text-lg font-extrabold text-slate-900">Admin access unavailable</h1>
           <p className="mt-2 text-sm text-slate-600">
             {isOnline

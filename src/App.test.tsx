@@ -75,6 +75,7 @@ const state = () =>
   }) as unknown as ReturnType<typeof useShop>;
 
 beforeEach(() => {
+  localStorage.clear();
   cancelEmailLogin.mockResolvedValue(undefined);
   vi.mocked(useShop).mockReturnValue(state());
 });
@@ -142,7 +143,21 @@ describe('Admin authorization and guide routing', () => {
     expect(cancelEmailLogin).not.toHaveBeenCalled();
   });
 
-  it('does not auto-open for a persisted admin identity, but opens after sign-in and signs out on exit', async () => {
+  it('stays open after a reload for a verified admin session and signs out on exit', async () => {
+    localStorage.setItem('countup_admin_view_open', '1');
+    vi.mocked(useShop).mockReturnValue({
+      ...state(),
+      user: { uid: 'admin', isAnonymous: false, email: 'admin@example.com' },
+      isAdmin: true,
+    } as ReturnType<typeof useShop>);
+    render(<App />);
+    expect(screen.getByRole('heading', { name: 'Admin console' })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Sign out' }));
+    await waitFor(() => expect(cancelEmailLogin).toHaveBeenCalledOnce());
+    expect(localStorage.getItem('countup_admin_view_open')).toBeNull();
+  });
+
+  it('does not auto-open without the saved flag, but opens after sign-in and signs out on exit', async () => {
     vi.mocked(useShop).mockReturnValue({
       ...state(),
       user: { uid: 'admin', isAnonymous: true, email: null },
