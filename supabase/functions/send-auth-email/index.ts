@@ -209,18 +209,18 @@ Deno.serve(async (req) => {
     );
   }
 
-  const { data: userExists, error: existsError } = await admin.rpc('auth_email_user_exists', {
+  const { data: userState, error: stateError } = await admin.rpc('auth_email_user_state', {
     p_email: email,
   });
-  if (existsError) {
-    console.error('auth_email_user_exists failed', existsError.message);
+  if (stateError) {
+    console.error('auth_email_user_state failed', stateError.message);
     return json(
       500,
       { error: 'We could not send the email right now. Try again in a minute.', code: 'lookup_failed' },
       cors.headers
     );
   }
-  if (!userExists) {
+  if (!userState || userState === 'none') {
     if (emailPurpose === 'recovery') {
       return json(200, { ok: true, sent: false }, cors.headers);
     }
@@ -234,11 +234,20 @@ Deno.serve(async (req) => {
     );
   }
 
-  const { data: linkData, error: linkError } = await admin.auth.admin.generateLink({
-    type: emailPurpose === 'recovery' ? 'recovery' : 'magiclink',
-    email,
-    options: { redirectTo: APP_URL },
-  });
+  // Unconfirmed users get a signup confirmation code, so verifying it keeps
+  // the password they chose. A magic link would clear that password in Supabase.
+  const linkType =
+    emailPurpose === 'recovery' ? 'recovery' : userState === 'confirmed' ? 'magiclink' : 'signup';
+  const { data: linkData, error: linkError } = await admin.auth.admin.generateLink(
+    linkType === 'signup'
+      ? {
+          type: 'signup',
+          email,
+          password: `${crypto.randomUUID()}Aa1!`,
+          options: { redirectTo: APP_URL },
+        }
+      : { type: linkType, email, options: { redirectTo: APP_URL } }
+  );
   if (linkError || !linkData) {
     console.error('generateLink failed', linkError?.message ?? 'no data');
     return json(
