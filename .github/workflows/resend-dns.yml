@@ -1,0 +1,75 @@
+name: Add Resend DNS Records
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  dns:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Create Resend DNS records in Cloudflare
+        env:
+          CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CF_ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          DKIM: "p=MIGfMA0GCSqGSIb3DQEBAQUAA4GNADCBiQKBgQDT2JYJbPKuqHwOrWDVDdkXK+KMZtH3/y1pPFeN962rr0PWp2f3vyGyrNp/kHm2VbHwLeNQrJ+sfgqi7RmpA1A7FcQtbe3YshPlb1MZCHjGqbq4wLJiOMRLJ2F1xjFTqOktq97IvVGJufYmBUSVnqadRNIMCN68TotoHQS03K6WwQIDAQAB"
+        run: |
+          python3 - <<'PY'
+          import json, os, urllib.request, urllib.error, urllib.parse
+
+          token = os.environ['CF_TOKEN']
+          account = os.environ['CF_ACCOUNT']
+          base = 'https://api.cloudflare.com/client/v4'
+
+          def call(method, path, body=None):
+              req = urllib.request.Request(base + path, method=method, headers={
+                  'Authorization': 'Bearer ' + token,
+                  'Content-Type': 'application/json',
+              }, data=json.dumps(body).encode() if body is not None else None)
+              try:
+                  with urllib.request.urlopen(req) as r:
+                      return r.status, json.loads(r.read().decode())
+              except urllib.error.HTTPError as e:
+                  return e.code, json.loads(e.read().decode())
+
+          q = urllib.parse.urlencode({'name': 'mycountup.com', 'account.id': account})
+          status, data = call('GET', '/zones?' + q)
+          if not data.get('success') or not data.get('result'):
+              print('ZONE LOOKUP FAILED', status, data.get('errors'))
+              raise SystemExit(1)
+          zone = data['result'][0]['id']
+          print('zone id found:', zone[:6] + '...')
+
+          desired = [
+              {'type': 'TXT', 'name': 'resend._domainkey.mycountup.com', 'content': os.environ['DKIM']},
+              {'type': 'MX', 'name': 'send.mycountup.com', 'content': 'feedback-smtp.eu-west-1.amazonses.com', 'priority': 10},
+              {'type': 'TXT', 'name': 'send.mycountup.com', 'content': 'v=spf1 include:amazonses.com ~all'},
+              {'type': 'CNAME', 'name': 'rsend.mycountup.com', 'content': 'send.forge.rmta.net', 'proxied': False},
+          ]
+
+          for rec in desired:
+              st, listed = call('GET', '/zones/%s/dns_records?type=%s&name=%s' % (zone, rec['type'], rec['name']))
+              if not listed.get('success'):
+                  print('LIST FAILED', rec['type'], rec['name'], st, listed.get('errors'))
+                  raise SystemExit(1)
+              same = [r for r in listed['result'] if r['content'].rstrip('.') == rec['content'].rstrip('.')]
+              if same:
+                  print('already present:', rec['type'], rec['name'])
+                  continue
+              if listed['result']:
+                  rid = listed['result'][0]['id']
+                  st, res = call('PUT', '/zones/%s/dns_records/%s' % (zone, rid), rec)
+                  action = 'updated'
+              else:
+                  st, res = call('POST', '/zones/%s/dns_records' % zone, rec)
+                  action = 'created'
+              if not res.get('success'):
+                  print('WRITE FAILED', rec['type'], rec['name'], st, res.get('errors'))
+                  raise SystemExit(1)
+              print(action + ':', rec['type'], rec['name'])
+          print('DNS records ready')
+          PY
