@@ -5,10 +5,7 @@
 
 import React, { useState, useEffect, useCallback } from 'react';
 import { ShopProvider, useShop } from './context/ShopContext';
-import {
-  hasOpenedPasswordRecoveryLink,
-  subscribeToPasswordRecovery,
-} from './auth/authService';
+import { hasOpenedPasswordRecoveryLink, subscribeToPasswordRecovery } from './auth/authService';
 import { Header } from './components/Header';
 import { Sidebar } from './components/Sidebar';
 import { Navigation } from './components/Navigation';
