@@ -659,7 +659,6 @@ try {
 
   const nowC = Date.now();
   const nowPlus30d = new Date(nowC + 30 * 86_400_000).toISOString();
-  const nowPlus33d = new Date(nowC + 33 * 86_400_000).toISOString();
   assert.ifError(
     (
       await adminDb.from('shops').insert({
@@ -671,7 +670,7 @@ try {
         plan_type: 'monthly',
         trial_ends_at: nowPlus30d,
         plan_expiry_at: nowPlus30d,
-        sales_access_until: nowPlus33d,
+        sales_access_until: nowPlus30d,
       })
     ).error
   );
@@ -962,7 +961,6 @@ try {
 
   // Seed Shop D on 2027-01-31T12:30:00.000Z so Phase 4 approval verifies the fixed 30-day term!
   const jan31Iso = '2027-01-31T12:30:00.000Z';
-  const feb03Iso = '2027-02-03T12:30:00.000Z';
   assert.ifError(
     (
       await adminDb.from('shops').insert({
@@ -974,7 +972,7 @@ try {
         plan_type: 'monthly',
         trial_ends_at: jan31Iso,
         plan_expiry_at: jan31Iso,
-        sales_access_until: feb03Iso,
+        sales_access_until: jan31Iso,
       })
     ).error
   );
