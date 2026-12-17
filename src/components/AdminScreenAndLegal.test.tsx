@@ -199,10 +199,10 @@ describe('Pre-5 Check #2 & Phase 5: AdminScreen Payment Review, Monitoring & Leg
 
     // Terms of Service tab
     fireEvent.click(screen.getByRole('tab', { name: 'Terms of Service' }));
-    expect(dialog.textContent).toContain('K99');
-    expect(dialog.textContent).toContain('K269');
-    expect(dialog.textContent).toContain('K499');
-    expect(dialog.textContent).toContain('3-Day Grace Period');
+    expect(dialog.textContent).toContain('K99.99');
+    expect(dialog.textContent).toContain('14-day free trial');
+    expect(dialog.textContent).toContain('No automatic renewal');
+    expect(dialog.textContent).toContain('read-only mode');
     expect(dialog.textContent).not.toMatch(/Firebase|Firestore|ShopBook/i);
 
     // Security & Data Protection tab

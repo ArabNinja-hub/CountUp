@@ -58,15 +58,15 @@ describe('manual subscription payment screen', () => {
     render(<PlanScreen onClose={vi.fn()} />);
     expect(await screen.findByText('+260 test mtn')).toBeTruthy();
     expect(screen.getByText('+260 test airtel')).toBeTruthy();
-    expect(screen.getByText(/No immediate activation/)).toBeTruthy();
+    expect(screen.getByText(/No automatic activation/)).toBeTruthy();
 
     fireEvent.change(screen.getByLabelText('Transaction reference'), {
       target: { value: 'TXN-12345' },
     });
-    fireEvent.change(screen.getByLabelText('Payer phone number'), {
+    fireEvent.change(screen.getByLabelText('Payment phone number'), {
       target: { value: '0977 123 456' },
     });
-    fireEvent.click(screen.getByRole('button', { name: 'Submit for manual review' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Submit payment for verification' }));
 
     await waitFor(() =>
       expect(fake.submitSubscriptionPayment).toHaveBeenCalledWith({
@@ -75,9 +75,10 @@ describe('manual subscription payment screen', () => {
         transactionReference: 'TXN-12345',
         payerPhone: '0977 123 456',
         paymentDate: expect.any(String),
+        amountPaidNgwee: 9999,
       })
     );
-    expect(screen.getByText('Free trial')).toBeTruthy();
-    expect(screen.getByText(/No subscription was activated/)).toBeTruthy();
+    expect(screen.getByText('Trial Active')).toBeTruthy();
+    expect(screen.getByText(/Payment submitted. Your status is Pending Verification/)).toBeTruthy();
   });
 });

@@ -19,11 +19,16 @@ describe('shared/subscriptionPaymentDomain', () => {
     ).toEqual({
       mtn: '0960 111 222',
       airtel: '0977 333 444',
+      mtnName: 'Mwelwa Bwalya',
+      airtelName: 'Ronisher Bwalya',
     });
 
-    expect(() =>
-      resolveServerPaymentNumbersFromEnv({ mtnNumber: '', airtelNumber: '0977333444' })
-    ).toThrow(/not configured/i);
+    expect(resolveServerPaymentNumbersFromEnv({ mtnNumber: '', airtelNumber: '' })).toEqual({
+      mtn: '+260962838581',
+      airtel: '+260778110879',
+      mtnName: 'Mwelwa Bwalya',
+      airtelName: 'Ronisher Bwalya',
+    });
     expect(() =>
       resolveServerPaymentNumbersFromEnv({
         mtnNumber: 'x'.repeat(50),
@@ -85,7 +90,7 @@ describe('shared/subscriptionPaymentDomain', () => {
       airtel: '0977333444',
       verification: 'manual',
     });
-    expect(ok.plans.monthly.priceNgwee).toBe(9900);
+    expect(ok.plans.monthly.priceNgwee).toBe(9999);
     expect(ok.plans.quarterly.priceNgwee).toBe(26900);
     expect(ok.plans.biannual.priceNgwee).toBe(49900);
   });
@@ -137,6 +142,7 @@ describe('shared/subscriptionPaymentDomain', () => {
       paymentDate: '2026-11-20',
       operationId: 'op-sub-1',
       expectedAmountNgwee: 26900,
+      paymentScreenshotData: null,
     });
 
     expect(() =>

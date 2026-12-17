@@ -64,9 +64,7 @@ describe('Pre-4 Benchmarks & Phase 4 Subscriptions / Manual Mobile-Money Payment
       (status === 'active' || status === 'trial'
         ? new Date(Date.now() + 30 * 86_400_000).toISOString()
         : new Date(Date.now() - 4 * 86_400_000).toISOString());
-    const initialSalesAccessIso =
-      options.salesAccessUntilIso ??
-      new Date(Date.parse(initialBaseIso) + 3 * 86_400_000).toISOString();
+    const initialSalesAccessIso = options.salesAccessUntilIso ?? initialBaseIso;
 
     await ctx.asServiceRole(async (tx) => {
       await tx.query(
@@ -483,7 +481,7 @@ describe('Pre-4 Benchmarks & Phase 4 Subscriptions / Manual Mobile-Money Payment
       })
     ).rejects.toThrow(/Verified shop session is required|Only the shop owner/i);
 
-    // 3. Client-supplied wrong expected amount rejected (server plan price is 9900 ngwee for monthly)
+    // 3. Client-supplied wrong expected amount rejected (server plan price is 9999 ngwee for monthly)
     await expect(
       ctx.asUser(shopA.owner, async (tx) => {
         await tx.query(
@@ -493,13 +491,13 @@ describe('Pre-4 Benchmarks & Phase 4 Subscriptions / Manual Mobile-Money Payment
       })
     ).rejects.toThrow(/amount does not match/i);
 
-    // 4. Valid submission locks (mtn, TXREF999) and records canonical 9900 ngwee
+    // 4. Valid submission locks (mtn, TXREF999) and records canonical 9999 ngwee
     const sub1 = await ctx.asUser(shopA.owner, async (tx) => {
       const r = await tx.query<{
         res: { id: string; status: string; amount_ngwee: number; idempotent: boolean };
       }>(
         `SELECT public.submit_subscription_payment(
-           $1::uuid, 'monthly', 'mtn', ' txref 999 ', '0966 123 456', to_char(now() AT TIME ZONE 'UTC', 'YYYY-MM-DD'), 'op-sub-a1', 9900
+           $1::uuid, 'monthly', 'mtn', ' txref 999 ', '0966 123 456', to_char(now() AT TIME ZONE 'UTC', 'YYYY-MM-DD'), 'op-sub-a1', 9999
          ) AS res`,
         [shopA.shopId]
       );
@@ -507,7 +505,7 @@ describe('Pre-4 Benchmarks & Phase 4 Subscriptions / Manual Mobile-Money Payment
     });
     expect(sub1).toMatchObject({
       status: 'pending',
-      amount_ngwee: 9900,
+      amount_ngwee: 9999,
       idempotent: false,
     });
 
@@ -515,7 +513,7 @@ describe('Pre-4 Benchmarks & Phase 4 Subscriptions / Manual Mobile-Money Payment
     const sub1Replay = await ctx.asUser(shopA.owner, async (tx) => {
       const r = await tx.query<{ res: { id: string; status: string; idempotent: boolean } }>(
         `SELECT public.submit_subscription_payment(
-           $1::uuid, 'monthly', 'mtn', 'txref999', '0966123456', to_char(now() AT TIME ZONE 'UTC', 'YYYY-MM-DD'), 'op-sub-a1', 9900
+           $1::uuid, 'monthly', 'mtn', 'txref999', '0966123456', to_char(now() AT TIME ZONE 'UTC', 'YYYY-MM-DD'), 'op-sub-a1', 9999
          ) AS res`,
         [shopA.shopId]
       );
@@ -616,14 +614,14 @@ describe('Pre-4 Benchmarks & Phase 4 Subscriptions / Manual Mobile-Money Payment
     expect(clampCheck.non_leap).toBe('2026-02-28T12:30:00Z');
     expect(clampCheck.leap).toBe('2028-02-29T12:30:00Z');
 
-    // Shop with existing future expiry on 2027-01-31T12:30:00Z -> 1 month approval stacks & clamps to 2027-02-28T12:30:00Z!
+    // Shop with existing future expiry on 2027-01-31T12:30:00Z -> 30-day approval stacks to 2027-03-02T12:30:00Z!
     const futureShop = await createShopWithPinState({
       name: 'Future Stacking Shop',
       withPinCredentials: true,
       sessionVerified: true,
       planStatus: 'active',
       planExpiryAtIso: '2027-01-31T12:30:00.000Z',
-      salesAccessUntilIso: '2027-02-03T12:30:00.000Z',
+      salesAccessUntilIso: '2027-01-31T12:30:00.000Z',
     });
 
     const stackPay = await ctx.asUser(futureShop.owner, async (tx) => {
@@ -654,10 +652,10 @@ describe('Pre-4 Benchmarks & Phase 4 Subscriptions / Manual Mobile-Money Payment
       '2027-01-31T12:30:00.000Z'
     );
     expect(new Date(stackApproved.subscription_expiry_at).toISOString()).toBe(
-      '2027-02-28T12:30:00.000Z'
+      '2027-03-02T12:30:00.000Z'
     );
     expect(new Date(stackApproved.sales_access_until).toISOString()).toBe(
-      '2027-03-03T12:30:00.000Z'
+      '2027-03-02T12:30:00.000Z'
     );
 
     // Idempotent replay of review_subscription_payment returns idempotent: true without adding another month!
@@ -670,7 +668,7 @@ describe('Pre-4 Benchmarks & Phase 4 Subscriptions / Manual Mobile-Money Payment
     });
     expect(stackApproveReplay.idempotent).toBe(true);
     expect(new Date(stackApproveReplay.subscription_expiry_at).toISOString()).toBe(
-      '2027-02-28T12:30:00.000Z'
+      '2027-03-02T12:30:00.000Z'
     );
 
     // Suspended shop payment approval does NOT lift suspension, but reactivating restores 'active'!
@@ -680,7 +678,7 @@ describe('Pre-4 Benchmarks & Phase 4 Subscriptions / Manual Mobile-Money Payment
       sessionVerified: true,
       planStatus: 'expired',
       planExpiryAtIso: '2026-10-01T00:00:00.000Z',
-      salesAccessUntilIso: '2026-10-04T00:00:00.000Z',
+      salesAccessUntilIso: '2026-10-01T00:00:00.000Z',
     });
 
     await ctx.asUser(adminAal2, async (tx) => {
@@ -728,7 +726,7 @@ describe('Pre-4 Benchmarks & Phase 4 Subscriptions / Manual Mobile-Money Payment
       return r.rows[0]!.res;
     });
     expect(ext1.idempotent).toBe(false);
-    expect(new Date(ext1.plan_expiry_at).toISOString()).toBe('2027-03-10T12:30:00.000Z');
+    expect(new Date(ext1.plan_expiry_at).toISOString()).toBe('2027-03-12T12:30:00.000Z');
 
     const ext1Replay = await ctx.asUser(adminAal2, async (tx) => {
       const r = await tx.query<{ res: { plan_expiry_at: string; idempotent: boolean } }>(
@@ -738,7 +736,7 @@ describe('Pre-4 Benchmarks & Phase 4 Subscriptions / Manual Mobile-Money Payment
       return r.rows[0]!.res;
     });
     expect(ext1Replay.idempotent).toBe(true);
-    expect(new Date(ext1Replay.plan_expiry_at).toISOString()).toBe('2027-03-10T12:30:00.000Z');
+    expect(new Date(ext1Replay.plan_expiry_at).toISOString()).toBe('2027-03-12T12:30:00.000Z');
 
     // Verify reconcile_subscriptions reports 0 differences across all shops!
     const cleanSubRecon = await ctx.asUser(adminAal2, async (tx) => {
@@ -773,7 +771,7 @@ describe('Pre-4 Benchmarks & Phase 4 Subscriptions / Manual Mobile-Money Payment
     await ctx.asServiceRole(async (tx) => {
       await tx.query(
         `UPDATE public.shops
-         SET sales_access_until = plan_expiry_at + interval '3 days'
+         SET sales_access_until = plan_expiry_at
          WHERE id = $1::uuid`,
         [futureShop.shopId]
       );

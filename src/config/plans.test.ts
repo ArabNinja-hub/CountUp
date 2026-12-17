@@ -49,18 +49,18 @@ describe('getSubscriptionInfo — trial', () => {
     expect(info.isWarningPeriod).toBe(true);
   });
 
-  it('falls into the grace period once the expiry day passes', () => {
+  it('shows Trial Expired once the expiry day passes', () => {
     const info = getSubscriptionInfo(fromNow(-(TRIAL_DURATION_DAYS + 1)));
-    expect(info.status).toBe('grace');
+    expect(info.status).toBe('trial_expired');
     expect(info.daysRemaining).toBe(-1);
-    expect(info.graceDaysRemaining).toBe(GRACE_PERIOD_DAYS - 1);
-    expect(info.canRecordSales).toBe(true);
+    expect(info.graceDaysRemaining).toBe(0);
+    expect(info.canRecordSales).toBe(false);
     expect(info.isWarningPeriod).toBe(false);
   });
 
-  it('is expired after the grace period ends', () => {
+  it('stays Trial Expired after the trial ends', () => {
     const info = getSubscriptionInfo(fromNow(-(TRIAL_DURATION_DAYS + GRACE_PERIOD_DAYS)));
-    expect(info.status).toBe('expired');
+    expect(info.status).toBe('trial_expired');
     expect(info.graceDaysRemaining).toBe(0);
     expect(info.canRecordSales).toBe(false);
   });
@@ -97,11 +97,11 @@ describe('getSubscriptionInfo — active plan', () => {
 });
 
 describe('getSubscriptionInfo — edge days', () => {
-  it('treats the exact expiry instant as grace, not active', () => {
+  it('treats the exact expiry instant as expired, not active', () => {
     const info = getSubscriptionInfo(fromNow(-10), fromNow(0), 'active');
     expect(info.daysRemaining).toBe(0);
-    expect(info.status).toBe('grace');
-    expect(info.canRecordSales).toBe(true);
+    expect(info.status).toBe('expired');
+    expect(info.canRecordSales).toBe(false);
   });
 
   it('still counts one day left in the last millisecond before expiry', () => {
@@ -111,18 +111,14 @@ describe('getSubscriptionInfo — edge days', () => {
     expect(info.status).toBe('active');
   });
 
-  it('keeps grace for the whole grace window and expires on its last instant', () => {
-    const lastGraceDay = getSubscriptionInfo(
-      fromNow(-10),
-      fromNow(-(GRACE_PERIOD_DAYS - 1)),
-      'active'
-    );
-    expect(lastGraceDay.status).toBe('grace');
-    expect(lastGraceDay.graceDaysRemaining).toBe(1);
+  it('has no grace window: access ends at the expiry instant', () => {
+    const beforeExpiry = getSubscriptionInfo(fromNow(-10), fromNow(1), 'active');
+    expect(beforeExpiry.status).toBe('active');
+    expect(beforeExpiry.graceDaysRemaining).toBe(0);
 
-    const afterGrace = getSubscriptionInfo(fromNow(-10), fromNow(-GRACE_PERIOD_DAYS), 'active');
-    expect(afterGrace.status).toBe('expired');
-    expect(afterGrace.canRecordSales).toBe(false);
+    const atExpiry = getSubscriptionInfo(fromNow(-10), fromNow(0), 'active');
+    expect(atExpiry.status).toBe('expired');
+    expect(atExpiry.canRecordSales).toBe(false);
   });
 
   it('reports a large negative balance for long-dead shops without throwing', () => {
@@ -144,10 +140,11 @@ describe('getSubscriptionInfo — edge days', () => {
 
 describe('getSubscriptionInfo — canRecordSales contract', () => {
   it.each([
-    ['trial', fromNow(0), undefined, true],
+    ['trial', fromNow(1), undefined, true],
     ['active', fromNow(10), 'active' as const, true],
-    ['grace', fromNow(-1), 'active' as const, true],
-    ['expired', fromNow(-10), 'active' as const, false],
+    ['expired', fromNow(-1), 'active' as const, false],
+    ['expired_at_zero', fromNow(0), 'active' as const, false],
+    ['trial_expired', fromNow(-1), 'trial' as const, false],
   ])('%s canRecordSales=%s', (_label, expiry, status, expected) => {
     const info = getSubscriptionInfo(fromNow(-60), expiry, status);
     expect(info.canRecordSales).toBe(expected);

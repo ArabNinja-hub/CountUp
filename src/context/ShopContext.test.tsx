@@ -488,7 +488,7 @@ afterEach(() => {
 });
 
 describe('CountUp integrated business and authentication flows (mock Firebase)', () => {
-  it('blocks new sales after the subscription and grace period expire without changing records', async () => {
+  it('blocks new sales after the subscription expires without changing records', async () => {
     const expiredShop = {
       ...shop,
       planStatus: 'active' as const,
@@ -509,7 +509,7 @@ describe('CountUp integrated business and authentication flows (mock Firebase)',
         profit: 1,
         paymentType: 'cash',
       })
-    ).rejects.toThrow(/New sales are locked/);
+    ).rejects.toThrow(/Your subscription has expired or this shop is read-only/);
     expect(current.pendingSyncCount).toBe(0);
   });
 
