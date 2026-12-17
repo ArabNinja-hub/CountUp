@@ -164,11 +164,7 @@ export function parseSubmitPaymentPayload(body: Record<string, unknown>): {
       typeof body.expectedAmountNgwee !== 'number' ||
       !Number.isSafeInteger(body.expectedAmountNgwee)
     ) {
-      throw new EdgeDomainError(
-        400,
-        'invalid_amount',
-        'Amount paid must be a whole ngwee value.'
-      );
+      throw new EdgeDomainError(400, 'invalid_amount', 'Amount paid must be a whole ngwee value.');
     }
     expectedAmountNgwee = body.expectedAmountNgwee;
   }

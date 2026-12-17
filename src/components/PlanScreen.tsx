@@ -143,7 +143,7 @@ export const PlanScreen: React.FC<PlanScreenProps> = ({ onClose }) => {
 
   const hasPendingPayment = Boolean(
     shop?.pendingPaymentId ||
-      subscriptionPayments.some((p) => p.shopId === shop?.id && p.status === 'pending')
+    subscriptionPayments.some((p) => p.shopId === shop?.id && p.status === 'pending')
   );
   const ownHistory = subscriptionPayments
     .filter((payment) => payment.shopId === shop?.id)
@@ -230,7 +230,10 @@ export const PlanScreen: React.FC<PlanScreenProps> = ({ onClose }) => {
     }
     const amountNumber = Number(amountPaid.replace(/,/g, '').trim());
     const amountNgwee = Math.round(amountNumber * 100);
-    if (!Number.isFinite(amountNumber) || amountNgwee !== Math.round(selectedPlan.priceKwacha * 100)) {
+    if (
+      !Number.isFinite(amountNumber) ||
+      amountNgwee !== Math.round(selectedPlan.priceKwacha * 100)
+    ) {
       notify('Amount paid must be K99.99', {
         kind: 'error',
         detail: 'CountUp Pro costs K99.99 for 30 days.',
@@ -361,9 +364,7 @@ export const PlanScreen: React.FC<PlanScreenProps> = ({ onClose }) => {
       </section>
 
       <section className="rounded-xl border border-emerald-800 bg-emerald-50 p-4">
-        <p className="text-xs font-bold uppercase tracking-wide text-emerald-800">
-          CountUp Pro
-        </p>
+        <p className="text-xs font-bold uppercase tracking-wide text-emerald-800">CountUp Pro</p>
         <div className="mt-1 flex flex-wrap items-end justify-between gap-2">
           <div>
             <p className="text-3xl font-black tabular-nums text-emerald-950">K99.99</p>
@@ -395,7 +396,10 @@ export const PlanScreen: React.FC<PlanScreenProps> = ({ onClose }) => {
         </div>
 
         {configError && (
-          <p role="alert" className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">
+          <p
+            role="alert"
+            className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900"
+          >
             {configError}
           </p>
         )}

@@ -69,9 +69,7 @@ export const SubscriptionExpiredScreen: React.FC<SubscriptionExpiredScreenProps>
         </div>
 
         <section className="rounded-2xl border border-emerald-800 bg-emerald-50 p-4">
-          <p className="text-xs font-bold uppercase tracking-wide text-emerald-800">
-            CountUp Pro
-          </p>
+          <p className="text-xs font-bold uppercase tracking-wide text-emerald-800">CountUp Pro</p>
           <p className="mt-1 text-3xl font-black tabular-nums text-emerald-950">K99.99</p>
           <p className="text-sm font-semibold text-emerald-900">per month · 30 days access</p>
           <p className="mt-2 text-xs text-emerald-950">

@@ -466,9 +466,7 @@ export function subscriptionPaymentRowToDomain(row: SubscriptionPaymentRow): Sub
     payerPhone: row.payer_phone,
     paymentDate: row.payment_date,
     amountNgwee,
-    ...(row.payment_screenshot_data
-      ? { paymentScreenshotData: row.payment_screenshot_data }
-      : {}),
+    ...(row.payment_screenshot_data ? { paymentScreenshotData: row.payment_screenshot_data } : {}),
     status: row.status,
     ...(row.rejection_reason ? { rejectionReason: row.rejection_reason } : {}),
     submittedAt: row.submitted_at,

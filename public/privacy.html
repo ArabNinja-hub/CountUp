@@ -1,81 +1,222 @@
 <!doctype html>
 <html lang="en">
-<head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Privacy Policy — CountUp Zambia</title>
-  <meta name="description" content="CountUp Zambia Privacy Policy" />
-  <style>
-    :root { color-scheme: light; }
-    * { box-sizing: border-box; }
-    body { margin: 0; background: #f8fafc; color: #0f172a; font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; line-height: 1.65; }
-    header { background: #064e3b; color: #fff; padding: 28px 20px; }
-    header .wrap, main { max-width: 820px; margin: 0 auto; }
-    header h1 { margin: 0 0 6px; font-size: 28px; }
-    header p { margin: 0; opacity: .85; font-size: 14px; }
-    main { padding: 28px 20px 48px; }
-    section { background: #fff; border: 1px solid #e2e8f0; border-radius: 14px; padding: 20px 22px; margin: 0 0 16px; }
-    h2 { margin: 0 0 10px; font-size: 18px; color: #064e3b; }
-    p { margin: 0 0 10px; font-size: 15px; }
-    p:last-child { margin-bottom: 0; }
-    footer { max-width: 820px; margin: 0 auto; padding: 0 20px 40px; color: #64748b; font-size: 13px; }
-    a { color: #047857; }
-  </style>
-</head>
-<body>
-  <header>
-    <div class="wrap">
-      <h1>Privacy Policy</h1>
-      <p>CountUp Zambia · Last updated: November 20, 2026</p>
-    </div>
-  </header>
-  <main>
-    <section>
-      <h2>Information We Collect &amp; Store</h2>
-      <p>Shop &amp; Account Information: Your shop/kiosk name and verified Zambian mobile number (+260) used for SMS one-time verification and account recovery.</p>
-      <p>Authentication Credentials (Hashed Only): Your 4-digit shop PIN and one-time recovery code are hashed with salted and peppered PBKDF2-HMAC-SHA256 (210,000 server iterations). Neither CountUp nor platform administrators can read your PIN or recovery code.</p>
-      <p>Sales, Stock, Credit &amp; Expense Records: Product names, integer ngwee buying/selling prices, stock quantities and movements, sales receipts, payment types (cash, Mobile Money, credit), optional customer credit book entries (names, phone numbers, balances, repayments), and business expenses.</p>
-      <p>Subscription Payment Submissions: When you submit a manual Mobile Money renewal, we store the selected plan, operator (MTN or Airtel), transaction reference, payer phone number, payment date, and review outcome. CountUp never asks for or stores your Mobile Money PIN.</p>
-      <p>Abuse-Prevention &amp; Audit Metadata: Salted SHA-256 hashes of phone numbers and IP addresses for SMS rate limiting, salted SHA-256 trial-eligibility hashes, session verification records, and administrative audit logs.</p>
-    </section>
-    <section>
-      <h2>How We Use Your Data</h2>
-      <p>Operate Your Shop Book: Record sales offline and online, track stock and profit in Zambian Kwacha, manage customer credit balances, and generate reports.</p>
-      <p>Multi-Device Sync &amp; New-Phone Sign-In: Sync queued offline entries to your shop database and let you sign in on a replacement phone after verifying both an SMS code and your 4-digit shop PIN (or recovery code).</p>
-      <p>Account Security &amp; Anti-Takeover Alerts: Detect SIM-swap attempts, enforce brute-force lockouts, send 72-hour PIN-reset warning SMS notices, and display security alerts on your active shop device.</p>
-      <p>Subscription Verification &amp; Legal Compliance: Verify manual subscription transfers, prevent duplicate reference reuse, and comply with applicable laws of the Republic of Zambia.</p>
-    </section>
-    <section>
-      <h2>Infrastructure &amp; Third-Party Processors</h2>
-      <p>Supabase (Database, Authentication, Realtime &amp; Edge Functions): Stores your PostgreSQL shop records, enforces Row-Level Security (RLS) per verified shop session, runs server-side Edge Functions, and delivers live sync wake-ups over TLS/WSS.</p>
-      <p>Cloudflare (Hosting, CDN, WAF &amp; Turnstile): Serves the CountUp web application through Cloudflare Pages, protects against DDoS and automated abuse, and verifies sign-in requests with Cloudflare Turnstile without tracking you across third-party ad networks.</p>
-      <p>SMS Gateway Provider (Africa’s Talking, Twilio, or configured Zambian SMS gateway): Delivers 6-digit one-time sign-in codes and urgent account-security SMS warnings to your +260 phone number.</p>
-      <p>Google Fonts: Serves the Plus Jakarta Sans and JetBrains Mono typefaces when online.</p>
-      <p>WhatsApp (Optional User Action): Only opens on your device when you tap "Send Reminder" for a credit customer; CountUp never accesses your WhatsApp contacts or messages.</p>
-    </section>
-    <section>
-      <h2>Data Storage, Retention &amp; Deletion</h2>
-      <p>Active &amp; Expired Shops: Your shop records are retained while your shop exists. If your trial or paid plan expires, new sales recording pauses, while your existing records remain viewable and exportable so you never lose your books while renewing.</p>
-      <p>Immediate Self-Service Deletion: Opening Settings → Account &amp; Access → Delete Shop (confirmed with your shop name and 4-digit PIN) immediately and permanently deletes your shop, items, sales, credit book, expenses, stock movements, and authentication sessions from Supabase, and clears local device storage.</p>
-      <p>What Remains After Deletion: To prevent repeated free-trial abuse and preserve financial audit integrity, only a non-reversible salted/peppered SHA-256 hash of the trial phone number (used_trial_phones, containing zero raw phone numbers) and minimal non-ledger audit metadata are retained.</p>
-      <p>Backups: Export a JSON or CSV copy regularly from Settings → Data &amp; Backups. Once you delete a shop, deleted shop records cannot be recovered.</p>
-    </section>
-    <section>
-      <h2>Your Rights (Zambia Data Protection Act No. 3 of 2021)</h2>
-      <p>Access &amp; Portability: Export your full shop history as JSON or CSV anytime from Settings → Data &amp; Backups or Reports, and restore supported backups into CountUp.</p>
-      <p>Correction: Edit products, customer details, expenses, or void eligible same-day sales directly in the app.</p>
-      <p>Erasure: Permanently delete your shop and its records at any time from Settings → Account &amp; Access → Delete Shop.</p>
-      <p>Session Control: Revoke access on any other signed-in phone immediately via Settings → Account &amp; Access → Sign Out All Other Devices.</p>
-    </section>
-    <section>
-      <h2>Children's Privacy &amp; Contact</h2>
-      <p>CountUp is intended for business use by adults (18+) and does not knowingly collect personal data from minors.</p>
-      <p>For assistance, open the in-app Help guide. CountUp complies with the Zambia Data Protection Act No. 3 of 2021.</p>
-    </section>
-  </main>
-  <footer>
-    <p>CountUp Zambia · Your data, your business, your control</p>
-    <p><a href="/">Open CountUp</a> · <a href="/terms.html">Terms of Service</a></p>
-  </footer>
-</body>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Privacy Policy — CountUp Zambia</title>
+    <meta name="description" content="CountUp Zambia Privacy Policy" />
+    <style>
+      :root {
+        color-scheme: light;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: #f8fafc;
+        color: #0f172a;
+        font-family:
+          system-ui,
+          -apple-system,
+          'Segoe UI',
+          Roboto,
+          Arial,
+          sans-serif;
+        line-height: 1.65;
+      }
+      header {
+        background: #064e3b;
+        color: #fff;
+        padding: 28px 20px;
+      }
+      header .wrap,
+      main {
+        max-width: 820px;
+        margin: 0 auto;
+      }
+      header h1 {
+        margin: 0 0 6px;
+        font-size: 28px;
+      }
+      header p {
+        margin: 0;
+        opacity: 0.85;
+        font-size: 14px;
+      }
+      main {
+        padding: 28px 20px 48px;
+      }
+      section {
+        background: #fff;
+        border: 1px solid #e2e8f0;
+        border-radius: 14px;
+        padding: 20px 22px;
+        margin: 0 0 16px;
+      }
+      h2 {
+        margin: 0 0 10px;
+        font-size: 18px;
+        color: #064e3b;
+      }
+      p {
+        margin: 0 0 10px;
+        font-size: 15px;
+      }
+      p:last-child {
+        margin-bottom: 0;
+      }
+      footer {
+        max-width: 820px;
+        margin: 0 auto;
+        padding: 0 20px 40px;
+        color: #64748b;
+        font-size: 13px;
+      }
+      a {
+        color: #047857;
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div class="wrap">
+        <h1>Privacy Policy</h1>
+        <p>CountUp Zambia · Last updated: November 20, 2026</p>
+      </div>
+    </header>
+    <main>
+      <section>
+        <h2>Information We Collect &amp; Store</h2>
+        <p>
+          Shop &amp; Account Information: Your shop/kiosk name and verified Zambian mobile number
+          (+260) used for SMS one-time verification and account recovery.
+        </p>
+        <p>
+          Authentication Credentials (Hashed Only): Your 4-digit shop PIN and one-time recovery code
+          are hashed with salted and peppered PBKDF2-HMAC-SHA256 (210,000 server iterations).
+          Neither CountUp nor platform administrators can read your PIN or recovery code.
+        </p>
+        <p>
+          Sales, Stock, Credit &amp; Expense Records: Product names, integer ngwee buying/selling
+          prices, stock quantities and movements, sales receipts, payment types (cash, Mobile Money,
+          credit), optional customer credit book entries (names, phone numbers, balances,
+          repayments), and business expenses.
+        </p>
+        <p>
+          Subscription Payment Submissions: When you submit a manual Mobile Money renewal, we store
+          the selected plan, operator (MTN or Airtel), transaction reference, payer phone number,
+          payment date, and review outcome. CountUp never asks for or stores your Mobile Money PIN.
+        </p>
+        <p>
+          Abuse-Prevention &amp; Audit Metadata: Salted SHA-256 hashes of phone numbers and IP
+          addresses for SMS rate limiting, salted SHA-256 trial-eligibility hashes, session
+          verification records, and administrative audit logs.
+        </p>
+      </section>
+      <section>
+        <h2>How We Use Your Data</h2>
+        <p>
+          Operate Your Shop Book: Record sales offline and online, track stock and profit in Zambian
+          Kwacha, manage customer credit balances, and generate reports.
+        </p>
+        <p>
+          Multi-Device Sync &amp; New-Phone Sign-In: Sync queued offline entries to your shop
+          database and let you sign in on a replacement phone after verifying both an SMS code and
+          your 4-digit shop PIN (or recovery code).
+        </p>
+        <p>
+          Account Security &amp; Anti-Takeover Alerts: Detect SIM-swap attempts, enforce brute-force
+          lockouts, send 72-hour PIN-reset warning SMS notices, and display security alerts on your
+          active shop device.
+        </p>
+        <p>
+          Subscription Verification &amp; Legal Compliance: Verify manual subscription transfers,
+          prevent duplicate reference reuse, and comply with applicable laws of the Republic of
+          Zambia.
+        </p>
+      </section>
+      <section>
+        <h2>Infrastructure &amp; Third-Party Processors</h2>
+        <p>
+          Supabase (Database, Authentication, Realtime &amp; Edge Functions): Stores your PostgreSQL
+          shop records, enforces Row-Level Security (RLS) per verified shop session, runs
+          server-side Edge Functions, and delivers live sync wake-ups over TLS/WSS.
+        </p>
+        <p>
+          Cloudflare (Hosting, CDN, WAF &amp; Turnstile): Serves the CountUp web application through
+          Cloudflare Pages, protects against DDoS and automated abuse, and verifies sign-in requests
+          with Cloudflare Turnstile without tracking you across third-party ad networks.
+        </p>
+        <p>
+          SMS Gateway Provider (Africa’s Talking, Twilio, or configured Zambian SMS gateway):
+          Delivers 6-digit one-time sign-in codes and urgent account-security SMS warnings to your
+          +260 phone number.
+        </p>
+        <p>Google Fonts: Serves the Plus Jakarta Sans and JetBrains Mono typefaces when online.</p>
+        <p>
+          WhatsApp (Optional User Action): Only opens on your device when you tap "Send Reminder"
+          for a credit customer; CountUp never accesses your WhatsApp contacts or messages.
+        </p>
+      </section>
+      <section>
+        <h2>Data Storage, Retention &amp; Deletion</h2>
+        <p>
+          Active &amp; Expired Shops: Your shop records are retained while your shop exists. If your
+          trial or paid plan expires, new sales recording pauses, while your existing records remain
+          viewable and exportable so you never lose your books while renewing.
+        </p>
+        <p>
+          Immediate Self-Service Deletion: Opening Settings → Account &amp; Access → Delete Shop
+          (confirmed with your shop name and 4-digit PIN) immediately and permanently deletes your
+          shop, items, sales, credit book, expenses, stock movements, and authentication sessions
+          from Supabase, and clears local device storage.
+        </p>
+        <p>
+          What Remains After Deletion: To prevent repeated free-trial abuse and preserve financial
+          audit integrity, only a non-reversible salted/peppered SHA-256 hash of the trial phone
+          number (used_trial_phones, containing zero raw phone numbers) and minimal non-ledger audit
+          metadata are retained.
+        </p>
+        <p>
+          Backups: Export a JSON or CSV copy regularly from Settings → Data &amp; Backups. Once you
+          delete a shop, deleted shop records cannot be recovered.
+        </p>
+      </section>
+      <section>
+        <h2>Your Rights (Zambia Data Protection Act No. 3 of 2021)</h2>
+        <p>
+          Access &amp; Portability: Export your full shop history as JSON or CSV anytime from
+          Settings → Data &amp; Backups or Reports, and restore supported backups into CountUp.
+        </p>
+        <p>
+          Correction: Edit products, customer details, expenses, or void eligible same-day sales
+          directly in the app.
+        </p>
+        <p>
+          Erasure: Permanently delete your shop and its records at any time from Settings → Account
+          &amp; Access → Delete Shop.
+        </p>
+        <p>
+          Session Control: Revoke access on any other signed-in phone immediately via Settings →
+          Account &amp; Access → Sign Out All Other Devices.
+        </p>
+      </section>
+      <section>
+        <h2>Children's Privacy &amp; Contact</h2>
+        <p>
+          CountUp is intended for business use by adults (18+) and does not knowingly collect
+          personal data from minors.
+        </p>
+        <p>
+          For assistance, open the in-app Help guide. CountUp complies with the Zambia Data
+          Protection Act No. 3 of 2021.
+        </p>
+      </section>
+    </main>
+    <footer>
+      <p>CountUp Zambia · Your data, your business, your control</p>
+      <p><a href="/">Open CountUp</a> · <a href="/terms.html">Terms of Service</a></p>
+    </footer>
+  </body>
 </html>

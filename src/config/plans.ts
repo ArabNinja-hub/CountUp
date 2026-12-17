@@ -1,8 +1,5 @@
 import { PlanConfig } from '../types';
-import {
-  SUBSCRIPTION_PLAN_TERMS,
-  TRIAL_DURATION_DAYS,
-} from '../../shared/subscriptionPlans';
+import { SUBSCRIPTION_PLAN_TERMS, TRIAL_DURATION_DAYS } from '../../shared/subscriptionPlans';
 
 /**
  * =====================================================================
@@ -49,13 +46,7 @@ export const SUBSCRIPTION_PLANS: Record<string, PlanConfig> = {
  * Helper to calculate subscription status and days remaining.
  */
 export type SubscriptionDisplayStatus =
-  | 'trial'
-  | 'trial_expired'
-  | 'pending_payment'
-  | 'active'
-  | 'expired'
-  | 'rejected'
-  | 'suspended';
+  'trial' | 'trial_expired' | 'pending_payment' | 'active' | 'expired' | 'rejected' | 'suspended';
 
 export type RenewalReminderStage = '7_days' | '3_days' | 'expiry_day' | null;
 
@@ -119,12 +110,9 @@ export function getSubscriptionInfo(
     status !== 'trial_expired' &&
     diffDays > 0 &&
     diffDays <= EXPIRY_WARNING_DAYS;
-  const canRecordSales =
-    !isDeactivated && currentStatus !== 'suspended' && hasPaidAccess;
+  const canRecordSales = !isDeactivated && currentStatus !== 'suspended' && hasPaidAccess;
   const renewalReminder =
-    status === 'trial' || status === 'active'
-      ? reminderStageFor(expiryMs, now)
-      : null;
+    status === 'trial' || status === 'active' ? reminderStageFor(expiryMs, now) : null;
 
   return {
     daysRemaining: diffDays,

@@ -1,13 +1,7 @@
 export type Language = 'en' | 'bem' | 'nya';
 
 export type PlanStatus =
-  | 'trial'
-  | 'trial_expired'
-  | 'pending_payment'
-  | 'active'
-  | 'expired'
-  | 'rejected'
-  | 'suspended';
+  'trial' | 'trial_expired' | 'pending_payment' | 'active' | 'expired' | 'rejected' | 'suspended';
 
 export type PlanBillingCycle = 'monthly' | 'quarterly' | 'biannual';
 
