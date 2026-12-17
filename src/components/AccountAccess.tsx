@@ -33,6 +33,9 @@ export const AccountAccess: React.FC<{ onClose: () => void }> = ({ onClose }) =>
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
 
+  const recoveryPhone = shop?.ownerPhone?.trim() ?? '';
+  const accountEmail = user?.email?.trim() ?? '';
+
   const handleSendRecoveryOtp = async () => {
     if (!shop) return;
     setError('');
@@ -139,16 +142,36 @@ export const AccountAccess: React.FC<{ onClose: () => void }> = ({ onClose }) =>
             <p className="font-bold">A different account is active on this device</p>
             <p className="mt-1">
               Keep this browser’s data safe ({pendingSyncCount} waiting). Sign out of the other
-              session or contact support before reconnecting <strong>{shop?.ownerPhone}</strong>.
+              session or contact support before reconnecting{' '}
+              <strong>{recoveryPhone || accountEmail}</strong>.
             </p>
+          </div>
+        ) : needsShopAccountRecovery && !recoveryPhone ? (
+          <div className="mt-4 space-y-3">
+            <div className="rounded-2xl border border-amber-200 bg-amber-50 p-3.5 text-xs leading-relaxed text-amber-950">
+              <p className="font-bold">Reconnect your shop account</p>
+              <p className="mt-1">
+                This shop signs in with email, not SMS. Close this window and sign in again with
+                your email and password to resume cloud sync. Your entries on this phone (
+                {pendingSyncCount} waiting) stay safe.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={onClose}
+              className="flex min-h-[46px] w-full items-center justify-center gap-2 rounded-xl bg-emerald-900 px-4 text-sm font-bold text-white hover:bg-emerald-950"
+            >
+              <KeyRound className="h-4 w-4" />
+              <span>Back to sign in</span>
+            </button>
           </div>
         ) : needsShopAccountRecovery ? (
           <div className="mt-4 space-y-3">
             <div className="rounded-2xl border border-amber-200 bg-amber-50 p-3.5 text-xs leading-relaxed text-amber-950">
               <p className="font-bold">Reconnect original shop phone</p>
               <p className="mt-1">
-                Verify <strong>{shop?.ownerPhone}</strong> by SMS to resume cloud sync without
-                losing any entries saved on this phone ({pendingSyncCount} waiting).
+                Verify <strong>{recoveryPhone}</strong> by SMS to resume cloud sync without losing
+                any entries saved on this phone ({pendingSyncCount} waiting).
               </p>
             </div>
 
@@ -168,7 +191,7 @@ export const AccountAccess: React.FC<{ onClose: () => void }> = ({ onClose }) =>
                   className="flex min-h-[46px] w-full items-center justify-center gap-2 rounded-xl bg-emerald-900 px-4 text-sm font-bold text-white hover:bg-emerald-950 disabled:opacity-50"
                 >
                   <Phone className="h-4 w-4" />
-                  <span>{busy ? 'Sending code…' : `Send SMS code to ${shop?.ownerPhone}`}</span>
+                  <span>{busy ? 'Sending code…' : `Send SMS code to ${recoveryPhone}`}</span>
                 </button>
               </div>
             ) : (
@@ -210,11 +233,21 @@ export const AccountAccess: React.FC<{ onClose: () => void }> = ({ onClose }) =>
             <div className="flex items-start gap-2.5 rounded-2xl border border-emerald-200 bg-emerald-50 p-3.5 text-xs text-emerald-950">
               <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-emerald-700" />
               <div className="space-y-1">
-                <p className="font-bold">Verified phone &amp; PIN protection active</p>
-                <p className="text-emerald-800">
-                  Verified phone:{' '}
-                  <span className="font-mono">{shop?.ownerPhone || user?.phone}</span>
+                <p className="font-bold">
+                  {recoveryPhone || user?.phone
+                    ? 'Verified phone & PIN protection active'
+                    : 'Verified email & PIN protection active'}
                 </p>
+                {recoveryPhone || user?.phone ? (
+                  <p className="text-emerald-800">
+                    Verified phone:{' '}
+                    <span className="font-mono">{recoveryPhone || user?.phone}</span>
+                  </p>
+                ) : (
+                  <p className="text-emerald-800">
+                    Verified email: <span className="font-mono">{accountEmail || 'Not set'}</span>
+                  </p>
+                )}
                 <p className="text-emerald-800">
                   Shop ID: <span className="font-mono text-[11px]">{shop?.id}</span>
                 </p>
@@ -224,8 +257,9 @@ export const AccountAccess: React.FC<{ onClose: () => void }> = ({ onClose }) =>
             <div className="flex items-start gap-2.5 rounded-2xl border border-slate-200 bg-slate-50 p-3.5 text-xs leading-relaxed text-slate-600">
               <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-emerald-700" />
               <p>
-                Signing in on a new phone requires both an SMS code and your 4-digit shop PIN (or
-                your written one-time recovery code). Unlocking on this phone works offline.
+                {recoveryPhone || user?.phone
+                  ? 'Signing in on a new phone requires both an SMS code and your 4-digit shop PIN (or your written one-time recovery code). Unlocking on this phone works offline.'
+                  : 'Signing in on a new device requires both an email code and your 4-digit shop PIN (or your written one-time recovery code). Unlocking on this phone works offline.'}
               </p>
             </div>
 

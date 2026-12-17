@@ -5,7 +5,7 @@ const steps = [
   {
     number: '01',
     title: 'Add a product',
-    detail: 'Open Stock, tap Add New Item, and save its price and quantity.',
+    detail: 'Open Stock, tap Add product, and save its price and quantity.',
   },
   {
     number: '02',
@@ -23,15 +23,16 @@ const topics = [
   {
     title: 'Create or open a shop',
     lines: [
-      'Choose New shop, verify your +260 phone number with the 6-digit SMS code, enter your shop name and a 4-digit PIN, and write down your one-time recovery code (CU-XXXX-XXXX-XXXX).',
-      'On a new or replacement phone, choose Log in, verify the 6-digit SMS code sent to your number, and enter your 4-digit shop PIN to unlock and sync your shop.',
+      'Choose New shop, enter your email address and a password, then enter the 6-digit code we send to your email. Enter your shop name, contact number and a 4-digit PIN, and write down your one-time recovery code (CU-XXXX-XXXX-XXXX).',
+      'You can also sign up with a +260 phone number and an SMS code instead of email.',
+      'On a new or replacement phone, choose Log in to Shop, sign in with your email and password (or a phone SMS code), and enter your 4-digit shop PIN to unlock and sync your shop.',
       'If you forget your PIN, use your saved one-time recovery code on the PIN screen. If both your PIN and recovery code are lost, support can start a 72-hour safety PIN reset.',
     ],
   },
   {
     title: 'Add and manage stock',
     lines: [
-      'Open Stock → Add New Item. Enter the name, selling price and how many you have. Add the buying price if you know it, then save.',
+      'Open Stock → Add product. Enter the name, selling price and how many you have. Add the buying price if you know it, then save.',
       'Use +5 or +10 next to an item to add stock. Use its action buttons to adjust, edit or archive it. Low stock is shown on Home and Stock.',
     ],
   },
@@ -64,7 +65,7 @@ const topics = [
       'If a payment or sale undo conflicts, tap Review and check the records on every device. Correct or cancel an entry only if it was a mistake. The original and your decision are kept in Data & backups → Sync review history.',
       'Real overpayments and refunds cannot yet be recorded. Leave the entry waiting and seek support; do not reduce a real payment just to clear sync. For a stock conflict, count the goods again and adjust stock.',
       'Use only one CountUp tab on this device. Another tab may wait until you close the first.',
-      'Do not clear browser data before queued offline entries finish syncing. If your cloud session expires while entries are waiting, re-verify your phone via SMS in Settings → Account & Access without losing queued entries.',
+      'Do not clear browser data before queued offline entries finish syncing. If your cloud session expires while entries are waiting, re-verify your account in Settings → Account & Access without losing queued entries.',
       'Settings → Data & Backups can export your shop as JSON or CSV, preview a backup file safely, and restore a CountUp v2 or legacy v1 JSON backup.',
     ],
   },
@@ -72,7 +73,7 @@ const topics = [
     title: 'Admin access',
     lines: [
       'Admin access must be granted to your authorized email account and requires 2-factor authentication (TOTP authenticator code) on every sign-in.',
-      'On the sign-in page, choose Platform admin sign-in, enter the authorized email and password, and enter your 6-digit authenticator code.',
+      'On the sign-in page, choose Admin sign in, enter the authorized email and password, and enter your 6-digit authenticator code.',
     ],
   },
 ];
