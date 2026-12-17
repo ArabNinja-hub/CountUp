@@ -1,7 +1,7 @@
 import { createClient } from 'npm:@supabase/supabase-js@2';
 
 // Sends CountUp account emails through Resend instead of the Supabase mailer:
-// - signup: 6-digit code to confirm a new account
+// - signup: 6-digit code to confirm a new account (and create it if needed)
 // - signin: 6-digit code to sign in
 // - recovery: password reset link
 //
@@ -152,6 +152,7 @@ Deno.serve(async (req) => {
     return json(400, { error: 'Invalid email type.', code: 'invalid_purpose' }, cors.headers);
   }
   const emailPurpose: Purpose = purpose;
+  const password = typeof body.password === 'string' ? body.password : '';
 
   const resendKey = Deno.env.get('RESEND_API_KEY') ?? '';
   const supabaseUrl = Deno.env.get('SUPABASE_URL') ?? '';
@@ -220,18 +221,24 @@ Deno.serve(async (req) => {
       cors.headers
     );
   }
-  if (!userState || userState === 'none') {
+  const needsNewAccount = !userState || userState === 'none';
+  if (needsNewAccount) {
     if (emailPurpose === 'recovery') {
+      // Do not reveal whether an account exists.
       return json(200, { ok: true, sent: false }, cors.headers);
     }
-    return json(
-      404,
-      {
-        error: 'No CountUp account uses this email. Create an account first.',
-        code: 'user_not_found',
-      },
-      cors.headers
-    );
+    // Supabase rolls back the account when its own mailer fails. For a new
+    // sign-up, create the account and the code here with the chosen password.
+    if (emailPurpose !== 'signup' || password.length < 12) {
+      return json(
+        404,
+        {
+          error: 'No CountUp account uses this email. Create an account first.',
+          code: 'user_not_found',
+        },
+        cors.headers
+      );
+    }
   }
 
   // Unconfirmed users get a signup confirmation code, so verifying it keeps
@@ -243,7 +250,7 @@ Deno.serve(async (req) => {
       ? {
           type: 'signup',
           email,
-          password: `${crypto.randomUUID()}Aa1!`,
+          password: needsNewAccount ? password : `${crypto.randomUUID()}Aa1!`,
           options: { redirectTo: APP_URL },
         }
       : { type: linkType, email, options: { redirectTo: APP_URL } }
