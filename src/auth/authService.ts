@@ -732,12 +732,14 @@ function appReturnUrl(): string {
  */
 async function sendAccountEmail(
   email: string,
-  purpose: 'signup' | 'signin' | 'recovery'
+  purpose: 'signup' | 'signin' | 'recovery',
+  password?: string
 ): Promise<{ sent: boolean }> {
   try {
     const result = await invokeEdgeFunction<{ ok: boolean; sent?: boolean }>('send-auth-email', {
       email,
       purpose,
+      ...(purpose === 'signup' && password ? { password } : {}),
     });
     return { sent: result?.sent !== false };
   } catch (err) {
@@ -771,6 +773,18 @@ function isCaptchaOrRateLimitError(error: { message?: string; status?: number } 
     lower.includes('security check') ||
     lower.includes('rate limit') ||
     lower.includes('too many')
+  );
+}
+
+/** True when sign-up failed only because the Supabase mailer could not send. */
+function isEmailSendFailure(message: string | undefined): boolean {
+  const lower = (message ?? '').toLowerCase();
+  return (
+    lower.includes('sending') ||
+    lower.includes('smtp') ||
+    lower.includes('email provider') ||
+    lower.includes('confirmation email') ||
+    lower.includes('confirmation mail')
   );
 }
 
@@ -879,7 +893,21 @@ export async function signUpWithShopEmail(
     },
   });
   if (error) {
-    throw new AuthServiceError(friendlySignUpError(error.message), error.code ?? 'signup_failed');
+    if (!isEmailSendFailure(error.message)) {
+      throw new AuthServiceError(friendlySignUpError(error.message), error.code ?? 'signup_failed');
+    }
+    // Supabase rolled the new account back because its mailer failed.
+    // Create the account and the code with our own sender instead.
+    try {
+      await sendAccountEmail(email, 'signup', password);
+    } catch (err) {
+      const detail =
+        err instanceof AuthServiceError
+          ? err.message
+          : 'We could not send the code email right now. Try again in a minute.';
+      throw new AuthServiceError(detail, err instanceof AuthServiceError ? err.code : 'email_code_failed');
+    }
+    return { needsEmailCode: true, identity: null };
   }
   const identity = mapSessionToIdentity(data.session);
   const needsEmailCode = !identity;

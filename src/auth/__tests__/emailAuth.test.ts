@@ -139,6 +139,18 @@ describe('email sign-in', () => {
     });
   });
 
+  it('creates the account with our own sender when Supabase sign-up fails to send its email', async () => {
+    authMock.signUp.mockResolvedValue({
+      data: { session: null, user: null },
+      error: { message: 'Error sending confirmation email', code: 'unexpected_failure' },
+    });
+    const result = await signUpWithShopEmail('keeper@shop.co.zm', 'long-enough-pass');
+    expect(result.needsEmailCode).toBe(true);
+    expect(functionsMock.invoke).toHaveBeenCalledWith('send-auth-email', {
+      body: { email: 'keeper@shop.co.zm', purpose: 'signup', password: 'long-enough-pass' },
+    });
+  });
+
   it('tells the user when the sign-up code email could not be sent', async () => {
     authMock.signUp.mockResolvedValue({ data: { session: null, user: null }, error: null });
     functionsMock.invoke.mockResolvedValue({
