@@ -236,7 +236,7 @@ try {
           transaction_reference: `REF-${shopId.slice(0, 8).toUpperCase()}`,
           payer_phone: phone,
           payment_date: '2026-11-20',
-          amount_ngwee: 9900,
+          amount_ngwee: 9999,
           status: 'pending',
         })
       ).error
@@ -1196,11 +1196,11 @@ try {
     p_payer_phone: '0966123456',
     p_payment_date: todayUtcDate,
     p_operation_id: 'ci_p4_sub_c1',
-    p_expected_amount_ngwee: 9900,
+    p_expected_amount_ngwee: 9999,
   });
   assert.ifError(payC1Err);
   assert.equal(payC1.status, 'pending');
-  assert.equal(payC1.amount_ngwee, 9900);
+  assert.equal(payC1.amount_ngwee, 9999);
 
   // Duplicate reference on same network rejected
   const { error: dupRefErr } = await clientD.rpc('submit_subscription_payment', {
@@ -1247,7 +1247,7 @@ try {
     p_payer_phone: '0977123456',
     p_payment_date: todayUtcDate,
     p_operation_id: 'ci_p4_sub_d1',
-    p_expected_amount_ngwee: 9900,
+    p_expected_amount_ngwee: 9999,
   });
   assert.ifError(payD1Err);
 
