@@ -17,7 +17,7 @@ import {
 } from 'lucide-react';
 import { authCopy } from '../i18n/screenText';
 import { emailAuthCopy } from '../i18n/emailAuthText';
-import type { ShopUnlockStatus } from '../auth/authService';
+import { hasOpenedPasswordRecoveryLink, type ShopUnlockStatus } from '../auth/authService';
 import type { PendingPinResetSummary } from '../../shared/edgeAuthDomain';
 import { LegalPages } from './LegalPages';
 import { AdminLoginPanel } from './AdminLoginPanel';
@@ -113,7 +113,9 @@ export const AuthScreen: React.FC<{ onOpenHelp: () => void; onAdminSignedIn: () 
   } = useShop();
 
   const [isRegistering, setIsRegistering] = useState(true);
-  const [step, setStep] = useState<CloudAuthStep>('email');
+  const [step, setStep] = useState<CloudAuthStep>(() =>
+    hasOpenedPasswordRecoveryLink() ? 'new_password' : 'email'
+  );
   const [pendingPinReset, setPendingPinReset] = useState<PendingPinResetSummary | null>(null);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -142,9 +144,10 @@ export const AuthScreen: React.FC<{ onOpenHelp: () => void; onAdminSignedIn: () 
   const e = emailAuthCopy[language] ?? emailAuthCopy.en;
 
   // A password reset link from the email opens this screen with `type=recovery`.
+  // Supabase clears the URL hash on load, so the remembered flag covers that.
   useEffect(() => {
     const hash = typeof window === 'undefined' ? '' : window.location.hash;
-    if (hash.includes('type=recovery')) {
+    if (hasOpenedPasswordRecoveryLink() || hash.includes('type=recovery')) {
       setStep('new_password');
     }
   }, []);

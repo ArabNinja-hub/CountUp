@@ -5,6 +5,10 @@
 
 import React, { useState, useEffect, useCallback } from 'react';
 import { ShopProvider, useShop } from './context/ShopContext';
+import {
+  hasOpenedPasswordRecoveryLink,
+  subscribeToPasswordRecovery,
+} from './auth/authService';
 import { Header } from './components/Header';
 import { Sidebar } from './components/Sidebar';
 import { Navigation } from './components/Navigation';
@@ -53,6 +57,12 @@ const MainAppContent: React.FC = () => {
   } = useShop();
 
   const { notify } = useToast();
+  // A password reset link signs the person in through Supabase. Keep the
+  // "set a new password" screen open until the new password is saved.
+  const [isPasswordRecovery, setIsPasswordRecovery] = useState<boolean>(() =>
+    hasOpenedPasswordRecoveryLink()
+  );
+  useEffect(() => subscribeToPasswordRecovery(setIsPasswordRecovery), []);
   const [isPlanOpen, setIsPlanOpen] = useState(false);
   const [addProductFromHome, setAddProductFromHome] = useState(false);
   const [isAdminOpen, setIsAdminOpen] = useState(false);
@@ -200,7 +210,7 @@ const MainAppContent: React.FC = () => {
     );
   }
 
-  if (!shop || isScreenLocked) {
+  if (!shop || isScreenLocked || isPasswordRecovery) {
     return withHelp(
       <AuthScreen onOpenHelp={openHelp} onAdminSignedIn={() => setIsAdminOpen(true)} />
     );
