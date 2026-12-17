@@ -84,6 +84,26 @@ afterEach(() => {
 });
 
 describe('Admin authorization and guide routing', () => {
+  it('keeps records visible in read-only mode when the subscription has expired', () => {
+    vi.mocked(useShop).mockReturnValue({
+      ...state(),
+      shop: { id: 'shop', name: 'My Shop' },
+      subscription: {
+        status: 'expired',
+        canRecordSales: false,
+        daysRemaining: 0,
+      },
+      t: {
+        planExpired: 'Plan Expired',
+        payNow: 'Pay Now with Mobile Money',
+      },
+    } as unknown as ReturnType<typeof useShop>);
+    render(<App />);
+    expect(screen.getByRole('heading', { name: 'Shop home' })).toBeTruthy();
+    expect(screen.getByRole('status', { name: 'Read-only mode' })).toBeTruthy();
+    expect(screen.getByText(/records are safe and open in read-only mode/i)).toBeTruthy();
+  });
+
   it('keeps the shop mounted but inaccessible during deletion so a failure can be shown', () => {
     const current = { ...state(), shop: { id: 'shop', name: 'My Shop' } } as ReturnType<
       typeof useShop
