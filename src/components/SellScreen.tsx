@@ -10,11 +10,8 @@ import {
   Sparkles,
   Trash2,
   Lock,
-  Smartphone,
-  Banknote,
   CheckCircle2,
   Receipt,
-  HandCoins,
   UserRound,
 } from 'lucide-react';
 import { Item, PaymentType, Customer } from '../types';
@@ -29,6 +26,7 @@ import {
 import { addKwacha, localDateKey, multiplyKwacha, parseKwachaToNgwee } from '../utils/money';
 import { summarizeLedger } from '../utils/ledger';
 import { sellCopy } from '../i18n/screenText';
+import { productVisual } from '../utils/productVisual';
 
 interface CartItem {
   item: Item;
@@ -343,63 +341,56 @@ export const SellScreen: React.FC<SellScreenProps> = ({ onOpenPlan, onGoToStock 
         <label className="block text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-1.5">
           {c.payQuestion}
         </label>
-        <div className="grid grid-cols-3 gap-2">
-          <button
-            type="button"
-            onClick={() => {
-              setPaymentType('cash');
-              setCreditError('');
-            }}
-            aria-pressed={paymentType === 'cash'}
-            className={`min-h-[44px] py-2 px-2 rounded-xl text-xs font-bold transition-all flex flex-col items-center justify-center gap-0.5 border ${
-              paymentType === 'cash'
-                ? 'bg-emerald-800 text-white border-emerald-800 shadow-xs ring-1 ring-emerald-700'
-                : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
-            }`}
-          >
-            <Banknote
-              className={`w-4 h-4 ${paymentType === 'cash' ? 'text-emerald-300' : 'text-emerald-600'}`}
-            />
-            <span>{t.paidCash}</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => {
-              setPaymentType('momo');
-              setCreditError('');
-            }}
-            aria-pressed={paymentType === 'momo'}
-            className={`min-h-[44px] py-2 px-2 rounded-xl text-xs font-bold transition-all flex flex-col items-center justify-center gap-0.5 border ${
-              paymentType === 'momo'
-                ? 'bg-sky-800 text-white border-sky-800 shadow-xs ring-1 ring-sky-700'
-                : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
-            }`}
-          >
-            <Smartphone
-              className={`w-4 h-4 ${paymentType === 'momo' ? 'text-sky-300' : 'text-sky-600'}`}
-            />
-            <span>{t.paidMomo}</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => {
-              setPaymentType('credit');
-              setCreditError('');
-            }}
-            aria-pressed={paymentType === 'credit'}
-            className={`min-h-[44px] py-2 px-2 rounded-xl text-xs font-bold transition-all flex flex-col items-center justify-center gap-0.5 border ${
-              paymentType === 'credit'
-                ? 'bg-amber-800 text-white border-amber-800 shadow-xs ring-1 ring-amber-700'
-                : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
-            }`}
-          >
-            <HandCoins
-              className={`w-4 h-4 ${paymentType === 'credit' ? 'text-amber-300' : 'text-amber-600'}`}
-            />
-            <span>{t.onCredit}</span>
-          </button>
+        <div className="grid grid-cols-3 gap-1.5">
+          {(
+            [
+              {
+                id: 'cash',
+                label: t.paidCash,
+                active: 'border-emerald-500 bg-emerald-50 text-emerald-900',
+                dot: 'bg-emerald-700',
+              },
+              {
+                id: 'momo',
+                label: t.paidMomo,
+                active: 'border-sky-500 bg-sky-50 text-sky-900',
+                dot: 'bg-sky-700',
+              },
+              {
+                id: 'credit',
+                label: t.onCredit,
+                active: 'border-amber-500 bg-amber-50 text-amber-900',
+                dot: 'bg-amber-600',
+              },
+            ] as const
+          ).map((option) => {
+            const selected = paymentType === option.id;
+            return (
+              <button
+                key={option.id}
+                type="button"
+                onClick={() => {
+                  setPaymentType(option.id);
+                  setCreditError('');
+                }}
+                aria-pressed={selected}
+                className={`flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border px-1.5 py-2 text-[11px] font-bold transition-all ${
+                  selected
+                    ? option.active + ' shadow-xs'
+                    : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
+                }`}
+              >
+                <span
+                  className={`flex h-3.5 w-3.5 shrink-0 items-center justify-center rounded-full border ${
+                    selected ? 'border-transparent ' + option.dot : 'border-slate-300 bg-white'
+                  }`}
+                >
+                  {selected && <span className="h-1.5 w-1.5 rounded-full bg-white" />}
+                </span>
+                <span>{option.label}</span>
+              </button>
+            );
+          })}
         </div>
         <p className="mt-1.5 text-[11px] leading-snug text-slate-500">
           {paymentType === 'cash' && c.cashNow}
@@ -427,7 +418,7 @@ export const SellScreen: React.FC<SellScreenProps> = ({ onOpenPlan, onGoToStock 
                   value={cashTendered}
                   onChange={(event) => setCashTendered(sanitizeMoneyInput(event.target.value))}
                   placeholder={totalAmount.toFixed(2)}
-                  className="min-h-11 w-full rounded-md border border-slate-300 bg-white py-2 pl-8 pr-3 text-base text-slate-900 focus:border-emerald-700 focus:outline-none focus:ring-1 focus:ring-emerald-700"
+                  className="min-h-11 w-full rounded-xl border border-slate-300 bg-white py-2 pl-8 pr-3 text-base text-slate-900 focus:border-emerald-600 focus:outline-none focus:ring-2 focus:ring-emerald-600/30"
                 />
               </span>
             </label>
@@ -683,10 +674,7 @@ export const SellScreen: React.FC<SellScreenProps> = ({ onOpenPlan, onGoToStock 
   return (
     <div className="w-full space-y-4">
       <div>
-        <p className="text-xs font-bold uppercase tracking-[0.12em] text-emerald-700">
-          {c.eyebrow}
-        </p>
-        <h1 className="mt-1 text-xl font-semibold tracking-tight text-slate-950">{c.title}</h1>
+        <h1 className="text-2xl font-extrabold tracking-tight text-slate-950">{c.title}</h1>
         <p className="mt-1 text-sm text-slate-500">{c.subtitle}</p>
       </div>
       {/* Top Warning Banner if the shop is suspended by the platform owner */}
@@ -719,7 +707,7 @@ export const SellScreen: React.FC<SellScreenProps> = ({ onOpenPlan, onGoToStock 
         </div>
       )}
 
-      <details className="mb-4 rounded-2xl border border-slate-200 bg-white px-3 shadow-xs">
+      <details className="mb-4 rounded-2xl border border-emerald-200/70 bg-emerald-50/60 px-3 shadow-xs">
         <summary className="flex min-h-[44px] cursor-pointer items-center justify-between gap-3 py-2 text-sm font-bold text-slate-700">
           <span>{c.todaySummary}</span>
           <span className="text-xs font-semibold text-slate-500">
@@ -727,7 +715,7 @@ export const SellScreen: React.FC<SellScreenProps> = ({ onOpenPlan, onGoToStock 
           </span>
         </summary>
         <div className="grid grid-cols-2 gap-2 pb-3 sm:grid-cols-4">
-          <div className="bg-white border border-slate-200/90 rounded-xl px-3 py-2 shadow-xs">
+          <div className="rounded-xl border border-emerald-100 bg-white px-3 py-2 shadow-xs">
             <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
               {c.todayCol}
             </span>
@@ -736,7 +724,7 @@ export const SellScreen: React.FC<SellScreenProps> = ({ onOpenPlan, onGoToStock 
             </p>
             <span className="text-[10px] text-slate-500">{c.salesCount(today.count)}</span>
           </div>
-          <div className="bg-white border border-slate-200/90 rounded-xl px-3 py-2 shadow-xs">
+          <div className="rounded-xl border border-emerald-100 bg-white px-3 py-2 shadow-xs">
             <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
               {c.cashMomo}
             </span>
@@ -745,7 +733,7 @@ export const SellScreen: React.FC<SellScreenProps> = ({ onOpenPlan, onGoToStock 
             </p>
             <span className="text-[10px] text-slate-500">{c.receivedNote}</span>
           </div>
-          <div className="bg-white border border-slate-200/90 rounded-xl px-3 py-2 shadow-xs">
+          <div className="rounded-xl border border-emerald-100 bg-white px-3 py-2 shadow-xs">
             <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
               {c.creditCol}
             </span>
@@ -754,7 +742,7 @@ export const SellScreen: React.FC<SellScreenProps> = ({ onOpenPlan, onGoToStock 
             </p>
             <span className="text-[10px] text-slate-500">{c.newCredit}</span>
           </div>
-          <div className="bg-emerald-900 border border-emerald-800 rounded-xl px-3 py-2 shadow-xs">
+          <div className="rounded-xl border border-emerald-800 bg-emerald-900 px-3 py-2 shadow-xs">
             <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-300">
               {c.profitCol}
             </span>
@@ -773,7 +761,7 @@ export const SellScreen: React.FC<SellScreenProps> = ({ onOpenPlan, onGoToStock 
         {/* Left Column: Search & Catalog */}
         <div className="lg:col-span-7 xl:col-span-8 space-y-3">
           {/* Search Header */}
-          <div className="bg-white rounded-2xl border border-slate-200/80 p-3 shadow-xs">
+          <div className="rounded-2xl border border-slate-200/90 bg-white p-2.5 shadow-xs">
             <div className="relative">
               <Search className="absolute left-3.5 top-3 w-4 h-4 text-slate-400" />
               <input
@@ -850,6 +838,8 @@ export const SellScreen: React.FC<SellScreenProps> = ({ onOpenPlan, onGoToStock 
                 const isLowStock = item.quantity <= item.lowStockThreshold;
                 const isOutOfStock = item.quantity === 0;
 
+                const visual = productVisual(item.name, item.id);
+
                 return (
                   <div
                     key={item.id}
@@ -864,71 +854,81 @@ export const SellScreen: React.FC<SellScreenProps> = ({ onOpenPlan, onGoToStock 
                         addToCart(item);
                       }
                     }}
-                    className={`relative p-3 rounded-2xl border text-left flex flex-col justify-between transition-all select-none min-h-[120px] focus-visible:outline-2 focus-visible:outline-emerald-600 ${
+                    className={`relative flex min-h-[132px] flex-col justify-between rounded-2xl border p-3 text-left transition-all select-none focus-visible:outline-2 focus-visible:outline-emerald-600 ${
                       isOutOfStock
-                        ? 'bg-slate-50 border-slate-200 opacity-60 cursor-not-allowed'
+                        ? 'cursor-not-allowed border-slate-200 bg-slate-50 opacity-60'
                         : inCart
-                          ? 'bg-emerald-50/70 border-emerald-600 shadow-xs ring-1 ring-emerald-600'
-                          : 'bg-white border-slate-200/90 hover:border-emerald-300 hover:shadow-xs cursor-pointer'
+                          ? 'border-emerald-500 bg-emerald-50/70 shadow-sm ring-2 ring-emerald-500/15'
+                          : 'cursor-pointer border-slate-200/90 bg-white shadow-xs hover:border-emerald-300'
                     }`}
                   >
                     <div>
-                      {/* Name */}
-                      <h3 className="font-bold text-sm text-slate-900 leading-snug line-clamp-2">
+                      <div className="flex items-start justify-between gap-2">
+                        <span
+                          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-sm font-extrabold text-white shadow-xs"
+                          style={{ backgroundColor: visual.color }}
+                          aria-hidden="true"
+                        >
+                          {visual.letter}
+                        </span>
+                        {inCart && (
+                          <span className="flex h-6 min-w-6 items-center justify-center rounded-full bg-emerald-800 px-1.5 text-[11px] font-extrabold tabular-nums text-white">
+                            {inCart.quantity}
+                          </span>
+                        )}
+                      </div>
+                      <h3 className="mt-2 line-clamp-2 text-sm font-bold leading-snug text-slate-900">
                         {item.name}
                       </h3>
-
-                      {/* Stock Tag */}
-                      <div className="mt-1 flex items-center">
+                      <div className="mt-0.5 flex items-center">
                         {isOutOfStock ? (
-                          <span className="text-[10px] font-semibold text-rose-700 bg-rose-50 px-1.5 py-0.5 rounded border border-rose-200">
+                          <span className="rounded border border-rose-200 bg-rose-50 px-1.5 py-0.5 text-[10px] font-semibold text-rose-700">
                             {t.outOfStock}
                           </span>
                         ) : isLowStock ? (
-                          <span className="text-[10px] font-semibold text-amber-800 bg-amber-50 px-1.5 py-0.5 rounded border border-amber-200 flex items-center space-x-1">
-                            <AlertTriangle className="w-2.5 h-2.5 text-amber-700" />
+                          <span className="flex items-center space-x-1 rounded border border-amber-200 bg-amber-50 px-1.5 py-0.5 text-[10px] font-semibold text-amber-800">
+                            <AlertTriangle className="h-2.5 w-2.5 text-amber-700" />
                             <span>{c.lowLeft(item.quantity)}</span>
                           </span>
                         ) : (
-                          <span className="text-[10px] text-slate-500 font-medium">
+                          <span className="text-[10px] font-medium text-slate-500">
                             {item.quantity} {t.stockLeft}
                           </span>
                         )}
                       </div>
                     </div>
 
-                    {/* Price and Cart Stepper */}
-                    <div className="mt-3 pt-2 border-t border-slate-100 flex items-center justify-between">
-                      <span className="text-base font-extrabold text-emerald-900 tracking-tight tabular-nums">
+                    <div className="mt-2 flex items-center justify-between border-t border-slate-100 pt-2">
+                      <span className="text-base font-extrabold tracking-tight text-emerald-900 tabular-nums">
                         {formatKwachaCompact(item.sellingPrice)}
                       </span>
 
                       {inCart ? (
                         <div
-                          className="flex items-center space-x-1 bg-emerald-800 text-white rounded-lg p-0.5"
+                          className="flex items-center space-x-1 rounded-lg bg-emerald-800 p-0.5 text-white"
                           onClick={(e) => e.stopPropagation()}
                         >
                           <button
                             onClick={() => removeFromCart(item.id)}
-                            className="w-6 h-6 flex items-center justify-center rounded hover:bg-emerald-900 active:scale-95"
+                            className="flex h-6 w-6 items-center justify-center rounded hover:bg-emerald-900 active:scale-95"
                             aria-label="Decrease quantity"
                           >
-                            <Minus className="w-3.5 h-3.5" />
+                            <Minus className="h-3.5 w-3.5" />
                           </button>
-                          <span className="text-xs font-extrabold px-1 min-w-[18px] text-center tabular-nums">
+                          <span className="min-w-[18px] px-1 text-center text-xs font-extrabold tabular-nums">
                             {inCart.quantity}
                           </span>
                           <button
                             onClick={() => addToCart(item)}
-                            className="w-6 h-6 flex items-center justify-center rounded hover:bg-emerald-900 active:scale-95"
+                            className="flex h-6 w-6 items-center justify-center rounded hover:bg-emerald-900 active:scale-95"
                             aria-label="Increase quantity"
                           >
-                            <Plus className="w-3.5 h-3.5" />
+                            <Plus className="h-3.5 w-3.5" />
                           </button>
                         </div>
                       ) : (
-                        <div className="w-7 h-7 rounded-lg bg-emerald-50 text-emerald-800 border border-emerald-200 flex items-center justify-center">
-                          <Plus className="w-4 h-4 font-bold" />
+                        <div className="flex h-7 w-7 items-center justify-center rounded-lg border border-emerald-200 bg-emerald-50 text-emerald-800">
+                          <Plus className="h-4 w-4 font-bold" />
                         </div>
                       )}
                     </div>
@@ -941,7 +941,7 @@ export const SellScreen: React.FC<SellScreenProps> = ({ onOpenPlan, onGoToStock 
 
         {/* Right Column (Desktop): Sticky Current Order Panel */}
         <div className="hidden lg:block lg:col-span-5 xl:col-span-4 sticky top-16">
-          <div className="bg-white rounded-2xl border border-slate-200/90 shadow-sm p-4 space-y-4">
+          <div className="space-y-4 rounded-2xl border border-slate-200/90 bg-white p-4 shadow-xs">
             <div className="flex items-center justify-between pb-3 border-b border-slate-100">
               <div className="flex items-center space-x-2">
                 <Receipt className="w-4 h-4 text-emerald-800" />
@@ -1055,8 +1055,8 @@ export const SellScreen: React.FC<SellScreenProps> = ({ onOpenPlan, onGoToStock 
       {/* Mobile-Only Drawer / Bottom Sheet when cart has items */}
       <div className="lg:hidden">
         {cart.length > 0 && (
-          <div className="fixed bottom-16 left-0 right-0 z-30 bg-white border-t border-slate-200 shadow-[0_-8px_24px_rgba(0,0,0,0.12)] max-w-lg mx-auto rounded-t-2xl px-4 pt-3 pb-4 max-h-[72vh] overflow-y-auto overscroll-contain">
-            <div className="w-10 h-1 bg-slate-200 rounded-full mx-auto mb-2" />
+          <div className="fixed bottom-16 left-0 right-0 z-30 mx-auto max-h-[72vh] max-w-lg overflow-y-auto overscroll-contain rounded-t-3xl border-t border-slate-200 bg-white px-4 pt-3 pb-4 shadow-[0_-10px_30px_rgba(15,23,42,0.16)]">
+            <div className="mx-auto mb-2.5 h-1 w-10 rounded-full bg-slate-200" />
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex shrink-0 items-center gap-2">
                 <span className="whitespace-nowrap bg-emerald-100 text-emerald-800 text-xs font-extrabold px-2 py-0.5 rounded-md">
@@ -1159,16 +1159,16 @@ export const SellScreen: React.FC<SellScreenProps> = ({ onOpenPlan, onGoToStock 
       {lastCompletedSale && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/40 backdrop-blur-xs">
           <div className="bg-white rounded-3xl p-6 max-w-sm w-full text-center shadow-2xl border border-slate-200 animate-in fade-in zoom-in-95">
-            <div className="w-14 h-14 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center mx-auto mb-3">
-              <CheckCircle2 className="w-8 h-8" />
+            <div className="mx-auto mb-3 flex h-16 w-16 items-center justify-center rounded-full bg-emerald-100 text-emerald-700">
+              <CheckCircle2 className="h-9 w-9" />
             </div>
-            <h3 className="text-lg font-black text-slate-900 tracking-tight">{c.saleRecorded}</h3>
+            <h3 className="text-xl font-black tracking-tight text-slate-900">{c.saleRecorded}</h3>
             {lastCompletedSale.receiptNumber && (
               <p className="mt-1 text-[10px] text-slate-500 break-all">
                 {c.receiptNo(lastCompletedSale.receiptNumber)}
               </p>
             )}
-            <p className="text-2xl font-black text-emerald-800 my-1 tabular-nums">
+            <p className="my-1.5 text-4xl font-black tabular-nums text-emerald-800">
               {formatKwacha(lastCompletedSale.total)}
             </p>
             <p className="text-xs text-slate-500 mb-2">
@@ -1187,7 +1187,7 @@ export const SellScreen: React.FC<SellScreenProps> = ({ onOpenPlan, onGoToStock 
 
             <button
               onClick={() => setLastCompletedSale(null)}
-              className="w-full bg-emerald-800 hover:bg-emerald-900 text-white font-bold text-xs py-3 rounded-xl transition-colors cursor-pointer"
+              className="min-h-[48px] w-full cursor-pointer rounded-xl bg-emerald-800 py-3.5 text-sm font-bold text-white transition-colors hover:bg-emerald-900"
             >
               {c.continueSelling}
             </button>
