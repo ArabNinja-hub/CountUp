@@ -43,7 +43,7 @@
   }
   /* Keep tall dialog cards inside the screen so they can scroll. */
   @media (max-width: 767px) {
-    .fixed.inset-0 > .bg-white {
+    .fixed.inset-0 > .bg-white:not(.settings-drawer) {
       max-height: 90dvh;
       overflow-y: auto;
     }

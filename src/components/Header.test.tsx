@@ -3,6 +3,7 @@ import React from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { Header } from './Header';
+import { readFileSync } from 'node:fs';
 
 vi.mock('../context/ShopContext', () => ({
   useShop: () => ({
@@ -30,6 +31,12 @@ afterEach(() => {
 });
 
 describe('settings drawer', () => {
+  it('excludes the full-height drawer from the mobile dialog height limit', () => {
+    expect(readFileSync('src/index.css', 'utf8')).toContain(
+      '.fixed.inset-0 > .bg-white:not(.settings-drawer)'
+    );
+  });
+
   it('opens as a dialog, traps keyboard focus, and closes with Escape', () => {
     render(<Header onOpenHelp={vi.fn()} />);
     const trigger = screen.getByRole('button', { name: 'Settings' });
