@@ -23,11 +23,15 @@ import {
   LifeBuoy,
   Clock3,
   Check,
+  Briefcase,
   X,
 } from 'lucide-react';
 import { Language } from '../types';
 import { menuCopy } from '../i18n/screenText';
 import { menuExtra } from '../i18n/extraCopy';
+import { businessTypeCopy } from '../i18n/businessTypeText';
+import { BusinessTypeModal } from './BusinessTypeModal';
+import { BusinessTypePrompt } from './BusinessTypePrompt';
 import { DeleteShopModal } from './DeleteShopModal';
 import { ChangePinModal } from './ChangePinModal';
 import { DataTools } from './DataTools';
@@ -58,6 +62,7 @@ export const Header: React.FC<{ onOpenHelp: () => void }> = ({ onOpenHelp }) => 
 
   const [showLangMenu, setShowLangMenu] = useState(false);
   const [showSettingsMenu, setShowSettingsMenu] = useState(false);
+  const [showBusinessTypeModal, setShowBusinessTypeModal] = useState(false);
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [showPinModal, setShowPinModal] = useState(false);
   const [showDataTools, setShowDataTools] = useState(false);
@@ -125,6 +130,7 @@ export const Header: React.FC<{ onOpenHelp: () => void }> = ({ onOpenHelp }) => 
   };
 
   const m = { ...(menuCopy[language] ?? menuCopy.en), ...(menuExtra[language] ?? menuExtra.en) };
+  const bc = businessTypeCopy[language] ?? businessTypeCopy.en;
 
   const lowStockCount = items.filter((i) => i.quantity <= i.lowStockThreshold).length;
   const debtCustomerCount = customers.filter((c) => c.totalOwed > 0).length;
@@ -327,6 +333,19 @@ export const Header: React.FC<{ onOpenHelp: () => void }> = ({ onOpenHelp }) => 
                         <button
                           onClick={() => {
                             setShowSettingsMenu(false);
+                            setShowBusinessTypeModal(true);
+                          }}
+                          className="flex min-h-11 w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm font-medium text-slate-700 transition-colors hover:bg-emerald-50"
+                        >
+                          <Briefcase className="w-4 h-4 text-emerald-700" />
+                          <div className="min-w-0 flex-1">
+                            <p className="font-semibold">{bc.settingsRow}</p>
+                            <p className="truncate text-xs text-slate-500">{bc.changeHint}</p>
+                          </div>
+                        </button>
+                        <button
+                          onClick={() => {
+                            setShowSettingsMenu(false);
                             window.dispatchEvent(new CustomEvent('open-support'));
                           }}
                           className="flex min-h-11 w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm font-medium hover:bg-emerald-50 text-slate-700 transition-colors"
@@ -487,6 +506,8 @@ export const Header: React.FC<{ onOpenHelp: () => void }> = ({ onOpenHelp }) => 
         </div>
       </div>
 
+      <BusinessTypePrompt />
+
       {/* Security Alert Banner (e.g., when platform support reset new-device PIN lockout) */}
       {shop?.securityNotice && (
         <div
@@ -633,6 +654,9 @@ export const Header: React.FC<{ onOpenHelp: () => void }> = ({ onOpenHelp }) => 
         </div>
       )}
 
+      {showBusinessTypeModal && (
+        <BusinessTypeModal onClose={() => setShowBusinessTypeModal(false)} />
+      )}
       {showAccountAccess && <AccountAccess onClose={() => setShowAccountAccess(false)} />}
       {showDataTools && <DataTools onClose={() => setShowDataTools(false)} />}
       {showPinModal && <ChangePinModal onClose={() => setShowPinModal(false)} />}
