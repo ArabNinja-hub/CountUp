@@ -36,6 +36,12 @@ type PaymentFilter = 'all' | 'pending' | 'approved' | 'rejected';
 type AdminSection = 'overview' | 'reconciliation' | 'payments' | 'shops';
 
 const money = (ngwee: number) => `K ${(ngwee / 100).toFixed(2)}`;
+/** Names typed on a phone may differ in case, spaces, or curly apostrophes. */
+const normalizeShopNameConfirm = (value: string) =>
+  value
+    .trim()
+    .replace(/[\u2018\u2019]/g, "'")
+    .toLowerCase();
 const dateTime = (value?: number) =>
   value && Number.isFinite(value) ? new Date(value).toLocaleString() : '—';
 const networkName = (network: ManualPaymentNetwork) =>
@@ -269,7 +275,11 @@ export const AdminScreen: React.FC<AdminScreenProps> = ({ onBack, exitLabel = 'E
   };
 
   const handleDeleteShop = async (target: Shop) => {
-    if (deleteConfirmation !== target.name || isUpdating) return;
+    if (
+      normalizeShopNameConfirm(deleteConfirmation) !== normalizeShopNameConfirm(target.name) ||
+      isUpdating !== null
+    )
+      return;
     setIsUpdating(target.id);
     try {
       await adminDeleteShop(target.id, deleteReason);
@@ -1264,7 +1274,11 @@ export const AdminScreen: React.FC<AdminScreenProps> = ({ onBack, exitLabel = 'E
                             <div className="flex gap-2">
                               <button
                                 type="button"
-                                disabled={isUpdating !== null || deleteConfirmation !== entry.name}
+                                disabled={
+                                  isUpdating !== null ||
+                                  normalizeShopNameConfirm(deleteConfirmation) !==
+                                    normalizeShopNameConfirm(entry.name)
+                                }
                                 onClick={() => void handleDeleteShop(entry)}
                                 className="min-h-[40px] rounded-lg bg-red-800 px-3 text-sm font-bold text-white disabled:opacity-50"
                               >
