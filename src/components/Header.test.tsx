@@ -35,6 +35,8 @@ describe('settings drawer', () => {
     const trigger = screen.getByRole('button', { name: 'Settings' });
     fireEvent.click(trigger);
     const dialog = screen.getByRole('dialog', { name: 'Settings' });
+    expect(dialog.className).toContain('w-[min(62vw,390px)]');
+    expect(dialog.className).toContain('sm:w-[390px]');
     const close = within(dialog).getByRole('button', { name: 'Close' });
     expect(document.activeElement).toBe(close);
     expect(document.body.style.overflow).toBe('hidden');

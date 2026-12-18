@@ -467,7 +467,7 @@ body:has(nav[aria-label='Admin console sections'])
   }
 }
 
-/* Settings is a full-height drawer so the user's place in the shop stays put. */
+/* The settings drawer slides in without moving the underlying page. */
 @keyframes settings-drawer-enter {
   from {
     transform: translateX(100%);
