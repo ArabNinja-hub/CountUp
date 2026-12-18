@@ -25,6 +25,7 @@ import {
 } from 'lucide-react';
 import { Language } from '../types';
 import { menuCopy } from '../i18n/screenText';
+import { menuExtra } from '../i18n/extraCopy';
 import { DeleteShopModal } from './DeleteShopModal';
 import { ChangePinModal } from './ChangePinModal';
 import { DataTools } from './DataTools';
@@ -83,7 +84,7 @@ export const Header: React.FC<{ onOpenHelp: () => void }> = ({ onOpenHelp }) => 
     nya: { label: 'Chinyanja' },
   };
 
-  const m = menuCopy[language] ?? menuCopy.en;
+  const m = { ...(menuCopy[language] ?? menuCopy.en), ...(menuExtra[language] ?? menuExtra.en) };
 
   const lowStockCount = items.filter((i) => i.quantity <= i.lowStockThreshold).length;
   const debtCustomerCount = customers.filter((c) => c.totalOwed > 0).length;
