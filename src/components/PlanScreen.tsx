@@ -302,97 +302,134 @@ export const PlanScreen: React.FC<PlanScreenProps> = ({ onClose }) => {
           : 'Your records are kept safe. You can still view them, export them, and subscribe again.';
 
   return (
-    <div className="mx-auto w-full max-w-4xl space-y-4 px-3 py-4 pb-24 sm:px-6">
-      <header className="flex items-center justify-between gap-3 border-b border-slate-200 pb-3">
-        <div className="flex items-center gap-2.5">
+    <div className="mx-auto w-full max-w-5xl space-y-5 px-4 py-5 pb-24 sm:px-6 sm:py-8">
+      <header className="flex items-center justify-between gap-4 pb-2 sm:pb-4">
+        <div className="flex min-w-0 items-center gap-3 sm:gap-4">
           <button
             type="button"
             onClick={onClose}
             aria-label="Back"
-            className="flex h-10 w-10 items-center justify-center rounded-full bg-slate-100 text-slate-700 hover:bg-slate-200"
+            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border border-slate-200 bg-white text-slate-700 shadow-sm transition hover:border-emerald-300 hover:text-emerald-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700"
           >
-            <ArrowLeft className="h-4 w-4" />
+            <ArrowLeft className="h-5 w-5" />
           </button>
-          <div>
-            <h1 className="flex items-center gap-2 text-lg font-black text-slate-900">
-              <CreditCard className="h-5 w-5 text-emerald-800" />
+          <div className="min-w-0">
+            <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-emerald-700">
+              Your account
+            </p>
+            <h1 className="mt-0.5 text-xl font-bold tracking-tight text-slate-950 sm:text-2xl">
               {t.planTitle}
             </h1>
-            <p className="text-xs text-slate-500">
-              CountUp Pro · K99.99 per month · manual Mobile Money
-            </p>
+            <p className="mt-1 text-sm text-slate-500">Manage your plan and payments.</p>
           </div>
         </div>
         <button
           type="button"
           onClick={onClose}
-          className="min-h-[40px] rounded-lg bg-slate-100 px-3 text-xs font-bold text-slate-700"
+          className="hidden min-h-[40px] rounded-xl border border-slate-200 bg-white px-4 text-sm font-semibold text-slate-600 transition hover:bg-slate-50 sm:block"
         >
           {t.close}
         </button>
       </header>
 
-      <section
-        className="rounded-xl border border-slate-200 bg-white p-4"
-        aria-label="Current subscription status"
-      >
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="min-w-0">
-            <span
-              className={`inline-flex rounded-full px-2.5 py-1 text-xs font-bold ${badgeClass}`}
-            >
-              {statusLabel[subscription.status] || subscription.status}
-            </span>
-            <h2 className="mt-2 text-base font-bold text-slate-950">{statusHeading}</h2>
-            <p className="mt-1 text-xs text-slate-600">{statusDetail}</p>
-            {subscription.effectiveExpiry && (
-              <p className="mt-1 text-xs text-slate-500">
-                Current access ends {subscription.effectiveExpiry.toLocaleDateString()}.
+      <div className="grid items-stretch gap-4 md:grid-cols-[1fr_0.9fr]">
+        <section
+          className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6"
+          aria-label="Current subscription status"
+        >
+          <div className="flex items-start justify-between gap-3">
+            <div>
+              <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-slate-500">
+                Your subscription
               </p>
-            )}
+              <span
+                className={`mt-3 inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold ${badgeClass}`}
+              >
+                <span className="h-1.5 w-1.5 rounded-full bg-current" aria-hidden="true" />
+                {statusLabel[subscription.status] || subscription.status}
+              </span>
+            </div>
+            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-800">
+              {subscription.canRecordSales ? (
+                <ShieldCheck className="h-5 w-5" />
+              ) : (
+                <Lock className="h-5 w-5" />
+              )}
+            </span>
           </div>
-          {subscription.canRecordSales ? (
-            <ShieldCheck className="h-8 w-8 text-emerald-800" />
-          ) : (
-            <Lock className="h-8 w-8 text-rose-700" />
+          <h2 className="mt-5 text-lg font-bold leading-snug tracking-tight text-slate-950">
+            {statusHeading}
+          </h2>
+          <p className="mt-2 text-sm leading-relaxed text-slate-600">{statusDetail}</p>
+          {subscription.effectiveExpiry && (
+            <p className="mt-4 text-xs font-semibold text-slate-600">
+              Current access ends {subscription.effectiveExpiry.toLocaleDateString()}.
+            </p>
           )}
-        </div>
-        <div className="mt-3 flex items-start gap-2 border-t border-slate-100 pt-3 text-xs text-slate-600">
-          <Info className="mt-0.5 h-4 w-4 shrink-0 text-emerald-800" />
-          <span>{t.existingDataSafe}</span>
-        </div>
-      </section>
+          <div className="mt-5 flex items-start gap-2 border-t border-slate-100 pt-4 text-xs leading-relaxed text-slate-500">
+            <Info className="mt-0.5 h-4 w-4 shrink-0 text-emerald-700" />
+            <span>{t.existingDataSafe}</span>
+          </div>
+        </section>
 
-      <section className="rounded-xl border border-emerald-800 bg-emerald-50 p-4">
-        <p className="text-xs font-bold uppercase tracking-wide text-emerald-800">CountUp Pro</p>
-        <div className="mt-1 flex flex-wrap items-end justify-between gap-2">
-          <div>
-            <p className="text-3xl font-black tabular-nums text-emerald-950">K99.99</p>
-            <p className="text-sm font-semibold text-emerald-900">per month · 30 days access</p>
+        <section
+          className="relative overflow-hidden rounded-2xl bg-emerald-950 p-5 text-white shadow-sm sm:p-6"
+          aria-label="CountUp Pro plan"
+        >
+          <div
+            className="pointer-events-none absolute -right-12 -top-20 h-52 w-52 rounded-full border border-emerald-600/30"
+            aria-hidden="true"
+          />
+          <div
+            className="pointer-events-none absolute -right-6 -top-14 h-40 w-40 rounded-full border border-emerald-600/20"
+            aria-hidden="true"
+          />
+          <div className="relative flex h-full flex-col">
+            <div className="flex items-center gap-2 text-emerald-200">
+              <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-white/10">
+                <CreditCard className="h-4 w-4" />
+              </span>
+              <span className="text-xs font-bold uppercase tracking-[0.16em]">CountUp Pro</span>
+            </div>
+            <p className="mt-6 text-sm text-emerald-100">
+              Everything your shop needs, in one plan.
+            </p>
+            <div className="mt-3 flex items-baseline gap-2">
+              <span className="text-4xl font-bold tracking-tight tabular-nums sm:text-5xl">
+                K{selectedPlan.priceKwacha.toFixed(2)}
+              </span>
+              <span className="text-sm text-emerald-200">/ 30 days</span>
+            </div>
+            <div className="mt-6 border-t border-white/15 pt-4 text-xs leading-relaxed text-emerald-100 sm:mt-auto sm:pt-4">
+              Manual Mobile Money payment <span className="mx-1.5 text-emerald-500">·</span> No
+              automatic renewal or deductions
+            </div>
           </div>
-          <div className="flex items-center gap-1.5 rounded-full bg-white px-3 py-1.5 text-xs font-bold text-emerald-900">
-            <Check className="h-4 w-4" />
-            One plan
-          </div>
-        </div>
-        <p className="mt-2 text-xs text-emerald-950">
-          Pay manually. No automatic renewal. No automatic deductions. No stored payment card
-          details.
-        </p>
-      </section>
+        </section>
+      </div>
 
       <section
-        className="space-y-3 rounded-xl border border-slate-200 bg-white p-4"
+        className="space-y-5 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-7"
         aria-labelledby="manual-payment-title"
       >
-        <div>
-          <h2 id="manual-payment-title" className="font-bold text-slate-950">
-            Subscribe Now — payment instructions
-          </h2>
-          <p className="mt-1 text-xs text-slate-600">
-            Send K99.99 by Mobile Money to the number for your network. Then submit the payment
-            details below.
-          </p>
+        <div className="flex items-start gap-3 border-b border-slate-100 pb-5">
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-800">
+            <CreditCard className="h-5 w-5" />
+          </span>
+          <div>
+            <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-emerald-700">
+              Manual payment
+            </p>
+            <h2
+              id="manual-payment-title"
+              className="mt-1 text-lg font-bold tracking-tight text-slate-950"
+            >
+              Subscribe to CountUp Pro
+            </h2>
+            <p className="mt-1 text-sm leading-relaxed text-slate-600">
+              Send K99.99 by Mobile Money, then submit your payment details for verification.
+            </p>
+          </div>
         </div>
 
         {configError && (
@@ -406,7 +443,7 @@ export const PlanScreen: React.FC<PlanScreenProps> = ({ onClose }) => {
 
         <fieldset className="space-y-2">
           <legend className="text-xs font-bold uppercase tracking-wide text-slate-600">
-            Choose payment method
+            1. Choose your payment method
           </legend>
           <div className="grid gap-2 sm:grid-cols-2">
             {(['mtn', 'airtel'] as const).map((operator) => {
@@ -416,9 +453,9 @@ export const PlanScreen: React.FC<PlanScreenProps> = ({ onClose }) => {
               return (
                 <div
                   key={operator}
-                  className={`rounded-lg border p-3 ${
+                  className={`rounded-xl border p-4 transition ${
                     selected
-                      ? 'border-emerald-800 bg-emerald-50 ring-1 ring-emerald-800'
+                      ? 'border-emerald-700 bg-emerald-50/70 ring-1 ring-emerald-700'
                       : 'border-slate-200 bg-white'
                   }`}
                 >
@@ -471,13 +508,19 @@ export const PlanScreen: React.FC<PlanScreenProps> = ({ onClose }) => {
           </p>
         </div>
 
-        <form onSubmit={(event) => void submitPayment(event)} className="grid gap-3 sm:grid-cols-2">
+        <div className="border-t border-slate-100 pt-5">
+          <h3 className="text-sm font-bold text-slate-900">2. Submit your payment details</h3>
+          <p className="mt-1 text-xs leading-relaxed text-slate-500">
+            Use the information on your Mobile Money receipt.
+          </p>
+        </div>
+        <form onSubmit={(event) => void submitPayment(event)} className="grid gap-4 sm:grid-cols-2">
           <label className="text-xs font-semibold text-slate-700">
             Payment method
             <select
               value={network}
               onChange={(event) => setNetwork(event.target.value as ManualPaymentNetwork)}
-              className="mt-1 min-h-[44px] w-full rounded-lg border border-slate-300 bg-white px-3 text-sm"
+              className="mt-1 min-h-[44px] w-full rounded-xl border border-slate-300 bg-white px-3 text-sm outline-none transition focus:border-emerald-700 focus:ring-2 focus:ring-emerald-100"
             >
               <option value="mtn">MTN Mobile Money</option>
               <option value="airtel">Airtel Money</option>
@@ -492,7 +535,7 @@ export const PlanScreen: React.FC<PlanScreenProps> = ({ onClose }) => {
               inputMode="decimal"
               autoComplete="off"
               placeholder="99.99"
-              className="mt-1 min-h-[44px] w-full rounded-lg border border-slate-300 px-3 text-sm font-bold text-slate-900"
+              className="mt-1 min-h-[44px] w-full rounded-xl border border-slate-300 bg-white px-3 text-sm outline-none transition focus:border-emerald-700 focus:ring-2 focus:ring-emerald-100 font-bold text-slate-900"
             />
             <span className="mt-1 block text-[11px] font-normal text-slate-500">
               CountUp Pro costs K99.99 for 30 days.
@@ -508,7 +551,7 @@ export const PlanScreen: React.FC<PlanScreenProps> = ({ onClose }) => {
               maxLength={50}
               autoComplete="off"
               placeholder="Reference from your operator receipt"
-              className="mt-1 min-h-[44px] w-full rounded-lg border border-slate-300 px-3 text-sm font-mono"
+              className="mt-1 min-h-[44px] w-full rounded-xl border border-slate-300 bg-white px-3 text-sm outline-none transition focus:border-emerald-700 focus:ring-2 focus:ring-emerald-100 font-mono"
             />
           </label>
           <label className="text-xs font-semibold text-slate-700">
@@ -520,7 +563,7 @@ export const PlanScreen: React.FC<PlanScreenProps> = ({ onClose }) => {
               inputMode="tel"
               autoComplete="tel"
               placeholder="e.g. 0977 123 456"
-              className="mt-1 min-h-[44px] w-full rounded-lg border border-slate-300 px-3 text-sm"
+              className="mt-1 min-h-[44px] w-full rounded-xl border border-slate-300 bg-white px-3 text-sm outline-none transition focus:border-emerald-700 focus:ring-2 focus:ring-emerald-100"
             />
           </label>
           <label className="text-xs font-semibold text-slate-700">
@@ -531,7 +574,7 @@ export const PlanScreen: React.FC<PlanScreenProps> = ({ onClose }) => {
               onChange={(event) => setPaymentDate(event.target.value)}
               required
               max={localToday()}
-              className="mt-1 min-h-[44px] w-full rounded-lg border border-slate-300 px-3 text-sm"
+              className="mt-1 min-h-[44px] w-full rounded-xl border border-slate-300 bg-white px-3 text-sm outline-none transition focus:border-emerald-700 focus:ring-2 focus:ring-emerald-100"
             />
           </label>
           <div className="text-xs font-semibold text-slate-700">
@@ -583,7 +626,7 @@ export const PlanScreen: React.FC<PlanScreenProps> = ({ onClose }) => {
             <button
               type="submit"
               disabled={isSubmitting || hasPendingPayment || isReadingScreenshot}
-              className="min-h-[48px] w-full rounded-xl bg-emerald-900 px-4 text-sm font-bold text-white disabled:cursor-not-allowed disabled:opacity-50"
+              className="min-h-[48px] w-full rounded-xl bg-emerald-800 px-4 text-sm font-bold text-white shadow-sm transition hover:bg-emerald-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700 disabled:cursor-not-allowed disabled:opacity-50"
             >
               {isSubmitting
                 ? 'Submitting…'
@@ -610,8 +653,14 @@ export const PlanScreen: React.FC<PlanScreenProps> = ({ onClose }) => {
         )}
       </section>
 
-      <section className="space-y-2" aria-labelledby="payment-history-title">
-        <h2 id="payment-history-title" className="font-bold text-slate-900">
+      <section
+        className="space-y-3 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6"
+        aria-labelledby="payment-history-title"
+      >
+        <h2
+          id="payment-history-title"
+          className="text-base font-bold tracking-tight text-slate-900"
+        >
           Your payment history
         </h2>
         {ownHistory.length === 0 ? (
@@ -651,9 +700,9 @@ export const PlanScreen: React.FC<PlanScreenProps> = ({ onClose }) => {
         )}
       </section>
 
-      <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 text-xs text-slate-700">
+      <div className="rounded-2xl border border-emerald-100 bg-emerald-50/60 p-5 text-sm text-slate-700 sm:p-6">
         <h2 className="font-bold text-slate-900">Included with CountUp Pro</h2>
-        <ul className="mt-2 grid gap-1 sm:grid-cols-2">
+        <ul className="mt-3 grid gap-2 text-xs sm:grid-cols-2">
           <li>Sales and stock records</li>
           <li>Credit book and payment history</li>
           <li>Expenses and reports</li>
