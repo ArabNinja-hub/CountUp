@@ -280,9 +280,9 @@ export const Header: React.FC<{ onOpenHelp: () => void }> = ({ onOpenHelp }) => 
                     role="dialog"
                     aria-modal="true"
                     aria-labelledby="settings-drawer-title"
-                    className="settings-drawer relative flex h-full w-[min(100%,390px)] flex-col overflow-hidden bg-white shadow-[-20px_0_60px_rgba(15,23,42,0.18)]"
+                    className="settings-drawer relative flex h-full w-[min(62vw,390px)] flex-col overflow-hidden rounded-l-3xl border-l border-white/70 bg-white shadow-[-20px_0_60px_rgba(15,23,42,0.2)] sm:w-[390px] sm:rounded-none [&_svg]:shrink-0"
                   >
-                    <div className="border-b border-slate-100 bg-gradient-to-br from-emerald-50/80 to-white px-5 pb-5 pt-[max(1.25rem,env(safe-area-inset-top))] sm:px-6">
+                    <div className="border-b border-slate-100 bg-gradient-to-br from-emerald-50/80 to-white px-4 pb-4 pt-[max(1.25rem,env(safe-area-inset-top))] sm:px-6 sm:pb-5">
                       <div className="flex items-center justify-between gap-4">
                         <div>
                           <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-emerald-700">
@@ -305,7 +305,7 @@ export const Header: React.FC<{ onOpenHelp: () => void }> = ({ onOpenHelp }) => 
                           <X className="h-5 w-5" />
                         </button>
                       </div>
-                      <div className="mt-5 flex items-center gap-3 rounded-2xl border border-emerald-100 bg-white/90 p-3">
+                      <div className="mt-4 flex items-center gap-2 rounded-2xl border border-emerald-100 bg-white/90 p-2.5 sm:mt-5 sm:gap-3 sm:p-3">
                         <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-100 text-emerald-800">
                           <Store className="h-5 w-5" />
                         </span>
