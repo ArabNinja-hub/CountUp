@@ -63,6 +63,9 @@ const ADMIN_MOBILE_NAV_CSS = `
     padding: 0.4rem 0.5rem calc(0.4rem + env(safe-area-inset-bottom));
     border-radius: 1.1rem 1.1rem 0 0;
     border-width: 1px 0 0;
+    background: rgba(255, 255, 255, 0.97);
+    box-shadow: 0 -8px 30px rgba(15, 23, 42, 0.10);
+    backdrop-filter: blur(12px);
   }
   body:has(nav[aria-label='Admin console sections']) nav[aria-label='Admin console sections'] > div {
     display: grid;
@@ -82,7 +85,7 @@ const ADMIN_MOBILE_NAV_CSS = `
     border-radius: 0.85rem;
   }
   body:has(nav[aria-label='Admin console sections']) nav[aria-label='Admin console sections'] button > span:not(:last-child) {
-    font-size: 10px;
+    font-size: clamp(8px, 2.5vw, 10px);
     line-height: 1.1;
     max-width: 100%;
     white-space: nowrap;
@@ -274,7 +277,7 @@ const MainAppContent: React.FC = () => {
   // admin sign-in. A custom browser event alone can never open the console.
   if (isAdminOpen && isAdmin && user) {
     return withHelp(
-      <div className="min-h-screen bg-slate-50 text-slate-900">
+      <div className="min-h-screen bg-[#f4f7f5] text-slate-900">
         <style>{ADMIN_MOBILE_NAV_CSS}</style>
         <AdminScreen onBack={() => void exitAdmin()} exitLabel={shop ? 'Exit admin' : 'Sign out'} />
       </div>
