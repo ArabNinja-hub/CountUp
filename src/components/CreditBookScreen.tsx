@@ -235,11 +235,13 @@ export const CreditBookScreen: React.FC = () => {
     customerStatement(customerId, sales, creditPayments);
 
   return (
-    <div className="w-full space-y-4">
-      <div className="flex flex-wrap items-start justify-between gap-3">
+    <div className="w-full space-y-5">
+      <div className="flex flex-wrap items-start justify-between gap-4 border-b border-slate-200/80 pb-5">
         <div>
-          <h1 className="text-2xl font-extrabold tracking-tight text-slate-950">Credit book</h1>
-          <p className="mt-1 text-sm text-slate-500">
+          <h1 className="text-2xl font-extrabold tracking-tight text-slate-950 sm:text-3xl">
+            Credit book
+          </h1>
+          <p className="mt-1.5 text-sm leading-relaxed text-slate-500">
             Track balances, credit sales and repayments.
           </p>
         </div>
@@ -249,7 +251,7 @@ export const CreditBookScreen: React.FC = () => {
               setCustomerError('');
               setIsAddCustomerOpen(true);
             }}
-            className="flex min-h-[44px] items-center gap-1.5 rounded-xl bg-emerald-800 px-4 text-xs font-bold text-white shadow-sm transition-colors hover:bg-emerald-900"
+            className="flex min-h-[44px] items-center gap-1.5 rounded-xl bg-emerald-800 px-4 text-xs font-bold text-white shadow-[0_5px_14px_rgba(6,78,59,0.16)] transition-colors hover:bg-emerald-900"
           >
             <UserPlus className="h-4 w-4" />
             <span>{t.newCustomer.replace(/^\+\s*/, '')}</span>
@@ -258,7 +260,7 @@ export const CreditBookScreen: React.FC = () => {
       </div>
 
       {/* Total owed summary */}
-      <div className="relative overflow-hidden rounded-2xl border border-slate-200/90 bg-white p-4 shadow-xs">
+      <div className="relative overflow-hidden rounded-2xl border border-amber-100 bg-gradient-to-r from-white to-amber-50/60 p-5 shadow-[0_4px_18px_rgba(15,23,42,0.035)]">
         <div className="absolute inset-y-0 left-0 w-1.5 bg-amber-600" aria-hidden="true" />
         <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-2 pl-1.5">
           <div>
@@ -283,7 +285,7 @@ export const CreditBookScreen: React.FC = () => {
       <div className="lg:grid lg:grid-cols-12 lg:gap-6 items-start">
         {/* Left Column: Customer Search & List */}
         <div className="lg:col-span-6 xl:col-span-5 space-y-3">
-          <div className="rounded-2xl border border-slate-200/90 bg-white p-2.5 shadow-xs">
+          <div className="rounded-2xl border border-slate-200/80 bg-white p-2.5 shadow-[0_4px_18px_rgba(15,23,42,0.035)]">
             <div className="relative">
               <Search className="absolute left-3 top-2.5 w-4 h-4 text-slate-400" />
               <input
@@ -305,7 +307,7 @@ export const CreditBookScreen: React.FC = () => {
           </div>
 
           {sortedCustomers.length === 0 ? (
-            <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-10 text-center shadow-xs">
+            <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-10 text-center shadow-[0_4px_18px_rgba(15,23,42,0.035)]">
               <BookUser className="mx-auto mb-2 h-12 w-12 text-slate-300" />
               <p className="text-sm font-bold text-slate-800">No customers found</p>
               <p className="mt-0.5 text-xs text-slate-400">
@@ -317,7 +319,7 @@ export const CreditBookScreen: React.FC = () => {
                     setCustomerError('');
                     setIsAddCustomerOpen(true);
                   }}
-                  className="mt-3 rounded-xl bg-emerald-800 px-4 py-2.5 text-xs font-bold text-white shadow-xs hover:bg-emerald-900"
+                  className="mt-3 rounded-xl bg-emerald-800 px-4 py-2.5 text-xs font-bold text-white shadow-[0_4px_18px_rgba(15,23,42,0.035)] hover:bg-emerald-900"
                 >
                   {t.newCustomer}
                 </button>
@@ -333,7 +335,7 @@ export const CreditBookScreen: React.FC = () => {
                 return (
                   <div
                     key={customer.id}
-                    className={`rounded-2xl border bg-white p-3.5 shadow-xs transition-all ${
+                    className={`rounded-2xl border bg-white p-3.5 shadow-[0_4px_18px_rgba(15,23,42,0.035)] transition-all ${
                       isSelected
                         ? 'border-emerald-500 bg-emerald-50/40 ring-2 ring-emerald-500/15'
                         : 'border-slate-200/90'
@@ -445,7 +447,7 @@ export const CreditBookScreen: React.FC = () => {
           className="mt-4 scroll-mt-24 lg:mt-0 lg:col-span-6 xl:col-span-7"
         >
           {activeCustomer ? (
-            <div className="rounded-2xl border border-slate-200/90 bg-white p-4 shadow-xs space-y-4 sm:p-5">
+            <div className="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-[0_4px_18px_rgba(15,23,42,0.035)] space-y-4 sm:p-5">
               {/* Customer Header Info */}
               <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-3 border-b border-slate-100 gap-2">
                 <div>
@@ -489,7 +491,7 @@ export const CreditBookScreen: React.FC = () => {
                         setPaymentMethod('cash');
                         setPaymentError('');
                       }}
-                      className="min-h-[40px] px-3.5 py-1.5 rounded-xl text-xs font-bold bg-emerald-800 hover:bg-emerald-900 text-white flex items-center space-x-1.5 shadow-xs transition-colors"
+                      className="min-h-[40px] px-3.5 py-1.5 rounded-xl text-xs font-bold bg-emerald-800 hover:bg-emerald-900 text-white flex items-center space-x-1.5 shadow-[0_4px_18px_rgba(15,23,42,0.035)] transition-colors"
                     >
                       <CheckCircle2 className="w-3.5 h-3.5" />
                       <span>{t.recordPayment}</span>
@@ -709,7 +711,7 @@ export const CreditBookScreen: React.FC = () => {
                 <button
                   type="submit"
                   disabled={isPaymentSaving}
-                  className="flex-1 min-h-[44px] bg-emerald-800 hover:bg-emerald-900 text-white font-bold text-xs py-2.5 rounded-xl shadow-xs transition-colors disabled:opacity-50"
+                  className="flex-1 min-h-[44px] bg-emerald-800 hover:bg-emerald-900 text-white font-bold text-xs py-2.5 rounded-xl shadow-[0_4px_18px_rgba(15,23,42,0.035)] transition-colors disabled:opacity-50"
                 >
                   {isPaymentSaving ? 'Saving…' : 'Save payment'}
                 </button>
@@ -771,7 +773,7 @@ export const CreditBookScreen: React.FC = () => {
               <button
                 type="button"
                 onClick={handleSendWhatsApp}
-                className="flex-1 min-h-[44px] bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-xs py-2.5 rounded-xl flex items-center justify-center space-x-2 shadow-xs transition-colors"
+                className="flex-1 min-h-[44px] bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-xs py-2.5 rounded-xl flex items-center justify-center space-x-2 shadow-[0_4px_18px_rgba(15,23,42,0.035)] transition-colors"
               >
                 <Send className="w-4 h-4" />
                 <span>Open in WhatsApp</span>
@@ -849,7 +851,7 @@ export const CreditBookScreen: React.FC = () => {
                 <button
                   type="submit"
                   disabled={isCustomerSaving}
-                  className="flex-1 min-h-[44px] bg-emerald-800 hover:bg-emerald-900 text-white font-bold text-xs py-2.5 rounded-xl shadow-xs transition-colors disabled:opacity-50"
+                  className="flex-1 min-h-[44px] bg-emerald-800 hover:bg-emerald-900 text-white font-bold text-xs py-2.5 rounded-xl shadow-[0_4px_18px_rgba(15,23,42,0.035)] transition-colors disabled:opacity-50"
                 >
                   {isCustomerSaving ? 'Saving…' : 'Save Customer'}
                 </button>

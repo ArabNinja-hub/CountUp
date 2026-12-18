@@ -339,7 +339,7 @@ const MainAppContent: React.FC = () => {
 
   return withHelp(
     <>
-      <div inert={isLoading} className="min-h-screen bg-slate-50 text-slate-900 font-sans">
+      <div inert={isLoading} className="min-h-screen bg-[#f5f7f5] text-slate-900 font-sans">
         {/* Desktop sidebar + content shell */}
         <div className="md:flex md:min-h-screen">
           <Sidebar />
@@ -355,7 +355,7 @@ const MainAppContent: React.FC = () => {
             <OfflineNotice />
 
             {/* Active Tab Screen */}
-            <main className="flex-1 w-full max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-4 sm:py-6 pb-48 md:pb-8">
+            <main className="workspace-main flex-1 w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-9 py-5 sm:py-8 pb-48 md:pb-10">
               {activeTab === 'home' && (
                 <HomeScreen
                   onOpenHelp={openHelp}

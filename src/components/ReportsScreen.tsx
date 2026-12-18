@@ -386,20 +386,24 @@ _Recorded with Countup Zambia_`;
   };
 
   return (
-    <div className="w-full space-y-4">
+    <div className="w-full space-y-5">
       <div>
-        <h1 className="text-2xl font-extrabold tracking-tight text-slate-950">Reports</h1>
-        <p className="mt-1 text-sm text-slate-500">Understand sales, money received and costs.</p>
+        <h1 className="text-2xl font-extrabold tracking-tight text-slate-950 sm:text-3xl">
+          Reports
+        </h1>
+        <p className="mt-1.5 text-sm leading-relaxed text-slate-500">
+          Understand sales, money received and costs.
+        </p>
       </div>
       {/* Top Header: Period selector + Export/Share actions */}
-      <div className="flex flex-col items-stretch justify-between gap-3 rounded-2xl border border-slate-200/90 bg-white p-2.5 shadow-xs lg:flex-row lg:items-center">
+      <div className="flex flex-col items-stretch justify-between gap-3 rounded-2xl border border-slate-200/80 bg-white p-2.5 shadow-[0_4px_18px_rgba(15,23,42,0.035)] lg:flex-row lg:items-center">
         {/* Time Tabs */}
         <div className="flex items-center space-x-1 bg-slate-100 p-1 rounded-xl">
           <button
             onClick={() => setTimeView('day')}
             className={`min-h-[38px] px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all ${
               timeView === 'day'
-                ? 'bg-white text-emerald-900 shadow-xs'
+                ? 'bg-white text-emerald-900 shadow-[0_4px_18px_rgba(15,23,42,0.035)]'
                 : 'text-slate-600 hover:text-slate-900'
             }`}
           >
@@ -409,7 +413,7 @@ _Recorded with Countup Zambia_`;
             onClick={() => setTimeView('week')}
             className={`min-h-[38px] px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all ${
               timeView === 'week'
-                ? 'bg-white text-emerald-900 shadow-xs'
+                ? 'bg-white text-emerald-900 shadow-[0_4px_18px_rgba(15,23,42,0.035)]'
                 : 'text-slate-600 hover:text-slate-900'
             }`}
           >
@@ -419,7 +423,7 @@ _Recorded with Countup Zambia_`;
             onClick={() => setTimeView('month')}
             className={`min-h-[38px] px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all ${
               timeView === 'month'
-                ? 'bg-white text-emerald-900 shadow-xs'
+                ? 'bg-white text-emerald-900 shadow-[0_4px_18px_rgba(15,23,42,0.035)]'
                 : 'text-slate-600 hover:text-slate-900'
             }`}
           >
@@ -470,7 +474,7 @@ _Recorded with Countup Zambia_`;
 
       {/* Period totals: grouped as one ledger summary, not a set of unrelated tiles. */}
       <dl className="grid grid-cols-2 gap-2.5 lg:grid-cols-5">
-        <div className="min-w-0 rounded-2xl border border-slate-200/90 bg-white p-3.5 shadow-xs">
+        <div className="min-w-0 rounded-2xl border border-slate-200/80 bg-white p-3.5 shadow-[0_4px_18px_rgba(15,23,42,0.035)]">
           <dt className="text-xs font-semibold text-slate-600">{t.totalSales}</dt>
           <dd className="mt-1 break-words text-xl font-extrabold tabular-nums tracking-tight text-slate-950 sm:text-2xl">
             {formatKwacha(totalSalesAmount)}
@@ -479,7 +483,7 @@ _Recorded with Countup Zambia_`;
             {filteredSales.length} {filteredSales.length === 1 ? 'sale' : 'sales'}
           </p>
         </div>
-        <div className="min-w-0 rounded-2xl border border-slate-200/90 bg-white p-3.5 shadow-xs">
+        <div className="min-w-0 rounded-2xl border border-slate-200/80 bg-white p-3.5 shadow-[0_4px_18px_rgba(15,23,42,0.035)]">
           <dt className="text-xs font-semibold text-slate-600">Estimated net profit</dt>
           <dd className="mt-1 break-words text-xl font-extrabold tabular-nums tracking-tight text-slate-950 sm:text-2xl">
             {filteredSales.length > 0 && ledger.missingCostRevenue === ledger.sales
@@ -492,21 +496,21 @@ _Recorded with Countup Zambia_`;
               : `After ${formatKwachaCompact(totalExpensesAmount)} expenses`}
           </p>
         </div>
-        <div className="min-w-0 rounded-2xl border border-slate-200/90 bg-white p-3.5 shadow-xs">
+        <div className="min-w-0 rounded-2xl border border-slate-200/80 bg-white p-3.5 shadow-[0_4px_18px_rgba(15,23,42,0.035)]">
           <dt className="text-xs font-semibold text-slate-600">Cash received</dt>
           <dd className="mt-1 break-words text-xl font-extrabold tabular-nums tracking-tight text-slate-950 sm:text-2xl">
             {formatKwacha(totalCashInHand)}
           </dd>
           <p className="mt-1 text-[11px] text-slate-500">Sales and repayments recorded</p>
         </div>
-        <div className="min-w-0 rounded-2xl border border-slate-200/90 bg-white p-3.5 shadow-xs">
+        <div className="min-w-0 rounded-2xl border border-slate-200/80 bg-white p-3.5 shadow-[0_4px_18px_rgba(15,23,42,0.035)]">
           <dt className="text-xs font-semibold text-slate-600">Mobile Money received</dt>
           <dd className="mt-1 break-words text-xl font-extrabold tabular-nums tracking-tight text-slate-950 sm:text-2xl">
             {formatKwacha(totalMomoInWallet)}
           </dd>
           <p className="mt-1 text-[11px] text-slate-500">Recorded manually; not a wallet balance</p>
         </div>
-        <div className="col-span-2 min-w-0 rounded-2xl border border-amber-200/80 bg-amber-50/50 p-3.5 shadow-xs lg:col-span-1">
+        <div className="col-span-2 min-w-0 rounded-2xl border border-amber-200/80 bg-amber-50/50 p-3.5 shadow-[0_4px_18px_rgba(15,23,42,0.035)] lg:col-span-1">
           <dt className="text-xs font-semibold text-amber-900/80">Outstanding credit</dt>
           <dd className="mt-1 break-words text-xl font-extrabold tabular-nums tracking-tight text-amber-800 sm:text-2xl">
             {formatKwacha(ledger.outstanding)}
@@ -515,13 +519,13 @@ _Recorded with Countup Zambia_`;
         </div>
       </dl>
 
-      <details className="rounded-2xl border border-slate-200/90 bg-white px-4 shadow-xs">
+      <details className="rounded-2xl border border-slate-200/80 bg-white px-4 shadow-[0_4px_18px_rgba(15,23,42,0.035)]">
         <summary className="min-h-[44px] cursor-pointer py-3 text-sm font-bold text-slate-900">
           More insights: business health and sales trend
         </summary>
         <div className="grid grid-cols-1 lg:grid-cols-5 gap-3">
           {/* Health score card */}
-          <div className="lg:col-span-2 bg-white rounded-2xl border border-slate-200/90 shadow-xs p-4 flex flex-col">
+          <div className="lg:col-span-2 bg-white rounded-2xl border border-slate-200/90 shadow-[0_4px_18px_rgba(15,23,42,0.035)] p-4 flex flex-col">
             <div className="flex items-center justify-between mb-3">
               <div className="flex items-center space-x-1.5">
                 <Activity className="w-4 h-4 text-emerald-700" />
@@ -586,7 +590,7 @@ _Recorded with Countup Zambia_`;
           </div>
 
           {/* Trend chart card */}
-          <div className="lg:col-span-3 bg-white rounded-2xl border border-slate-200/90 shadow-xs p-4">
+          <div className="lg:col-span-3 bg-white rounded-2xl border border-slate-200/90 shadow-[0_4px_18px_rgba(15,23,42,0.035)] p-4">
             <div className="flex items-center justify-between mb-1">
               <h3 className="font-bold text-sm text-slate-900 flex items-center space-x-1.5">
                 <TrendingUp className="w-4 h-4 text-emerald-700" />
@@ -612,7 +616,7 @@ _Recorded with Countup Zambia_`;
         </div>
       </details>
 
-      <details className="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs">
+      <details className="bg-white rounded-2xl border border-slate-200 p-4 shadow-[0_4px_18px_rgba(15,23,42,0.035)]">
         <summary className="cursor-pointer text-sm font-bold text-slate-900">
           Day-by-day totals
         </summary>
@@ -682,7 +686,7 @@ _Recorded with Countup Zambia_`;
 
       {/* Secondary Row: Credit Given & Expenses summary */}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-        <div className="bg-amber-50/70 border border-amber-200/90 rounded-2xl p-3.5 shadow-xs flex items-center justify-between">
+        <div className="bg-amber-50/70 border border-amber-200/90 rounded-2xl p-3.5 shadow-[0_4px_18px_rgba(15,23,42,0.035)] flex items-center justify-between">
           <div>
             <span className="text-[11px] font-bold uppercase tracking-wider text-amber-900">
               New Credit Given Out
@@ -698,7 +702,7 @@ _Recorded with Countup Zambia_`;
           <span className="text-xs font-semibold text-amber-800">Added to Credit Book</span>
         </div>
 
-        <div className="bg-rose-50/70 border border-rose-200/90 rounded-2xl p-3.5 shadow-xs flex items-center justify-between">
+        <div className="bg-rose-50/70 border border-rose-200/90 rounded-2xl p-3.5 shadow-[0_4px_18px_rgba(15,23,42,0.035)] flex items-center justify-between">
           <div>
             <span className="text-[11px] font-bold uppercase tracking-wider text-rose-900">
               Recorded Expenses
@@ -725,7 +729,7 @@ _Recorded with Countup Zambia_`;
       {/* Responsive 2-column detailed breakdown: Top Selling Items & Expenses List */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 items-start">
         {/* Top Selling Items Card */}
-        <div className="bg-white rounded-2xl border border-slate-200/90 shadow-xs p-4 space-y-3">
+        <div className="bg-white rounded-2xl border border-slate-200/90 shadow-[0_4px_18px_rgba(15,23,42,0.035)] p-4 space-y-3">
           <div className="flex items-center justify-between pb-2 border-b border-slate-100">
             <h3 className="font-bold text-sm text-slate-900 flex items-center space-x-1.5">
               <ShoppingBag className="w-4 h-4 text-emerald-700" />
@@ -763,7 +767,7 @@ _Recorded with Countup Zambia_`;
         </div>
 
         {/* Sales Ledger Card — every sale in the selected period, reversible today */}
-        <div className="bg-white rounded-2xl border border-slate-200/90 shadow-xs p-4 space-y-3">
+        <div className="bg-white rounded-2xl border border-slate-200/90 shadow-[0_4px_18px_rgba(15,23,42,0.035)] p-4 space-y-3">
           <div className="flex items-center justify-between pb-2 border-b border-slate-100">
             <h3 className="font-bold text-sm text-slate-900 flex items-center space-x-1.5">
               <ShoppingBag className="w-4 h-4 text-emerald-700" />
@@ -852,7 +856,7 @@ _Recorded with Countup Zambia_`;
         </div>
 
         {/* Expenses Ledger Card */}
-        <div className="bg-white rounded-2xl border border-slate-200/90 shadow-xs p-4 space-y-3">
+        <div className="bg-white rounded-2xl border border-slate-200/90 shadow-[0_4px_18px_rgba(15,23,42,0.035)] p-4 space-y-3">
           <div className="flex items-center justify-between pb-2 border-b border-slate-100">
             <h3 className="font-bold text-sm text-slate-900 flex items-center space-x-1.5">
               <Receipt className="w-4 h-4 text-rose-600" />

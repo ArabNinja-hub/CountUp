@@ -90,9 +90,9 @@ export const Header: React.FC<{ onOpenHelp: () => void }> = ({ onOpenHelp }) => 
   const debtCustomerCount = customers.filter((c) => c.totalOwed > 0).length;
 
   return (
-    <header className="sticky top-0 z-40 border-b border-emerald-900/70 bg-gradient-to-b from-emerald-900 to-emerald-800 text-white shadow-sm">
+    <header className="sticky top-0 z-40 border-b border-emerald-950/30 bg-gradient-to-r from-[#103d32] via-[#124b3b] to-[#175341] text-white shadow-[0_4px_18px_rgba(16,61,50,0.08)]">
       {/* Main Bar */}
-      <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-2.5 flex items-center justify-between gap-2">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-9 py-3 flex items-center justify-between gap-2">
         {/* Left: Brand & Shop Info */}
         <div className="flex items-center space-x-2.5 min-w-0">
           <div className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-white/70 bg-white shadow-xs">
