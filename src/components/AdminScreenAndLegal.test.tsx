@@ -186,6 +186,23 @@ describe('Pre-5 Check #2 & Phase 5: AdminScreen Payment Review, Monitoring & Leg
     });
   });
 
+  it('keeps the four-section navigation separate from the desktop-only section hint', () => {
+    render(
+      <ToastProvider>
+        <AdminScreen onBack={vi.fn()} />
+      </ToastProvider>
+    );
+    const nav = screen.getByRole('navigation', { name: 'Admin console sections' });
+    expect(within(nav).getAllByRole('button')).toHaveLength(4);
+    const hint = within(nav).getByText('Current section').parentElement;
+    expect(hint?.className).toContain('hidden');
+    expect(hint?.className).toContain('lg:block');
+    const payments = within(nav).getByRole('button', { name: /^Payments/ });
+    fireEvent.click(payments);
+    expect(payments.getAttribute('aria-current')).toBe('page');
+    expect(screen.getByText('Manual payment review')).toBeTruthy();
+  });
+
   it('requires the exact shop name before deleting, and cancel does not delete', async () => {
     render(
       <ToastProvider>

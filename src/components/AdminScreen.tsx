@@ -529,12 +529,12 @@ export const AdminScreen: React.FC<AdminScreenProps> = ({ onBack, exitLabel = 'E
       <div className="mt-5 flex flex-col gap-5 lg:mt-6 lg:flex-row lg:items-start lg:gap-6">
         <nav
           aria-label="Admin console sections"
-          className="border border-slate-200/80 bg-white shadow-[0_8px_30px_rgba(15,23,42,0.04)] lg:sticky lg:top-5 lg:w-60 lg:shrink-0 lg:rounded-2xl lg:p-3"
+          className="fixed inset-x-0 bottom-0 z-40 rounded-t-2xl border border-b-0 border-slate-200/80 bg-white/95 px-2 pb-[calc(0.4rem+env(safe-area-inset-bottom))] pt-1.5 shadow-[0_-8px_30px_rgba(15,23,42,0.1)] backdrop-blur-md lg:sticky lg:inset-auto lg:top-5 lg:w-60 lg:shrink-0 lg:rounded-2xl lg:border lg:bg-white lg:p-3 lg:shadow-[0_8px_30px_rgba(15,23,42,0.04)]"
         >
           <p className="hidden px-3 pb-3 pt-1 text-[10px] font-bold uppercase tracking-[0.16em] text-slate-400 lg:block">
             Workspace
           </p>
-          <div className="flex gap-1.5 overflow-x-auto pb-1 lg:flex-col lg:overflow-visible lg:pb-0">
+          <div className="grid grid-cols-4 gap-1 lg:flex lg:flex-col lg:gap-1.5">
             {navItems.map((item) => {
               const active = activeSection === item.id;
               return (
@@ -543,16 +543,18 @@ export const AdminScreen: React.FC<AdminScreenProps> = ({ onBack, exitLabel = 'E
                   type="button"
                   aria-current={active ? 'page' : undefined}
                   onClick={() => setActiveSection(item.id)}
-                  className={`flex min-h-[48px] shrink-0 items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm font-semibold transition ${
+                  className={`relative flex min-h-[54px] min-w-0 flex-col items-center justify-center gap-1 rounded-xl px-0.5 py-1.5 text-center text-sm font-semibold transition lg:min-h-[48px] lg:flex-row lg:justify-start lg:gap-3 lg:px-3 lg:py-2.5 lg:text-left ${
                     active
                       ? 'bg-emerald-900 text-white shadow-[0_5px_14px_rgba(6,78,59,0.18)]'
                       : 'text-slate-600 hover:bg-slate-50 hover:text-slate-950'
                   }`}
                 >
                   {item.icon}
-                  <span className="whitespace-nowrap">{item.label}</span>
+                  <span className="max-w-full text-[clamp(8px,2.5vw,10px)] leading-tight lg:whitespace-nowrap lg:text-sm">
+                    {item.label}
+                  </span>
                   <span
-                    className={`ml-auto rounded-full px-2 py-0.5 text-[10px] font-bold tabular-nums ${active ? 'bg-white/15 text-white' : 'bg-slate-100 text-slate-600'}`}
+                    className={`absolute right-1 top-0.5 rounded-full px-1.5 py-0.5 text-[9px] font-bold tabular-nums lg:static lg:ml-auto lg:px-2 lg:text-[10px] ${active ? 'bg-white/15 text-white' : 'bg-slate-100 text-slate-600'}`}
                   >
                     {item.badge}
                   </span>
