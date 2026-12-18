@@ -21,8 +21,8 @@ import { homeCopy } from '../i18n/screenText';
 
 /**
  * Plain, action-first shop overview.
- * A new shop sees three short steps; a busy shop sees today's money and the
- * one button that records a sale. Detailed numbers stay one tap away.
+ * A new shop sees three short steps; a busy shop sees today's money and a
+ * clear four-step daily flow. Detailed numbers stay one tap away.
  */
 export const HomeScreen: React.FC<{ onAddProduct: () => void; onOpenHelp: () => void }> = ({
   onAddProduct,
@@ -147,36 +147,89 @@ export const HomeScreen: React.FC<{ onAddProduct: () => void; onOpenHelp: () => 
       )}
 
       <section aria-labelledby="home-actions-title">
-        <h2 id="home-actions-title" className="sr-only">
-          {h.quickActions}
-        </h2>
-        <div className="space-y-2">
-          {!readOnly && (
-            <button
-              onClick={() => setActiveTab('sell')}
-              className="flex min-h-14 w-full items-center justify-center gap-2 rounded-2xl bg-emerald-800 px-4 text-base font-extrabold text-white shadow-md transition-colors hover:bg-emerald-900"
-            >
-              <ShoppingBag className="h-5 w-5 shrink-0" />
-              {h.recordSale}
-            </button>
-          )}
-          <div className={`grid gap-2 ${readOnly ? 'grid-cols-2' : 'grid-cols-3'}`}>
-            {[
-              ...(readOnly ? [] : [{ label: h.addProductShort, icon: Plus, run: onAddProduct }]),
-              { label: h.viewCredit, icon: BookUser, run: () => setActiveTab('credit') },
-              { label: h.viewReports, icon: BarChart3, run: () => setActiveTab('reports') },
-            ].map(({ label, icon: Icon, run }) => (
-              <button
-                key={label}
-                onClick={run}
-                className="flex min-h-12 flex-col items-center justify-center gap-1 rounded-2xl border border-slate-200/90 bg-white px-2 text-center text-xs font-semibold text-slate-700 shadow-xs transition-colors hover:border-emerald-300 hover:bg-emerald-50/40"
-              >
-                <Icon className="h-4 w-4 shrink-0" />
-                {label}
-              </button>
-            ))}
-          </div>
+        <div className="mb-2">
+          <h2 id="home-actions-title" className="text-base font-semibold text-slate-950">
+            {h.dailyTitle}
+          </h2>
+          <p className="mt-0.5 text-sm text-slate-500">{h.dailyHint}</p>
         </div>
+        <ol className={`grid gap-2.5 sm:grid-cols-2 ${readOnly ? '' : 'lg:grid-cols-4'}`}>
+          {[
+            ...(readOnly
+              ? []
+              : [
+                  {
+                    step: '1',
+                    label: h.addProductShort,
+                    hint: h.stepAddHint,
+                    icon: Plus,
+                    run: onAddProduct,
+                    primary: false,
+                  },
+                  {
+                    step: '2',
+                    label: h.recordSale,
+                    hint: h.stepSellHint,
+                    icon: ShoppingBag,
+                    run: () => setActiveTab('sell'),
+                    primary: true,
+                  },
+                ]),
+            {
+              step: readOnly ? '1' : '3',
+              label: h.viewCredit,
+              hint: h.stepCreditHint,
+              icon: BookUser,
+              run: () => setActiveTab('credit'),
+              primary: false,
+            },
+            {
+              step: readOnly ? '2' : '4',
+              label: h.viewReports,
+              hint: h.stepReportHint,
+              icon: BarChart3,
+              run: () => setActiveTab('reports'),
+              primary: false,
+            },
+          ].map(({ step, label, hint, icon: Icon, run, primary }) => (
+            <li key={label}>
+              <button
+                onClick={run}
+                className={`flex h-full min-h-[84px] w-full items-start gap-3 rounded-2xl border p-3.5 text-left transition-colors ${
+                  primary
+                    ? 'border-emerald-900 bg-emerald-800 text-white shadow-md hover:bg-emerald-900'
+                    : 'border-slate-200/90 bg-white text-slate-800 shadow-xs hover:border-emerald-300 hover:bg-emerald-50/40'
+                }`}
+              >
+                <span
+                  className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-xs font-extrabold ${
+                    primary ? 'bg-white text-emerald-900' : 'bg-emerald-100 text-emerald-900'
+                  }`}
+                  aria-hidden="true"
+                >
+                  {step}
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="flex items-center gap-1.5 text-sm font-extrabold">
+                    <Icon className="h-4 w-4 shrink-0" />
+                    {label}
+                  </span>
+                  <span
+                    className={`mt-1 block text-xs leading-snug ${
+                      primary ? 'text-emerald-50' : 'text-slate-500'
+                    }`}
+                  >
+                    {hint}
+                  </span>
+                </span>
+                <ArrowRight
+                  className={`mt-1 h-4 w-4 shrink-0 ${primary ? 'text-emerald-100' : 'text-slate-400'}`}
+                  aria-hidden="true"
+                />
+              </button>
+            </li>
+          ))}
+        </ol>
       </section>
 
       <section aria-labelledby="home-summary-title">
