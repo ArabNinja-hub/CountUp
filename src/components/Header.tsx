@@ -1,4 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { useShop } from '../context/ShopContext';
 import {
   Wifi,
@@ -22,6 +23,7 @@ import {
   LifeBuoy,
   Clock3,
   Check,
+  X,
 } from 'lucide-react';
 import { Language } from '../types';
 import { menuCopy } from '../i18n/screenText';
@@ -62,7 +64,9 @@ export const Header: React.FC<{ onOpenHelp: () => void }> = ({ onOpenHelp }) => 
   const [showAccountAccess, setShowAccountAccess] = useState(false);
   const [dismissingNotice, setDismissingNotice] = useState(false);
   const langMenuRef = useRef<HTMLDivElement>(null);
-  const settingsMenuRef = useRef<HTMLDivElement>(null);
+  const settingsButtonRef = useRef<HTMLButtonElement>(null);
+  const settingsDrawerRef = useRef<HTMLDivElement>(null);
+  const settingsCloseRef = useRef<HTMLButtonElement>(null);
 
   // Close menus on outside click
   useEffect(() => {
@@ -70,13 +74,49 @@ export const Header: React.FC<{ onOpenHelp: () => void }> = ({ onOpenHelp }) => 
       if (langMenuRef.current && !langMenuRef.current.contains(e.target as Node)) {
         setShowLangMenu(false);
       }
-      if (settingsMenuRef.current && !settingsMenuRef.current.contains(e.target as Node)) {
-        setShowSettingsMenu(false);
-      }
     };
     document.addEventListener('mousedown', handleClickOutside);
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
+
+  useEffect(() => {
+    if (!showSettingsMenu) return;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    settingsCloseRef.current?.focus();
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        setShowSettingsMenu(false);
+        settingsButtonRef.current?.focus();
+        return;
+      }
+      if (event.key !== 'Tab') return;
+      const controls = settingsDrawerRef.current?.querySelectorAll<HTMLElement>(
+        'button:not([disabled]), a[href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+      );
+      if (!controls?.length) return;
+      const first = controls[0];
+      const last = controls[controls.length - 1];
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
+    };
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      document.removeEventListener('keydown', onKeyDown);
+    };
+  }, [showSettingsMenu]);
+
+  const closeSettings = () => {
+    setShowSettingsMenu(false);
+    settingsButtonRef.current?.focus();
+  };
 
   const langNames: Record<Language, { label: string }> = {
     en: { label: 'English' },
@@ -211,8 +251,12 @@ export const Header: React.FC<{ onOpenHelp: () => void }> = ({ onOpenHelp }) => 
           </button>
 
           {/* Settings Menu (replaces Shop Profile Menu) */}
-          <div className="relative" ref={settingsMenuRef}>
+          <div className="relative">
             <button
+              ref={settingsButtonRef}
+              type="button"
+              aria-haspopup="dialog"
+              aria-expanded={showSettingsMenu}
               onClick={() => {
                 setShowSettingsMenu(!showSettingsMenu);
                 setShowLangMenu(false);
@@ -223,167 +267,222 @@ export const Header: React.FC<{ onOpenHelp: () => void }> = ({ onOpenHelp }) => 
               <Settings className="w-4 h-4" />
             </button>
 
-            {showSettingsMenu && (
-              <div className="absolute right-0 mt-2 w-56 bg-white rounded-2xl shadow-2xl border border-slate-200 py-1.5 text-slate-900 z-50">
-                <div className="px-3.5 py-2.5 border-b border-slate-100 bg-slate-50/60 rounded-t-xl">
-                  <p className="text-xs font-bold text-slate-900 truncate">{shop?.name}</p>
-                  <p className="text-[11px] text-slate-500 font-mono">{shop?.ownerPhone}</p>
-                </div>
-
-                <div className="py-1">
-                  <p className="px-3.5 pb-1 pt-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-400">
-                    {m.groupShop}
-                  </p>
-                  <button
-                    onClick={() => {
-                      setShowSettingsMenu(false);
-                      window.dispatchEvent(new CustomEvent('open-support'));
-                    }}
-                    className="w-full text-left px-3.5 py-2 text-xs flex items-center space-x-2.5 hover:bg-emerald-50 text-slate-700 transition-colors"
+            {showSettingsMenu &&
+              createPortal(
+                <div className="fixed inset-0 z-[80] flex justify-end text-slate-900">
+                  <div
+                    className="settings-drawer-backdrop absolute inset-0 bg-slate-950/45"
+                    aria-hidden="true"
+                    onClick={closeSettings}
+                  />
+                  <div
+                    ref={settingsDrawerRef}
+                    role="dialog"
+                    aria-modal="true"
+                    aria-labelledby="settings-drawer-title"
+                    className="settings-drawer relative flex h-full w-[min(100%,390px)] flex-col overflow-hidden bg-white shadow-[-20px_0_60px_rgba(15,23,42,0.18)]"
                   >
-                    <LifeBuoy className="w-4 h-4 text-emerald-700" />
-                    <span className="font-semibold">Support</span>
-                  </button>
-                  {/* Subscription / Plan */}
-                  <button
-                    onClick={() => {
-                      setShowSettingsMenu(false);
-                      window.dispatchEvent(new CustomEvent('open-plan'));
-                    }}
-                    className="w-full text-left px-3.5 py-2 text-xs flex items-center space-x-2.5 hover:bg-slate-50 text-slate-700 transition-colors"
-                  >
-                    <Store className="w-4 h-4 text-emerald-600" />
-                    <div className="flex-1">
-                      <p className="font-semibold">{m.subscription}</p>
-                      <p className="text-[10px] text-slate-400">{m.subscriptionHint}</p>
-                    </div>
-                  </button>
-
-                  <p className="px-3.5 pb-1 pt-2 text-[10px] font-bold uppercase tracking-wider text-slate-400">
-                    {m.groupAccount}
-                  </p>
-                  {/* Legal */}
-                  <button
-                    onClick={() => {
-                      setShowSettingsMenu(false);
-                      window.dispatchEvent(new CustomEvent('open-legal', { detail: 'privacy' }));
-                    }}
-                    className="w-full text-left px-3.5 py-2 text-xs flex items-center space-x-2.5 hover:bg-slate-50 text-slate-700 transition-colors"
-                  >
-                    <FileText className="w-4 h-4 text-slate-500" />
-                    <span>{m.privacy}</span>
-                  </button>
-
-                  <button
-                    onClick={() => {
-                      setShowSettingsMenu(false);
-                      window.dispatchEvent(new CustomEvent('open-legal', { detail: 'terms' }));
-                    }}
-                    className="w-full text-left px-3.5 py-2 text-xs flex items-center space-x-2.5 hover:bg-slate-50 text-slate-700 transition-colors"
-                  >
-                    <Shield className="w-4 h-4 text-slate-500" />
-                    <span>{m.terms}</span>
-                  </button>
-
-                  <button
-                    onClick={() => {
-                      setShowSettingsMenu(false);
-                      window.dispatchEvent(new CustomEvent('open-legal', { detail: 'security' }));
-                    }}
-                    className="w-full text-left px-3.5 py-2 text-xs flex items-center space-x-2.5 hover:bg-slate-50 text-slate-700 transition-colors"
-                  >
-                    <Lock className="w-4 h-4 text-slate-500" />
-                    <span>{m.security}</span>
-                  </button>
-
-                  {isAdmin && (
-                    <button
-                      onClick={() => {
-                        setShowSettingsMenu(false);
-                        window.dispatchEvent(new CustomEvent('open-admin'));
-                      }}
-                      className="w-full text-left px-3.5 py-2 text-xs flex items-center space-x-2.5 hover:bg-slate-50 text-slate-700 transition-colors"
-                    >
-                      <ShieldCheck className="w-4 h-4 text-emerald-700" />
-                      <div className="flex-1">
-                        <p className="font-semibold">{m.platformAdmin}</p>
-                        <p className="text-[10px] text-slate-400">{m.platformAdminHint}</p>
+                    <div className="border-b border-slate-100 bg-gradient-to-br from-emerald-50/80 to-white px-5 pb-5 pt-[max(1.25rem,env(safe-area-inset-top))] sm:px-6">
+                      <div className="flex items-center justify-between gap-4">
+                        <div>
+                          <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-emerald-700">
+                            CountUp
+                          </p>
+                          <h2
+                            id="settings-drawer-title"
+                            className="mt-1 text-xl font-bold tracking-tight text-slate-950"
+                          >
+                            {m.settings}
+                          </h2>
+                        </div>
+                        <button
+                          ref={settingsCloseRef}
+                          type="button"
+                          onClick={closeSettings}
+                          aria-label={t.close}
+                          className="flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-600 transition hover:bg-slate-100"
+                        >
+                          <X className="h-5 w-5" />
+                        </button>
                       </div>
-                    </button>
-                  )}
+                      <div className="mt-5 flex items-center gap-3 rounded-2xl border border-emerald-100 bg-white/90 p-3">
+                        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-100 text-emerald-800">
+                          <Store className="h-5 w-5" />
+                        </span>
+                        <div className="min-w-0">
+                          <p className="truncate text-sm font-bold text-slate-900">
+                            {shop?.name || 'CountUp'}
+                          </p>
+                          {shop?.ownerPhone && (
+                            <p className="mt-0.5 text-xs text-slate-500">{shop.ownerPhone}</p>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                    <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:px-4">
+                      <div className="py-2">
+                        <p className="px-3 pb-2 pt-4 text-[10px] font-bold uppercase tracking-[0.16em] text-slate-400">
+                          {m.groupShop}
+                        </p>
+                        <button
+                          onClick={() => {
+                            setShowSettingsMenu(false);
+                            window.dispatchEvent(new CustomEvent('open-support'));
+                          }}
+                          className="flex min-h-11 w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm font-medium hover:bg-emerald-50 text-slate-700 transition-colors"
+                        >
+                          <LifeBuoy className="w-4 h-4 text-emerald-700" />
+                          <span className="font-semibold">Support</span>
+                        </button>
+                        {/* Subscription / Plan */}
+                        <button
+                          onClick={() => {
+                            setShowSettingsMenu(false);
+                            window.dispatchEvent(new CustomEvent('open-plan'));
+                          }}
+                          className="flex min-h-11 w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm font-medium hover:bg-slate-50 text-slate-700 transition-colors"
+                        >
+                          <Store className="w-4 h-4 text-emerald-600" />
+                          <div className="flex-1">
+                            <p className="font-semibold">{m.subscription}</p>
+                            <p className="text-xs text-slate-500">{m.subscriptionHint}</p>
+                          </div>
+                        </button>
 
-                  <button
-                    onClick={() => {
-                      setShowSettingsMenu(false);
-                      setShowAccountAccess(true);
-                    }}
-                    className="w-full text-left px-3.5 py-2 text-xs flex items-center space-x-2.5 hover:bg-slate-50 text-slate-700 transition-colors"
-                  >
-                    <KeyRound className="w-4 h-4 text-emerald-700" />
-                    <span>{m.accountAccess}</span>
-                  </button>
+                        <p className="px-3 pb-2 pt-5 text-[10px] font-bold uppercase tracking-[0.16em] text-slate-400">
+                          {m.groupAccount}
+                        </p>
+                        {/* Legal */}
+                        <button
+                          onClick={() => {
+                            setShowSettingsMenu(false);
+                            window.dispatchEvent(
+                              new CustomEvent('open-legal', { detail: 'privacy' })
+                            );
+                          }}
+                          className="flex min-h-11 w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm font-medium hover:bg-slate-50 text-slate-700 transition-colors"
+                        >
+                          <FileText className="w-4 h-4 text-slate-500" />
+                          <span>{m.privacy}</span>
+                        </button>
 
-                  {/* Change PIN */}
-                  <button
-                    onClick={() => {
-                      setShowSettingsMenu(false);
-                      setShowPinModal(true);
-                    }}
-                    className="w-full text-left px-3.5 py-2 text-xs flex items-center space-x-2.5 hover:bg-slate-50 text-slate-700 transition-colors"
-                  >
-                    <KeyRound className="w-4 h-4 text-slate-500" />
-                    <span>{m.changePin}</span>
-                  </button>
+                        <button
+                          onClick={() => {
+                            setShowSettingsMenu(false);
+                            window.dispatchEvent(
+                              new CustomEvent('open-legal', { detail: 'terms' })
+                            );
+                          }}
+                          className="flex min-h-11 w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm font-medium hover:bg-slate-50 text-slate-700 transition-colors"
+                        >
+                          <Shield className="w-4 h-4 text-slate-500" />
+                          <span>{m.terms}</span>
+                        </button>
 
-                  {/* One place for backups, CSV exports and legacy import. */}
-                  <button
-                    onClick={() => {
-                      setShowSettingsMenu(false);
-                      setShowDataTools(true);
-                    }}
-                    className="w-full text-left px-3.5 py-2 text-xs flex items-center space-x-2.5 hover:bg-slate-50 text-slate-700 transition-colors"
-                  >
-                    <Download className="w-4 h-4 text-slate-500" />
-                    <span>{m.dataBackups}</span>
-                  </button>
-                </div>
+                        <button
+                          onClick={() => {
+                            setShowSettingsMenu(false);
+                            window.dispatchEvent(
+                              new CustomEvent('open-legal', { detail: 'security' })
+                            );
+                          }}
+                          className="flex min-h-11 w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm font-medium hover:bg-slate-50 text-slate-700 transition-colors"
+                        >
+                          <Lock className="w-4 h-4 text-slate-500" />
+                          <span>{m.security}</span>
+                        </button>
 
-                <div className="my-1 border-t border-slate-100" />
+                        {isAdmin && (
+                          <button
+                            onClick={() => {
+                              setShowSettingsMenu(false);
+                              window.dispatchEvent(new CustomEvent('open-admin'));
+                            }}
+                            className="flex min-h-11 w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm font-medium hover:bg-slate-50 text-slate-700 transition-colors"
+                          >
+                            <ShieldCheck className="w-4 h-4 text-emerald-700" />
+                            <div className="flex-1">
+                              <p className="font-semibold">{m.platformAdmin}</p>
+                              <p className="text-xs text-slate-500">{m.platformAdminHint}</p>
+                            </div>
+                          </button>
+                        )}
 
-                <button
-                  onClick={() => {
-                    setShowSettingsMenu(false);
-                    lockScreen();
-                  }}
-                  className="w-full text-left px-3.5 py-2 text-xs flex items-center space-x-2.5 text-slate-700 hover:bg-slate-50 transition-colors font-medium"
-                >
-                  <Lock className="w-4 h-4 text-emerald-700" />
-                  <span>{m.lockScreen}</span>
-                </button>
+                        <button
+                          onClick={() => {
+                            setShowSettingsMenu(false);
+                            setShowAccountAccess(true);
+                          }}
+                          className="flex min-h-11 w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm font-medium hover:bg-slate-50 text-slate-700 transition-colors"
+                        >
+                          <KeyRound className="w-4 h-4 text-emerald-700" />
+                          <span>{m.accountAccess}</span>
+                        </button>
 
-                <button
-                  onClick={() => {
-                    setShowSettingsMenu(false);
-                    setShowDeleteModal(true);
-                  }}
-                  className="w-full text-left px-3.5 py-2 text-xs flex items-center space-x-2.5 text-slate-700 hover:bg-rose-50 hover:text-rose-700 transition-colors"
-                >
-                  <Trash2 className="w-4 h-4" />
-                  <span>{m.deleteShop}</span>
-                </button>
+                        {/* Change PIN */}
+                        <button
+                          onClick={() => {
+                            setShowSettingsMenu(false);
+                            setShowPinModal(true);
+                          }}
+                          className="flex min-h-11 w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm font-medium hover:bg-slate-50 text-slate-700 transition-colors"
+                        >
+                          <KeyRound className="w-4 h-4 text-slate-500" />
+                          <span>{m.changePin}</span>
+                        </button>
 
-                <button
-                  onClick={() => {
-                    setShowSettingsMenu(false);
-                    void logout();
-                  }}
-                  className="w-full text-left px-3.5 py-2 text-xs flex items-center space-x-2.5 text-rose-600 hover:bg-rose-50 transition-colors font-medium"
-                >
-                  <LogOut className="w-4 h-4" />
-                  <span>{t.logout}</span>
-                </button>
-              </div>
-            )}
+                        {/* One place for backups, CSV exports and legacy import. */}
+                        <button
+                          onClick={() => {
+                            setShowSettingsMenu(false);
+                            setShowDataTools(true);
+                          }}
+                          className="flex min-h-11 w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm font-medium hover:bg-slate-50 text-slate-700 transition-colors"
+                        >
+                          <Download className="w-4 h-4 text-slate-500" />
+                          <span>{m.dataBackups}</span>
+                        </button>
+                      </div>
+
+                      <div className="my-1 border-t border-slate-100" />
+
+                      <button
+                        onClick={() => {
+                          setShowSettingsMenu(false);
+                          lockScreen();
+                        }}
+                        className="flex min-h-11 w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm font-medium text-slate-700 hover:bg-slate-50 transition-colors font-medium"
+                      >
+                        <Lock className="w-4 h-4 text-emerald-700" />
+                        <span>{m.lockScreen}</span>
+                      </button>
+
+                      <button
+                        onClick={() => {
+                          setShowSettingsMenu(false);
+                          setShowDeleteModal(true);
+                        }}
+                        className="flex min-h-11 w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm font-medium text-slate-700 hover:bg-rose-50 hover:text-rose-700 transition-colors"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                        <span>{m.deleteShop}</span>
+                      </button>
+
+                      <button
+                        onClick={() => {
+                          setShowSettingsMenu(false);
+                          void logout();
+                        }}
+                        className="flex min-h-11 w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm font-medium text-rose-600 hover:bg-rose-50 transition-colors font-medium"
+                      >
+                        <LogOut className="w-4 h-4" />
+                        <span>{t.logout}</span>
+                      </button>
+                    </div>
+                  </div>
+                </div>,
+                document.body
+              )}
           </div>
         </div>
       </div>

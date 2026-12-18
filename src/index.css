@@ -423,3 +423,33 @@ body:has(nav[aria-label='Admin console sections'])
     font-size: 9.5pt;
   }
 }
+
+/* Settings is a full-height drawer so the user's place in the shop stays put. */
+@keyframes settings-drawer-enter {
+  from {
+    transform: translateX(100%);
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+@keyframes settings-backdrop-enter {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+.settings-drawer {
+  animation: settings-drawer-enter 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.settings-drawer-backdrop {
+  animation: settings-backdrop-enter 200ms ease-out both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .settings-drawer,
+  .settings-drawer-backdrop {
+    animation: none;
+  }
+}
