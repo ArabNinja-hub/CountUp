@@ -88,22 +88,37 @@ export const Header: React.FC<{ onOpenHelp: () => void }> = ({ onOpenHelp }) => 
   const debtCustomerCount = customers.filter((c) => c.totalOwed > 0).length;
 
   return (
-    <header className="sticky top-0 z-40 border-b border-emerald-900 bg-emerald-950 text-white">
+    <header className="sticky top-0 z-40 border-b border-emerald-900/70 bg-gradient-to-b from-emerald-900 to-emerald-800 text-white shadow-sm">
       {/* Main Bar */}
       <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-2.5 flex items-center justify-between gap-2">
         {/* Left: Brand & Shop Info */}
-        <div className="flex items-center space-x-2 min-w-0">
-          <div className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-white/70 bg-white">
-            <img src={icon} alt="Countup" className="w-7 h-7 object-contain" />
+        <div className="flex items-center space-x-2.5 min-w-0">
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-white/70 bg-white shadow-xs">
+            <img src={icon} alt="Countup" className="w-8 h-8 object-contain" />
           </div>
           <div className="min-w-0">
-            <h1 className="font-bold text-sm sm:text-base text-white tracking-tight truncate">
+            <h1 className="font-extrabold text-[15px] sm:text-base text-white tracking-tight truncate">
               {shop?.name || 'Countup'}
             </h1>
-            <p className="hidden sm:flex text-[11px] text-emerald-200/90 truncate items-center space-x-1.5">
-              <span>{shop?.ownerPhone}</span>
-              <span className="text-emerald-500">·</span>
-              <span className="text-emerald-300 font-medium">Kwacha (K)</span>
+            <p className="flex items-center gap-1.5 text-[11px] font-semibold text-emerald-100/90 truncate">
+              <span
+                className={`h-1.5 w-1.5 shrink-0 rounded-full ${
+                  !isOnline
+                    ? 'bg-amber-400'
+                    : pendingSyncCount > 0
+                      ? 'bg-sky-400'
+                      : 'bg-emerald-300'
+                }`}
+              />
+              <span className="truncate">
+                {!isOnline
+                  ? m.offline
+                  : pendingSyncCount > 0
+                    ? m.unsynced(pendingSyncCount)
+                    : m.synced}
+              </span>
+              <span className="hidden sm:inline text-emerald-400">·</span>
+              <span className="hidden sm:inline text-emerald-200/80">Kwacha (K)</span>
             </p>
           </div>
         </div>
@@ -114,12 +129,12 @@ export const Header: React.FC<{ onOpenHelp: () => void }> = ({ onOpenHelp }) => 
           <button
             onClick={() => void syncNow()}
             title={isOnline ? t.onlineSynced : `${t.offlineSaved} (${pendingSyncCount})`}
-            className={`flex items-center space-x-1.5 text-xs px-2.5 py-1.5 rounded-lg font-medium transition-colors border ${
+            className={`flex h-9 w-9 sm:w-auto items-center justify-center space-x-1.5 text-xs px-0 sm:px-2.5 py-1.5 rounded-xl font-semibold transition-colors border ${
               !isOnline
-                ? 'bg-amber-950/80 text-amber-200 border-amber-600/60'
+                ? 'bg-amber-950/70 text-amber-200 border-amber-500/50'
                 : pendingSyncCount > 0
-                  ? 'bg-sky-950/80 text-sky-200 border-sky-600/60'
-                  : 'bg-emerald-800/60 text-emerald-200 border-emerald-700/60 hover:bg-emerald-800'
+                  ? 'bg-sky-950/70 text-sky-200 border-sky-500/50'
+                  : 'bg-emerald-700/50 text-emerald-100 border-emerald-600/50 hover:bg-emerald-700'
             }`}
           >
             {isSyncing ? (
@@ -146,15 +161,15 @@ export const Header: React.FC<{ onOpenHelp: () => void }> = ({ onOpenHelp }) => 
                 setShowSettingsMenu(false);
               }}
               aria-label={m.changeLanguage}
-              className="flex min-h-[36px] items-center gap-1 bg-emerald-800/60 hover:bg-emerald-800 border border-emerald-700/60 px-2 sm:px-2.5 py-1.5 rounded-lg text-xs font-semibold uppercase tracking-wider text-white"
+              className="flex h-9 min-h-[36px] items-center gap-1 rounded-xl border border-emerald-600/40 bg-emerald-50 px-2.5 text-xs font-extrabold uppercase tracking-wider text-emerald-900 transition-colors hover:bg-white"
             >
-              <Globe className="hidden sm:block w-3.5 h-3.5 text-emerald-300" />
+              <Globe className="hidden sm:block w-3.5 h-3.5 text-emerald-700" />
               <span>{language.toUpperCase()}</span>
-              <ChevronDown className="hidden sm:block w-3 h-3 text-emerald-300 opacity-70" />
+              <ChevronDown className="hidden sm:block w-3 h-3 text-emerald-700 opacity-70" />
             </button>
 
             {showLangMenu && (
-              <div className="absolute right-0 mt-2 w-40 bg-white rounded-xl shadow-xl border border-slate-200 py-1.5 text-slate-900 z-50">
+              <div className="absolute right-0 mt-2 w-40 bg-white rounded-2xl shadow-2xl border border-slate-200 py-1.5 text-slate-900 z-50">
                 <div className="px-3 py-1.5 border-b border-slate-100">
                   <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">
                     {m.language}
@@ -188,9 +203,9 @@ export const Header: React.FC<{ onOpenHelp: () => void }> = ({ onOpenHelp }) => 
             onClick={onOpenHelp}
             aria-label={m.helpGuide}
             title={m.helpGuide}
-            className="h-9 w-9 rounded-lg hover:bg-emerald-700 flex items-center justify-center text-emerald-100 transition-colors"
+            className="flex h-9 w-9 items-center justify-center rounded-xl border border-emerald-700/50 bg-emerald-800/50 text-emerald-50 transition-colors hover:bg-emerald-700"
           >
-            <CircleHelp className="w-5 h-5" />
+            <CircleHelp className="w-[18px] h-[18px]" />
           </button>
 
           {/* Settings Menu (replaces Shop Profile Menu) */}
@@ -200,14 +215,14 @@ export const Header: React.FC<{ onOpenHelp: () => void }> = ({ onOpenHelp }) => 
                 setShowSettingsMenu(!showSettingsMenu);
                 setShowLangMenu(false);
               }}
-              className="w-9 h-9 rounded-lg bg-emerald-800 hover:bg-emerald-700 flex items-center justify-center border border-emerald-700/80 text-white transition-colors"
+              className="flex h-9 w-9 items-center justify-center rounded-xl border border-emerald-600/50 bg-emerald-700/60 text-white transition-colors hover:bg-emerald-700"
               aria-label={m.settings}
             >
               <Settings className="w-4 h-4" />
             </button>
 
             {showSettingsMenu && (
-              <div className="absolute right-0 mt-2 w-56 bg-white rounded-xl shadow-xl border border-slate-200 py-1.5 text-slate-900 z-50">
+              <div className="absolute right-0 mt-2 w-56 bg-white rounded-2xl shadow-2xl border border-slate-200 py-1.5 text-slate-900 z-50">
                 <div className="px-3.5 py-2.5 border-b border-slate-100 bg-slate-50/60 rounded-t-xl">
                   <p className="text-xs font-bold text-slate-900 truncate">{shop?.name}</p>
                   <p className="text-[11px] text-slate-500 font-mono">{shop?.ownerPhone}</p>

@@ -44,7 +44,7 @@ export const Navigation: React.FC = () => {
   ];
 
   return (
-    <nav className="md:hidden fixed bottom-0 left-0 right-0 z-40 border-t border-slate-200 bg-white pb-[env(safe-area-inset-bottom)]">
+    <nav className="md:hidden fixed bottom-0 left-0 right-0 z-40 border-t border-slate-200 bg-white shadow-[0_-6px_20px_rgba(15,23,42,0.06)] pb-[env(safe-area-inset-bottom)]">
       <div className="grid grid-cols-5 h-[68px] max-w-lg mx-auto">
         {tabs.map((tab) => {
           const isActive = activeTab === tab.id;
@@ -57,15 +57,15 @@ export const Navigation: React.FC = () => {
               aria-current={isActive ? 'page' : undefined}
               className={`relative flex flex-col items-center justify-center pt-1 transition-colors ${
                 isActive
-                  ? 'text-emerald-700 font-bold'
+                  ? 'text-emerald-900 font-extrabold'
                   : 'text-slate-500 hover:text-slate-800 font-semibold'
               }`}
             >
               <div className="relative">
                 <div
-                  className={`flex h-8 w-11 items-center justify-center rounded-md transition-colors ${
+                  className={`flex h-8 w-11 items-center justify-center rounded-xl transition-colors ${
                     isActive
-                      ? 'bg-emerald-50 text-emerald-900'
+                      ? 'bg-emerald-100 text-emerald-900'
                       : 'text-slate-500 hover:bg-slate-50 hover:text-slate-800'
                   }`}
                 >
@@ -84,7 +84,7 @@ export const Navigation: React.FC = () => {
 
               {/* Active Tab Indicator */}
               {isActive && (
-                <div className="absolute top-0 w-8 h-0.5 bg-emerald-700 rounded-b-full" />
+                <div className="absolute top-0 h-[3px] w-9 rounded-b-full bg-emerald-700" />
               )}
             </button>
           );
