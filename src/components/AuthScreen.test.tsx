@@ -116,6 +116,7 @@ describe('Shop and admin sign in (Supabase SMS OTP + PIN + Recovery)', () => {
       target: { value: 'Bwino Kiosk' },
     });
     fireEvent.change(screen.getByLabelText('Contact number'), { target: { value: '0977123456' } });
+    fireEvent.click(screen.getByRole('radio', { name: 'General Retail / Shop' }));
     fireEvent.change(screen.getByLabelText('Choose 4-Digit PIN'), { target: { value: '1234' } });
     fireEvent.change(screen.getByLabelText('Repeat 4-Digit PIN'), { target: { value: '1234' } });
     fireEvent.click(screen.getByRole('button', { name: translations.en.registerBtn }));
