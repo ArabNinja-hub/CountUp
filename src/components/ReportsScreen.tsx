@@ -388,14 +388,11 @@ _Recorded with Countup Zambia_`;
   return (
     <div className="w-full space-y-4">
       <div>
-        <p className="text-xs font-bold uppercase tracking-[0.12em] text-emerald-700">
-          Business overview
-        </p>
-        <h1 className="mt-1 text-xl font-semibold tracking-tight text-slate-950">Reports</h1>
+        <h1 className="text-2xl font-extrabold tracking-tight text-slate-950">Reports</h1>
         <p className="mt-1 text-sm text-slate-500">Understand sales, money received and costs.</p>
       </div>
       {/* Top Header: Period selector + Export/Share actions */}
-      <div className="bg-white rounded-2xl border border-slate-200/90 p-3 shadow-xs flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-3">
+      <div className="flex flex-col items-stretch justify-between gap-3 rounded-2xl border border-slate-200/90 bg-white p-2.5 shadow-xs lg:flex-row lg:items-center">
         {/* Time Tabs */}
         <div className="flex items-center space-x-1 bg-slate-100 p-1 rounded-xl">
           <button
@@ -472,53 +469,53 @@ _Recorded with Countup Zambia_`;
       </div>
 
       {/* Period totals: grouped as one ledger summary, not a set of unrelated tiles. */}
-      <dl className="grid grid-cols-2 divide-x divide-y divide-slate-200 border-y border-slate-200 lg:grid-cols-5 lg:divide-y-0">
-        <div className="py-3 pr-3 sm:py-4 sm:pr-5 lg:pl-0">
-          <dt className="text-sm font-medium text-slate-600">{t.totalSales}</dt>
-          <dd className="mt-1 break-words text-xl font-semibold tabular-nums text-slate-950 sm:text-2xl">
+      <dl className="grid grid-cols-2 gap-2.5 lg:grid-cols-5">
+        <div className="min-w-0 rounded-2xl border border-slate-200/90 bg-white p-3.5 shadow-xs">
+          <dt className="text-xs font-semibold text-slate-600">{t.totalSales}</dt>
+          <dd className="mt-1 break-words text-xl font-extrabold tabular-nums tracking-tight text-slate-950 sm:text-2xl">
             {formatKwacha(totalSalesAmount)}
           </dd>
-          <p className="mt-1 text-xs text-slate-500">
+          <p className="mt-1 text-[11px] text-slate-500">
             {filteredSales.length} {filteredSales.length === 1 ? 'sale' : 'sales'}
           </p>
         </div>
-        <div className="py-3 pl-3 sm:py-4 sm:pl-5 lg:border-l-0">
-          <dt className="text-sm font-medium text-slate-600">Estimated net profit</dt>
-          <dd className="mt-1 break-words text-xl font-semibold tabular-nums text-slate-950 sm:text-2xl">
+        <div className="min-w-0 rounded-2xl border border-slate-200/90 bg-white p-3.5 shadow-xs">
+          <dt className="text-xs font-semibold text-slate-600">Estimated net profit</dt>
+          <dd className="mt-1 break-words text-xl font-extrabold tabular-nums tracking-tight text-slate-950 sm:text-2xl">
             {filteredSales.length > 0 && ledger.missingCostRevenue === ledger.sales
               ? 'Not available'
               : formatKwacha(netProfit)}
           </dd>
-          <p className="mt-1 text-xs text-slate-500">
+          <p className="mt-1 text-[11px] text-slate-500">
             {ledger.missingCostRevenue > 0
               ? `Some costs unknown · after ${formatKwachaCompact(totalExpensesAmount)} expenses`
               : `After ${formatKwachaCompact(totalExpensesAmount)} expenses`}
           </p>
         </div>
-        <div className="py-3 pr-3 sm:py-4 sm:pr-5 lg:border-l lg:pl-5">
-          <dt className="text-sm font-medium text-slate-600">Cash received</dt>
-          <dd className="mt-1 break-words text-xl font-semibold tabular-nums text-slate-950 sm:text-2xl">
+        <div className="min-w-0 rounded-2xl border border-slate-200/90 bg-white p-3.5 shadow-xs">
+          <dt className="text-xs font-semibold text-slate-600">Cash received</dt>
+          <dd className="mt-1 break-words text-xl font-extrabold tabular-nums tracking-tight text-slate-950 sm:text-2xl">
             {formatKwacha(totalCashInHand)}
           </dd>
-          <p className="mt-1 text-xs text-slate-500">Sales and repayments recorded</p>
+          <p className="mt-1 text-[11px] text-slate-500">Sales and repayments recorded</p>
         </div>
-        <div className="py-3 pl-3 sm:py-4 sm:pl-5 lg:pr-0">
-          <dt className="text-sm font-medium text-slate-600">Mobile Money received</dt>
-          <dd className="mt-1 break-words text-xl font-semibold tabular-nums text-slate-950 sm:text-2xl">
+        <div className="min-w-0 rounded-2xl border border-slate-200/90 bg-white p-3.5 shadow-xs">
+          <dt className="text-xs font-semibold text-slate-600">Mobile Money received</dt>
+          <dd className="mt-1 break-words text-xl font-extrabold tabular-nums tracking-tight text-slate-950 sm:text-2xl">
             {formatKwacha(totalMomoInWallet)}
           </dd>
-          <p className="mt-1 text-xs text-slate-500">Recorded manually; not a wallet balance</p>
+          <p className="mt-1 text-[11px] text-slate-500">Recorded manually; not a wallet balance</p>
         </div>
-        <div className="py-3 pl-3 sm:py-4 sm:pl-5 lg:border-l lg:pr-0">
-          <dt className="text-sm font-medium text-slate-600">Outstanding credit</dt>
-          <dd className="mt-1 break-words text-xl font-semibold tabular-nums text-amber-900 sm:text-2xl">
+        <div className="col-span-2 min-w-0 rounded-2xl border border-amber-200/80 bg-amber-50/50 p-3.5 shadow-xs lg:col-span-1">
+          <dt className="text-xs font-semibold text-amber-900/80">Outstanding credit</dt>
+          <dd className="mt-1 break-words text-xl font-extrabold tabular-nums tracking-tight text-amber-800 sm:text-2xl">
             {formatKwacha(ledger.outstanding)}
           </dd>
-          <p className="mt-1 text-xs text-slate-500">Current customer balances</p>
+          <p className="mt-1 text-[11px] text-amber-900/70">Current customer balances</p>
         </div>
       </dl>
 
-      <details className="rounded-2xl border border-slate-200 bg-white px-4 shadow-xs">
+      <details className="rounded-2xl border border-slate-200/90 bg-white px-4 shadow-xs">
         <summary className="min-h-[44px] cursor-pointer py-3 text-sm font-bold text-slate-900">
           More insights: business health and sales trend
         </summary>
