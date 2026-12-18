@@ -46,61 +46,6 @@ function writeAdminViewOpen(open: boolean): void {
   }
 }
 
-// On phones the admin sections become a fixed bottom bar (like the shop app),
-// so every section stays visible without horizontal scrolling.
-const ADMIN_MOBILE_NAV_CSS = `
-@media (max-width: 1023px) {
-  body:has(nav[aria-label='Admin console sections']) {
-    padding-bottom: calc(4.5rem + env(safe-area-inset-bottom));
-  }
-  body:has(nav[aria-label='Admin console sections']) nav[aria-label='Admin console sections'] {
-    position: fixed;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    z-index: 40;
-    margin: 0;
-    padding: 0.4rem 0.5rem calc(0.4rem + env(safe-area-inset-bottom));
-    border-radius: 1.1rem 1.1rem 0 0;
-    border-width: 1px 0 0;
-    background: rgba(255, 255, 255, 0.97);
-    box-shadow: 0 -8px 30px rgba(15, 23, 42, 0.10);
-    backdrop-filter: blur(12px);
-  }
-  body:has(nav[aria-label='Admin console sections']) nav[aria-label='Admin console sections'] > div {
-    display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 0.3rem;
-    overflow: visible;
-    padding-bottom: 0;
-  }
-  body:has(nav[aria-label='Admin console sections']) nav[aria-label='Admin console sections'] button {
-    position: relative;
-    flex-direction: column;
-    justify-content: center;
-    gap: 0.15rem;
-    min-height: 54px;
-    padding: 0.35rem 0.2rem;
-    text-align: center;
-    border-radius: 0.85rem;
-  }
-  body:has(nav[aria-label='Admin console sections']) nav[aria-label='Admin console sections'] button > span:not(:last-child) {
-    font-size: clamp(8px, 2.5vw, 10px);
-    line-height: 1.1;
-    max-width: 100%;
-    white-space: nowrap;
-  }
-  body:has(nav[aria-label='Admin console sections']) nav[aria-label='Admin console sections'] button > span:last-child {
-    position: absolute;
-    top: 3px;
-    right: 4px;
-    margin: 0;
-    padding: 1px 5px;
-    font-size: 9px;
-  }
-}
-`;
-
 const MainAppContent: React.FC = () => {
   const {
     shop,
@@ -278,7 +223,6 @@ const MainAppContent: React.FC = () => {
   if (isAdminOpen && isAdmin && user) {
     return withHelp(
       <div className="min-h-screen bg-[#f4f7f5] text-slate-900">
-        <style>{ADMIN_MOBILE_NAV_CSS}</style>
         <AdminScreen onBack={() => void exitAdmin()} exitLabel={shop ? 'Exit admin' : 'Sign out'} />
       </div>
     );
