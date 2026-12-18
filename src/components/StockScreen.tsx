@@ -267,11 +267,13 @@ export const StockScreen: React.FC<{ initialAdd?: boolean; onConsumedInitialAdd?
   }, [formData.buyingPrice, formData.sellingPrice]);
 
   return (
-    <div className="w-full space-y-4">
-      <div className="flex flex-wrap items-start justify-between gap-3">
+    <div className="w-full space-y-5">
+      <div className="flex flex-wrap items-start justify-between gap-4 border-b border-slate-200/80 pb-5">
         <div>
-          <h2 className="text-2xl font-extrabold tracking-tight text-slate-950">{s.title}</h2>
-          <p className="mt-1 text-sm text-slate-500">
+          <h2 className="text-2xl font-extrabold tracking-tight text-slate-950 sm:text-3xl">
+            {s.title}
+          </h2>
+          <p className="mt-1.5 text-sm leading-relaxed text-slate-500">
             {s.productsCount(items.length)}
             {lowStockItems.length > 0 ? s.runningLow(lowStockItems.length) : ''}
           </p>
@@ -279,7 +281,7 @@ export const StockScreen: React.FC<{ initialAdd?: boolean; onConsumedInitialAdd?
         {!readOnly && (
           <button
             onClick={handleOpenAdd}
-            className="flex min-h-[44px] items-center gap-1.5 rounded-xl bg-emerald-800 px-4 text-xs font-bold text-white shadow-sm transition-colors hover:bg-emerald-900"
+            className="flex min-h-[44px] items-center gap-1.5 rounded-xl bg-emerald-800 px-4 text-xs font-bold text-white shadow-[0_5px_14px_rgba(6,78,59,0.16)] transition-colors hover:bg-emerald-900"
           >
             <Plus className="w-4 h-4" />
             <span>{t.addItem.replace(/^\+\s*/, '')}</span>
@@ -287,7 +289,7 @@ export const StockScreen: React.FC<{ initialAdd?: boolean; onConsumedInitialAdd?
         )}
       </div>
 
-      <details className="rounded-2xl border border-slate-200/90 bg-white px-4 shadow-xs">
+      <details className="rounded-2xl border border-slate-200/80 bg-white px-4 shadow-[0_4px_18px_rgba(15,23,42,0.035)]">
         <summary className="min-h-[44px] cursor-pointer py-3 text-sm font-bold text-slate-700">
           {s.stockValue}
         </summary>
@@ -313,14 +315,14 @@ export const StockScreen: React.FC<{ initialAdd?: boolean; onConsumedInitialAdd?
       </details>
 
       {/* Control Bar: Subtabs + Search */}
-      <div className="bg-white rounded-2xl border border-slate-200/90 p-3 shadow-xs flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-3">
+      <div className="bg-white rounded-2xl border border-slate-200/90 p-3 shadow-[0_4px_18px_rgba(15,23,42,0.035)] flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-3">
         {/* Subtabs */}
         <div className="flex items-center space-x-1.5 bg-slate-100 p-1 rounded-xl">
           <button
             onClick={() => setActiveSubTab('all')}
             className={`min-h-[38px] px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all ${
               activeSubTab === 'all'
-                ? 'bg-white text-emerald-900 shadow-xs'
+                ? 'bg-white text-emerald-900 shadow-[0_4px_18px_rgba(15,23,42,0.035)]'
                 : 'text-slate-600 hover:text-slate-900'
             }`}
           >
@@ -331,7 +333,7 @@ export const StockScreen: React.FC<{ initialAdd?: boolean; onConsumedInitialAdd?
             onClick={() => setActiveSubTab('low')}
             className={`min-h-[38px] px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center space-x-1.5 ${
               activeSubTab === 'low'
-                ? 'bg-amber-100 text-amber-900 shadow-xs'
+                ? 'bg-amber-100 text-amber-900 shadow-[0_4px_18px_rgba(15,23,42,0.035)]'
                 : 'text-slate-600 hover:text-amber-800'
             }`}
           >
@@ -345,7 +347,7 @@ export const StockScreen: React.FC<{ initialAdd?: boolean; onConsumedInitialAdd?
           </button>
           <button
             onClick={() => setActiveSubTab('archived')}
-            className={`min-h-[38px] px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${activeSubTab === 'archived' ? 'bg-white text-emerald-900 shadow-xs' : 'text-slate-600 hover:text-slate-900'}`}
+            className={`min-h-[38px] px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${activeSubTab === 'archived' ? 'bg-white text-emerald-900 shadow-[0_4px_18px_rgba(15,23,42,0.035)]' : 'text-slate-600 hover:text-slate-900'}`}
           >
             {s.archivedTab(archivedItems.length)}
           </button>
@@ -376,7 +378,7 @@ export const StockScreen: React.FC<{ initialAdd?: boolean; onConsumedInitialAdd?
 
       {/* Items List / Table */}
       {filteredItems.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-12 text-center shadow-xs">
+        <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-12 text-center shadow-[0_4px_18px_rgba(15,23,42,0.035)]">
           <Boxes className="w-12 h-12 text-slate-300 mx-auto mb-2" />
           {searchQuery.trim() ? (
             <>
@@ -396,7 +398,7 @@ export const StockScreen: React.FC<{ initialAdd?: boolean; onConsumedInitialAdd?
                 {!readOnly && (
                   <button
                     onClick={handleOpenAdd}
-                    className="bg-emerald-800 hover:bg-emerald-900 text-white font-bold text-xs px-4 py-2.5 rounded-xl shadow-xs transition-colors"
+                    className="bg-emerald-800 hover:bg-emerald-900 text-white font-bold text-xs px-4 py-2.5 rounded-xl shadow-[0_4px_18px_rgba(15,23,42,0.035)] transition-colors"
                   >
                     {t.addItem}
                   </button>
@@ -422,7 +424,7 @@ export const StockScreen: React.FC<{ initialAdd?: boolean; onConsumedInitialAdd?
               {activeSubTab === 'all' && !readOnly && (
                 <button
                   onClick={handleOpenAdd}
-                  className="mt-4 bg-emerald-800 hover:bg-emerald-900 text-white font-bold text-xs px-5 py-2.5 rounded-xl shadow-xs transition-colors"
+                  className="mt-4 bg-emerald-800 hover:bg-emerald-900 text-white font-bold text-xs px-5 py-2.5 rounded-xl shadow-[0_4px_18px_rgba(15,23,42,0.035)] transition-colors"
                 >
                   {t.addItem}
                 </button>
@@ -440,13 +442,13 @@ export const StockScreen: React.FC<{ initialAdd?: boolean; onConsumedInitialAdd?
             return (
               <div
                 key={item.id}
-                className={`flex flex-col rounded-2xl border bg-white p-3.5 shadow-xs transition-colors ${
+                className={`flex flex-col rounded-2xl border bg-white p-3.5 shadow-[0_4px_18px_rgba(15,23,42,0.035)] transition-colors ${
                   isLowStock ? 'border-amber-200' : 'border-slate-200/90'
                 }`}
               >
                 <div className="flex items-start gap-3">
                   <span
-                    className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-lg font-extrabold text-white shadow-xs"
+                    className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-lg font-extrabold text-white shadow-[0_4px_18px_rgba(15,23,42,0.035)]"
                     style={{ backgroundColor: visual.color }}
                     aria-hidden="true"
                   >
@@ -766,7 +768,7 @@ export const StockScreen: React.FC<{ initialAdd?: boolean; onConsumedInitialAdd?
                 <button
                   type="submit"
                   disabled={isSaving}
-                  className="min-h-[44px] flex-1 rounded-xl bg-emerald-800 text-xs font-bold text-white shadow-xs hover:bg-emerald-900 disabled:opacity-50"
+                  className="min-h-[44px] flex-1 rounded-xl bg-emerald-800 text-xs font-bold text-white shadow-[0_4px_18px_rgba(15,23,42,0.035)] hover:bg-emerald-900 disabled:opacity-50"
                 >
                   {isSaving ? s.saving : editingItem ? s.saveChanges : t.addItem}
                 </button>

@@ -42,14 +42,16 @@ export const Sidebar: React.FC = () => {
       : 'Online — all saved';
 
   return (
-    <aside className="hidden md:flex md:flex-col md:w-64 lg:w-72 shrink-0 border-r border-slate-200 bg-white sticky top-0 h-screen">
+    <aside className="hidden md:flex md:flex-col md:w-64 lg:w-72 shrink-0 border-r border-slate-200/80 bg-white sticky top-0 h-screen">
       {/* Brand */}
-      <div className="h-16 flex items-center gap-3 px-5 border-b border-slate-100">
+      <div className="h-[72px] flex items-center gap-3 px-6 border-b border-slate-100">
         <div className="w-10 h-10 rounded-xl bg-emerald-900 flex items-center justify-center overflow-hidden shrink-0 shadow-sm">
           <img src={icon} alt="Countup" className="w-7 h-7 object-contain" />
         </div>
         <div className="min-w-0">
-          <p className="font-black text-slate-900 text-[15px] leading-tight truncate">CountUp</p>
+          <p className="font-extrabold text-slate-900 text-[16px] leading-tight truncate">
+            CountUp
+          </p>
           <p className="text-[11px] text-emerald-700 font-semibold tracking-wide uppercase">
             Sales &amp; stock
           </p>
@@ -57,7 +59,7 @@ export const Sidebar: React.FC = () => {
       </div>
 
       {/* Navigation */}
-      <nav className="flex-1 px-3 py-4 space-y-1 overflow-y-auto">
+      <nav aria-label="Main navigation" className="flex-1 px-3 py-5 space-y-1.5 overflow-y-auto">
         {navItems.map((item) => {
           const isActive = activeTab === item.id;
           const Icon = item.icon;
@@ -66,9 +68,9 @@ export const Sidebar: React.FC = () => {
               key={item.id}
               onClick={() => setActiveTab(item.id)}
               aria-current={isActive ? 'page' : undefined}
-              className={`group relative w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-semibold transition-all ${
+              className={`group relative w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold transition-all ${
                 isActive
-                  ? 'bg-emerald-50 text-emerald-800'
+                  ? 'bg-emerald-50 text-emerald-900 shadow-[inset_0_0_0_1px_rgba(6,95,70,0.08)]'
                   : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'
               }`}
             >

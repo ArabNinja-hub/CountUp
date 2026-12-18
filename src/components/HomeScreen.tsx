@@ -68,12 +68,12 @@ export const HomeScreen: React.FC<{ onAddProduct: () => void; onOpenHelp: () => 
 
   return (
     <div className="space-y-6">
-      <header className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
+      <header className="relative flex flex-wrap items-end justify-between gap-x-6 gap-y-4 overflow-hidden rounded-2xl border border-emerald-100 bg-gradient-to-br from-white via-white to-emerald-50/80 p-5 shadow-[0_8px_28px_rgba(15,54,42,0.04)] sm:p-7">
         <div className="min-w-0">
-          <h1 className="break-words text-2xl font-extrabold tracking-tight text-slate-950">
+          <h1 className="break-words text-2xl font-extrabold tracking-tight text-slate-950 sm:text-3xl">
             {h.welcome(shop?.name || 'back')}
           </h1>
-          <p className="mt-1 text-sm text-slate-500">
+          <p className="mt-2 text-sm font-medium text-slate-500">
             {new Date().toLocaleDateString(undefined, {
               weekday: 'long',
               month: 'long',
@@ -148,13 +148,13 @@ export const HomeScreen: React.FC<{ onAddProduct: () => void; onOpenHelp: () => 
       )}
 
       <section aria-labelledby="home-actions-title">
-        <div className="mb-2">
+        <div className="mb-3">
           <h2 id="home-actions-title" className="text-base font-semibold text-slate-950">
             {h.dailyTitle}
           </h2>
           <p className="mt-0.5 text-sm text-slate-500">{h.dailyHint}</p>
         </div>
-        <ol className={`grid gap-2.5 sm:grid-cols-2 ${readOnly ? '' : 'lg:grid-cols-4'}`}>
+        <ol className={`grid gap-3 sm:grid-cols-2 ${readOnly ? '' : 'lg:grid-cols-4'}`}>
           {[
             ...(readOnly
               ? []
@@ -196,10 +196,10 @@ export const HomeScreen: React.FC<{ onAddProduct: () => void; onOpenHelp: () => 
             <li key={label}>
               <button
                 onClick={run}
-                className={`flex h-full min-h-[84px] w-full items-start gap-3 rounded-2xl border p-3.5 text-left transition-colors ${
+                className={`flex h-full min-h-[92px] w-full items-start gap-3 rounded-2xl border p-4 text-left transition-all hover:-translate-y-0.5 ${
                   primary
-                    ? 'border-emerald-900 bg-emerald-800 text-white shadow-md hover:bg-emerald-900'
-                    : 'border-slate-200/90 bg-white text-slate-800 shadow-xs hover:border-emerald-300 hover:bg-emerald-50/40'
+                    ? 'border-emerald-900 bg-gradient-to-br from-emerald-800 to-emerald-950 text-white shadow-[0_8px_20px_rgba(6,78,59,0.16)] hover:from-emerald-900'
+                    : 'border-slate-200/80 bg-white text-slate-800 shadow-[0_4px_18px_rgba(15,23,42,0.035)] hover:border-emerald-300 hover:bg-emerald-50/40'
                 }`}
               >
                 <span
@@ -250,14 +250,14 @@ export const HomeScreen: React.FC<{ onAddProduct: () => void; onOpenHelp: () => 
         </div>
 
         <div className="grid gap-2.5 sm:grid-cols-2">
-          <div className="rounded-2xl border border-slate-200/90 bg-white p-4 shadow-xs">
+          <div className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-[0_4px_18px_rgba(15,23,42,0.035)]">
             <p className="text-xs font-semibold text-slate-600">{h.sales}</p>
             <p className="mt-1 break-words text-3xl font-extrabold tracking-tight tabular-nums text-slate-950">
               {formatKwacha(totals.sales)}
             </p>
             <p className="mt-1 text-xs text-slate-500">{h.soldToday}</p>
           </div>
-          <div className="rounded-2xl border border-slate-200/90 bg-white p-4 shadow-xs">
+          <div className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-[0_4px_18px_rgba(15,23,42,0.035)]">
             <p className="text-xs font-semibold text-slate-600">{h.moneyReceived}</p>
             <p className="mt-1 text-2xl font-extrabold tabular-nums text-slate-900">
               {formatKwacha(totals.moneyReceived)}

@@ -44,8 +44,11 @@ export const Navigation: React.FC = () => {
   ];
 
   return (
-    <nav className="md:hidden fixed bottom-0 left-0 right-0 z-40 border-t border-slate-200 bg-white shadow-[0_-6px_20px_rgba(15,23,42,0.06)] pb-[env(safe-area-inset-bottom)]">
-      <div className="grid grid-cols-5 h-[68px] max-w-lg mx-auto">
+    <nav
+      aria-label="Main navigation"
+      className="md:hidden fixed bottom-0 left-0 right-0 z-40 border-t border-slate-200/80 bg-white/95 backdrop-blur-md shadow-[0_-8px_28px_rgba(15,23,42,0.07)] pb-[env(safe-area-inset-bottom)]"
+    >
+      <div className="grid grid-cols-5 h-[72px] max-w-lg mx-auto">
         {tabs.map((tab) => {
           const isActive = activeTab === tab.id;
           const Icon = tab.icon;
@@ -65,7 +68,7 @@ export const Navigation: React.FC = () => {
                 <div
                   className={`flex h-8 w-11 items-center justify-center rounded-xl transition-colors ${
                     isActive
-                      ? 'bg-emerald-100 text-emerald-900'
+                      ? 'bg-emerald-100/90 text-emerald-900'
                       : 'text-slate-500 hover:bg-slate-50 hover:text-slate-800'
                   }`}
                 >

@@ -376,7 +376,7 @@ export const SellScreen: React.FC<SellScreenProps> = ({ onOpenPlan, onGoToStock 
                 aria-pressed={selected}
                 className={`flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border px-1.5 py-2 text-[11px] font-bold transition-all ${
                   selected
-                    ? option.active + ' shadow-xs'
+                    ? option.active + ' shadow-[0_4px_18px_rgba(15,23,42,0.035)]'
                     : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
                 }`}
               >
@@ -463,7 +463,7 @@ export const SellScreen: React.FC<SellScreenProps> = ({ onOpenPlan, onGoToStock 
                 aria-pressed={momoOperator === op.id}
                 className={`min-h-[40px] py-1.5 px-2 rounded-lg text-xs font-bold transition-all text-center border ${
                   momoOperator === op.id
-                    ? op.active + ' shadow-xs'
+                    ? op.active + ' shadow-[0_4px_18px_rgba(15,23,42,0.035)]'
                     : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
                 }`}
               >
@@ -672,14 +672,16 @@ export const SellScreen: React.FC<SellScreenProps> = ({ onOpenPlan, onGoToStock 
   );
 
   return (
-    <div className="w-full space-y-4">
+    <div className="w-full space-y-5">
       <div>
-        <h1 className="text-2xl font-extrabold tracking-tight text-slate-950">{c.title}</h1>
-        <p className="mt-1 text-sm text-slate-500">{c.subtitle}</p>
+        <h1 className="text-2xl font-extrabold tracking-tight text-slate-950 sm:text-3xl">
+          {c.title}
+        </h1>
+        <p className="mt-1.5 text-sm leading-relaxed text-slate-500">{c.subtitle}</p>
       </div>
       {/* Top Warning Banner if the shop is suspended by the platform owner */}
       {isShopDeactivated && (
-        <div className="mb-4 p-3.5 bg-rose-50 border border-rose-200 rounded-2xl text-rose-950 flex items-start space-x-2.5 shadow-xs">
+        <div className="mb-4 p-3.5 bg-rose-50 border border-rose-200 rounded-2xl text-rose-950 flex items-start space-x-2.5 shadow-[0_4px_18px_rgba(15,23,42,0.035)]">
           <Lock className="w-5 h-5 text-rose-600 shrink-0" />
           <div className="text-xs">
             <p className="font-bold">{c.deactivatedTitle}</p>
@@ -690,7 +692,7 @@ export const SellScreen: React.FC<SellScreenProps> = ({ onOpenPlan, onGoToStock 
 
       {/* Top Warning Banner if subscription expired */}
       {!isShopDeactivated && !subscription.canRecordSales && (
-        <div className="mb-4 p-3.5 bg-rose-50 border border-rose-200 rounded-2xl text-rose-950 flex items-center justify-between shadow-xs">
+        <div className="mb-4 p-3.5 bg-rose-50 border border-rose-200 rounded-2xl text-rose-950 flex items-center justify-between shadow-[0_4px_18px_rgba(15,23,42,0.035)]">
           <div className="flex items-center space-x-2.5">
             <Lock className="w-5 h-5 text-rose-600 shrink-0" />
             <div className="text-xs">
@@ -707,7 +709,7 @@ export const SellScreen: React.FC<SellScreenProps> = ({ onOpenPlan, onGoToStock 
         </div>
       )}
 
-      <details className="mb-4 rounded-2xl border border-emerald-200/70 bg-emerald-50/60 px-3 shadow-xs">
+      <details className="mb-4 rounded-2xl border border-emerald-200/70 bg-emerald-50/60 px-3 shadow-[0_4px_18px_rgba(15,23,42,0.035)]">
         <summary className="flex min-h-[44px] cursor-pointer items-center justify-between gap-3 py-2 text-sm font-bold text-slate-700">
           <span>{c.todaySummary}</span>
           <span className="text-xs font-semibold text-slate-500">
@@ -715,7 +717,7 @@ export const SellScreen: React.FC<SellScreenProps> = ({ onOpenPlan, onGoToStock 
           </span>
         </summary>
         <div className="grid grid-cols-2 gap-2 pb-3 sm:grid-cols-4">
-          <div className="rounded-xl border border-emerald-100 bg-white px-3 py-2 shadow-xs">
+          <div className="rounded-xl border border-emerald-100 bg-white px-3 py-2 shadow-[0_4px_18px_rgba(15,23,42,0.035)]">
             <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
               {c.todayCol}
             </span>
@@ -724,7 +726,7 @@ export const SellScreen: React.FC<SellScreenProps> = ({ onOpenPlan, onGoToStock 
             </p>
             <span className="text-[10px] text-slate-500">{c.salesCount(today.count)}</span>
           </div>
-          <div className="rounded-xl border border-emerald-100 bg-white px-3 py-2 shadow-xs">
+          <div className="rounded-xl border border-emerald-100 bg-white px-3 py-2 shadow-[0_4px_18px_rgba(15,23,42,0.035)]">
             <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
               {c.cashMomo}
             </span>
@@ -733,7 +735,7 @@ export const SellScreen: React.FC<SellScreenProps> = ({ onOpenPlan, onGoToStock 
             </p>
             <span className="text-[10px] text-slate-500">{c.receivedNote}</span>
           </div>
-          <div className="rounded-xl border border-emerald-100 bg-white px-3 py-2 shadow-xs">
+          <div className="rounded-xl border border-emerald-100 bg-white px-3 py-2 shadow-[0_4px_18px_rgba(15,23,42,0.035)]">
             <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
               {c.creditCol}
             </span>
@@ -742,7 +744,7 @@ export const SellScreen: React.FC<SellScreenProps> = ({ onOpenPlan, onGoToStock 
             </p>
             <span className="text-[10px] text-slate-500">{c.newCredit}</span>
           </div>
-          <div className="rounded-xl border border-emerald-800 bg-emerald-900 px-3 py-2 shadow-xs">
+          <div className="rounded-xl border border-emerald-800 bg-emerald-900 px-3 py-2 shadow-[0_4px_18px_rgba(15,23,42,0.035)]">
             <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-300">
               {c.profitCol}
             </span>
@@ -761,7 +763,7 @@ export const SellScreen: React.FC<SellScreenProps> = ({ onOpenPlan, onGoToStock 
         {/* Left Column: Search & Catalog */}
         <div className="lg:col-span-7 xl:col-span-8 space-y-3">
           {/* Search Header */}
-          <div className="rounded-2xl border border-slate-200/90 bg-white p-2.5 shadow-xs">
+          <div className="rounded-2xl border border-slate-200/80 bg-white p-2.5 shadow-[0_4px_18px_rgba(15,23,42,0.035)]">
             <div className="relative">
               <Search className="absolute left-3.5 top-3 w-4 h-4 text-slate-400" />
               <input
@@ -809,7 +811,7 @@ export const SellScreen: React.FC<SellScreenProps> = ({ onOpenPlan, onGoToStock 
               <p className="text-xs text-slate-500 mb-4">{t.noItemsYetHint}</p>
               <button
                 onClick={onGoToStock}
-                className="bg-emerald-800 hover:bg-emerald-900 text-white font-bold text-xs px-5 py-2.5 rounded-xl shadow-xs transition-colors cursor-pointer"
+                className="bg-emerald-800 hover:bg-emerald-900 text-white font-bold text-xs px-5 py-2.5 rounded-xl shadow-[0_4px_18px_rgba(15,23,42,0.035)] transition-colors cursor-pointer"
               >
                 {t.addItem}
               </button>
@@ -859,13 +861,13 @@ export const SellScreen: React.FC<SellScreenProps> = ({ onOpenPlan, onGoToStock 
                         ? 'cursor-not-allowed border-slate-200 bg-slate-50 opacity-60'
                         : inCart
                           ? 'border-emerald-500 bg-emerald-50/70 shadow-sm ring-2 ring-emerald-500/15'
-                          : 'cursor-pointer border-slate-200/90 bg-white shadow-xs hover:border-emerald-300'
+                          : 'cursor-pointer border-slate-200/90 bg-white shadow-[0_4px_18px_rgba(15,23,42,0.035)] hover:border-emerald-300'
                     }`}
                   >
                     <div>
                       <div className="flex items-start justify-between gap-2">
                         <span
-                          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-sm font-extrabold text-white shadow-xs"
+                          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-sm font-extrabold text-white shadow-[0_4px_18px_rgba(15,23,42,0.035)]"
                           style={{ backgroundColor: visual.color }}
                           aria-hidden="true"
                         >
@@ -941,7 +943,7 @@ export const SellScreen: React.FC<SellScreenProps> = ({ onOpenPlan, onGoToStock 
 
         {/* Right Column (Desktop): Sticky Current Order Panel */}
         <div className="hidden lg:block lg:col-span-5 xl:col-span-4 sticky top-16">
-          <div className="space-y-4 rounded-2xl border border-slate-200/90 bg-white p-4 shadow-xs">
+          <div className="space-y-4 rounded-2xl border border-slate-200/80 bg-white p-4 shadow-[0_4px_18px_rgba(15,23,42,0.035)]">
             <div className="flex items-center justify-between pb-3 border-b border-slate-100">
               <div className="flex items-center space-x-2">
                 <Receipt className="w-4 h-4 text-emerald-800" />
