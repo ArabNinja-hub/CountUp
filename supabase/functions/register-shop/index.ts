@@ -36,6 +36,25 @@ Deno.serve(async (req) => {
       phoneHashSalt: Deno.env.get('COUNTUP_PHONE_HASH_SALT') ?? undefined,
     });
 
+    // A returning identity gets no new free trial, but a new shop must never
+    // start suspended. Only a platform admin can suspend a shop.
+    if (result.shop.plan_status === 'suspended' || result.shop.is_deactivated) {
+      const { data: fixedShop, error: unSuspendErr } = await caller.adminClient
+        .from('shops')
+        .update({
+          plan_status: 'expired',
+          is_deactivated: false,
+          status_before_suspension: null,
+        })
+        .eq('id', result.shop.id)
+        .select('*')
+        .single();
+      if (unSuspendErr || !fixedShop) {
+        throw new Error(unSuspendErr?.message ?? 'Failed to finish shop registration.');
+      }
+      result.shop = fixedShop as typeof result.shop;
+    }
+
     return jsonResponse(
       200,
       {
