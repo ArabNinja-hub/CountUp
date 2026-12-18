@@ -18,6 +18,7 @@ import { summarizeLedger } from '../utils/ledger';
 import { addKwacha, localDateKey } from '../utils/money';
 import { formatKwacha, formatWhen } from '../utils/format';
 import { homeCopy } from '../i18n/screenText';
+import { homeExtra } from '../i18n/extraCopy';
 
 /**
  * Plain, action-first shop overview.
@@ -42,7 +43,7 @@ export const HomeScreen: React.FC<{ onAddProduct: () => void; onOpenHelp: () => 
     subscription,
   } = useShop();
   const readOnly = subscription ? subscription.canRecordSales === false : false;
-  const h = homeCopy[language] ?? homeCopy.en;
+  const h = { ...(homeCopy[language] ?? homeCopy.en), ...(homeExtra[language] ?? homeExtra.en) };
   const today = localDateKey();
   const todaySales = sales.filter(
     (sale) => (sale.localDate || localDateKey(new Date(sale.createdAt))) === today
