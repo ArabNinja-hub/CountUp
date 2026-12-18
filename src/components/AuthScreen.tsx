@@ -17,6 +17,10 @@ import {
 } from 'lucide-react';
 import { authCopy } from '../i18n/screenText';
 import { emailAuthCopy } from '../i18n/emailAuthText';
+import { businessTypeCopy } from '../i18n/businessTypeText';
+import type { BusinessTypeId } from '../../shared/businessTypes';
+import { BusinessTypePicker } from './BusinessTypePicker';
+import { saveShopBusinessType } from '../services/businessType';
 import {
   normalizePhoneFallback,
   hasOpenedPasswordRecoveryLink,
@@ -133,6 +137,8 @@ export const AuthScreen: React.FC<{ onOpenHelp: () => void; onAdminSignedIn: () 
   const [otpCode, setOtpCode] = useState('');
   const [shopName, setShopName] = useState('');
   const [contactPhone, setContactPhone] = useState('');
+  const [businessType, setBusinessType] = useState<BusinessTypeId | ''>('');
+  const [businessTypeOther, setBusinessTypeOther] = useState('');
   const [pin, setPin] = useState('');
   const [confirmPin, setConfirmPin] = useState('');
   const [recoveryCode, setRecoveryCode] = useState('');
@@ -548,8 +554,18 @@ export const AuthScreen: React.FC<{ onOpenHelp: () => void; onAdminSignedIn: () 
   const handleCompleteRegistration = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
+    const bc = businessTypeCopy[language] ?? businessTypeCopy.en;
     if (!shopName.trim()) {
       setError(c.enterShopName);
+      return;
+    }
+    if (!businessType) {
+      setError(bc.chooseType);
+      return;
+    }
+    const cleanBusinessOther = businessTypeOther.trim();
+    if (businessType === 'other' && !cleanBusinessOther) {
+      setError(bc.otherRequired);
       return;
     }
     let normalizedContact: string;
@@ -570,6 +586,14 @@ export const AuthScreen: React.FC<{ onOpenHelp: () => void; onAdminSignedIn: () 
     setBusy(true);
     try {
       await completeShopRegistration(shopName.trim(), pin, normalizedContact);
+      try {
+        await saveShopBusinessType(
+          businessType,
+          businessType === 'other' ? cleanBusinessOther : undefined
+        );
+      } catch {
+        // The shop is already created. The owner can pick the type from the banner.
+      }
     } catch (err) {
       setError(err instanceof Error ? err.message : c.registerFailed);
     } finally {
@@ -1139,6 +1163,18 @@ export const AuthScreen: React.FC<{ onOpenHelp: () => void; onAdminSignedIn: () 
               value={shopName}
               onChange={(evt) => setShopName(evt.target.value)}
               required
+            />
+
+            <BusinessTypePicker
+              language={language}
+              value={businessType}
+              other={businessTypeOther}
+              onChange={(nextType, nextOther) => {
+                setBusinessType(nextType);
+                setBusinessTypeOther(nextOther);
+                setError('');
+              }}
+              idPrefix="register"
             />
 
             <Field
