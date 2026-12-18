@@ -67,9 +67,9 @@ export const HomeScreen: React.FC<{ onAddProduct: () => void; onOpenHelp: () => 
 
   return (
     <div className="space-y-6">
-      <header className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 border-b border-slate-200 pb-4">
+      <header className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
         <div className="min-w-0">
-          <h1 className="break-words text-xl font-semibold tracking-tight text-slate-950 sm:text-2xl">
+          <h1 className="break-words text-2xl font-extrabold tracking-tight text-slate-950">
             {h.welcome(shop?.name || 'back')}
           </h1>
           <p className="mt-1 text-sm text-slate-500">
@@ -81,16 +81,21 @@ export const HomeScreen: React.FC<{ onAddProduct: () => void; onOpenHelp: () => 
           </p>
         </div>
         <div
-          className={`flex min-h-9 items-center gap-2 border-l-2 pl-3 text-sm ${
+          className={`flex min-h-9 items-center gap-2 rounded-xl border px-3 text-xs font-semibold ${
             !isOnline
-              ? 'border-amber-500 text-amber-900'
+              ? 'border-amber-200 bg-amber-50 text-amber-900'
               : pendingSyncCount
-                ? 'border-sky-600 text-sky-900'
-                : 'border-emerald-700 text-slate-600'
+                ? 'border-sky-200 bg-sky-50 text-sky-900'
+                : 'border-emerald-200 bg-emerald-50 text-emerald-900'
           }`}
           aria-live="polite"
         >
-          <span className="font-medium">
+          <span
+            className={`h-1.5 w-1.5 rounded-full ${
+              !isOnline ? 'bg-amber-500' : pendingSyncCount ? 'bg-sky-500' : 'bg-emerald-500'
+            }`}
+          />
+          <span className="font-semibold">
             {!isOnline
               ? h.offline
               : pendingSyncCount
@@ -113,7 +118,7 @@ export const HomeScreen: React.FC<{ onAddProduct: () => void; onOpenHelp: () => 
       )}
 
       {isNewShop && (
-        <section className="rounded-2xl border border-emerald-200 bg-emerald-50/70 p-4">
+        <section className="rounded-2xl border border-emerald-200 bg-emerald-50/70 p-4 shadow-xs">
           <h2 className="text-base font-semibold text-slate-950">{h.firstProduct}</h2>
           <p className="mt-0.5 text-sm text-slate-600">{h.stockReady}</p>
           <ol className="mt-3 space-y-2">
@@ -149,7 +154,7 @@ export const HomeScreen: React.FC<{ onAddProduct: () => void; onOpenHelp: () => 
           {!readOnly && (
             <button
               onClick={() => setActiveTab('sell')}
-              className="flex min-h-14 w-full items-center justify-center gap-2 rounded-2xl bg-emerald-800 px-4 text-base font-bold text-white shadow-sm hover:bg-emerald-900"
+              className="flex min-h-14 w-full items-center justify-center gap-2 rounded-2xl bg-emerald-800 px-4 text-base font-extrabold text-white shadow-md transition-colors hover:bg-emerald-900"
             >
               <ShoppingBag className="h-5 w-5 shrink-0" />
               {h.recordSale}
@@ -164,7 +169,7 @@ export const HomeScreen: React.FC<{ onAddProduct: () => void; onOpenHelp: () => 
               <button
                 key={label}
                 onClick={run}
-                className="flex min-h-12 flex-col items-center justify-center gap-1 rounded-xl border border-slate-200 bg-white px-2 text-center text-xs font-semibold text-slate-700 hover:border-slate-300 hover:bg-slate-50"
+                className="flex min-h-12 flex-col items-center justify-center gap-1 rounded-2xl border border-slate-200/90 bg-white px-2 text-center text-xs font-semibold text-slate-700 shadow-xs transition-colors hover:border-emerald-300 hover:bg-emerald-50/40"
               >
                 <Icon className="h-4 w-4 shrink-0" />
                 {label}
@@ -184,31 +189,30 @@ export const HomeScreen: React.FC<{ onAddProduct: () => void; onOpenHelp: () => 
           </div>
           <button
             onClick={() => setActiveTab('reports')}
-            className="inline-flex min-h-10 items-center gap-1 text-sm font-semibold text-emerald-800 hover:text-emerald-950"
+            className="inline-flex min-h-10 items-center gap-1 text-xs font-bold text-emerald-800 hover:text-emerald-950"
           >
             {h.openReport} <ArrowRight className="h-4 w-4" />
           </button>
         </div>
 
-        <div className="rounded-2xl border border-slate-200 bg-white p-4">
-          <div className="pb-3">
-            <p className="text-sm font-medium text-slate-600">{h.sales}</p>
-            <p className="mt-1 break-words text-3xl font-semibold tracking-tight tabular-nums text-slate-950">
+        <div className="grid gap-2.5 sm:grid-cols-2">
+          <div className="rounded-2xl border border-slate-200/90 bg-white p-4 shadow-xs">
+            <p className="text-xs font-semibold text-slate-600">{h.sales}</p>
+            <p className="mt-1 break-words text-3xl font-extrabold tracking-tight tabular-nums text-slate-950">
               {formatKwacha(totals.sales)}
             </p>
-            <p className="mt-1 text-sm text-slate-500">{h.soldToday}</p>
+            <p className="mt-1 text-xs text-slate-500">{h.soldToday}</p>
           </div>
-
-          <div className="border-t border-slate-100 pt-3">
-            <p className="text-sm font-medium text-slate-600">{h.moneyReceived}</p>
-            <p className="mt-1 text-xl font-semibold tabular-nums text-slate-900">
+          <div className="rounded-2xl border border-slate-200/90 bg-white p-4 shadow-xs">
+            <p className="text-xs font-semibold text-slate-600">{h.moneyReceived}</p>
+            <p className="mt-1 text-2xl font-extrabold tabular-nums text-slate-900">
               {formatKwacha(totals.moneyReceived)}
             </p>
-            <p className="mt-0.5 text-xs text-slate-500">{h.cashMomoToday}</p>
+            <p className="mt-1 text-xs text-slate-500">{h.cashMomoToday}</p>
           </div>
         </div>
 
-        <details className="group mt-2 rounded-2xl border border-slate-200 bg-white">
+        <details className="group mt-2 rounded-2xl border border-slate-200/90 bg-white shadow-xs">
           <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-2 px-4 text-sm font-semibold text-slate-700 [&::-webkit-details-marker]:hidden">
             {h.moreNumbers}
             <ChevronDown className="h-4 w-4 shrink-0 text-slate-400 transition-transform group-open:rotate-180" />
@@ -271,12 +275,12 @@ export const HomeScreen: React.FC<{ onAddProduct: () => void; onOpenHelp: () => 
             </h2>
             <button
               onClick={() => setActiveTab('stock')}
-              className="inline-flex min-h-10 items-center gap-1 text-sm font-semibold text-emerald-800"
+              className="inline-flex min-h-10 items-center gap-1 text-xs font-bold text-emerald-800 hover:text-emerald-950"
             >
               {h.viewStock} <ArrowRight className="h-4 w-4" />
             </button>
           </div>
-          <ul className="divide-y divide-slate-100 rounded-2xl border border-slate-200 bg-white px-4">
+          <ul className="divide-y divide-slate-100 rounded-2xl border border-slate-200/90 bg-white px-4 shadow-xs">
             {low.slice(0, 5).map((item) => (
               <li
                 key={item.id}
@@ -309,12 +313,12 @@ export const HomeScreen: React.FC<{ onAddProduct: () => void; onOpenHelp: () => 
             </h2>
             <button
               onClick={() => setActiveTab('reports')}
-              className="inline-flex min-h-10 items-center gap-1 text-sm font-semibold text-emerald-800"
+              className="inline-flex min-h-10 items-center gap-1 text-xs font-bold text-emerald-800 hover:text-emerald-950"
             >
               {h.allReports} <ArrowRight className="h-4 w-4" />
             </button>
           </div>
-          <ul className="divide-y divide-slate-100 rounded-2xl border border-slate-200 bg-white px-4">
+          <ul className="divide-y divide-slate-100 rounded-2xl border border-slate-200/90 bg-white px-4 shadow-xs">
             {latestActivity.map((activity) => (
               <RecentActivity key={`${activity.kind}-${activity.record.id}`} activity={activity} />
             ))}
@@ -324,7 +328,7 @@ export const HomeScreen: React.FC<{ onAddProduct: () => void; onOpenHelp: () => 
 
       <button
         onClick={onOpenHelp}
-        className="inline-flex min-h-10 items-center gap-2 text-sm font-medium text-emerald-800 hover:text-emerald-950"
+        className="inline-flex min-h-10 items-center gap-2 rounded-xl bg-emerald-50 px-3 text-xs font-bold text-emerald-800 transition-colors hover:bg-emerald-100"
       >
         <BookOpen className="h-4 w-4" /> {h.needHand} <ArrowRight className="h-4 w-4" />
       </button>

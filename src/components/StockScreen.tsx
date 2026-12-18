@@ -19,6 +19,7 @@ import { formatKwacha, sanitizeIntegerInput, sanitizeMoneyInput } from '../utils
 import { parseKwachaToNgwee } from '../utils/money';
 import { StockTools } from './StockTools';
 import { stockCopy } from '../i18n/screenText';
+import { productVisual } from '../utils/productVisual';
 
 export const StockScreen: React.FC<{ initialAdd?: boolean; onConsumedInitialAdd?: () => void }> = ({
   initialAdd,
@@ -267,10 +268,10 @@ export const StockScreen: React.FC<{ initialAdd?: boolean; onConsumedInitialAdd?
 
   return (
     <div className="w-full space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
+      <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h2 className="text-lg font-extrabold text-slate-900">{s.title}</h2>
-          <p className="mt-0.5 text-xs text-slate-500">
+          <h2 className="text-2xl font-extrabold tracking-tight text-slate-950">{s.title}</h2>
+          <p className="mt-1 text-sm text-slate-500">
             {s.productsCount(items.length)}
             {lowStockItems.length > 0 ? s.runningLow(lowStockItems.length) : ''}
           </p>
@@ -278,7 +279,7 @@ export const StockScreen: React.FC<{ initialAdd?: boolean; onConsumedInitialAdd?
         {!readOnly && (
           <button
             onClick={handleOpenAdd}
-            className="flex min-h-[44px] items-center gap-1.5 rounded-xl bg-emerald-800 px-4 text-xs font-bold text-white shadow-xs transition-colors hover:bg-emerald-900"
+            className="flex min-h-[44px] items-center gap-1.5 rounded-xl bg-emerald-800 px-4 text-xs font-bold text-white shadow-sm transition-colors hover:bg-emerald-900"
           >
             <Plus className="w-4 h-4" />
             <span>{t.addItem.replace(/^\+\s*/, '')}</span>
@@ -286,7 +287,7 @@ export const StockScreen: React.FC<{ initialAdd?: boolean; onConsumedInitialAdd?
         )}
       </div>
 
-      <details className="rounded-2xl border border-slate-200 bg-white px-4 shadow-xs">
+      <details className="rounded-2xl border border-slate-200/90 bg-white px-4 shadow-xs">
         <summary className="min-h-[44px] cursor-pointer py-3 text-sm font-bold text-slate-700">
           {s.stockValue}
         </summary>
@@ -375,7 +376,7 @@ export const StockScreen: React.FC<{ initialAdd?: boolean; onConsumedInitialAdd?
 
       {/* Items List / Table */}
       {filteredItems.length === 0 ? (
-        <div className="bg-white border border-dashed border-slate-300 rounded-2xl p-12 text-center">
+        <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-12 text-center shadow-xs">
           <Boxes className="w-12 h-12 text-slate-300 mx-auto mb-2" />
           {searchQuery.trim() ? (
             <>
@@ -430,117 +431,100 @@ export const StockScreen: React.FC<{ initialAdd?: boolean; onConsumedInitialAdd?
           )}
         </div>
       ) : (
-        <div className="bg-white rounded-2xl border border-slate-200/90 shadow-xs overflow-hidden divide-y divide-slate-100">
-          {/* Table Header (hidden on mobile, visible on large screens) */}
-          <div className="hidden lg:grid grid-cols-12 gap-3 px-4 py-2.5 bg-slate-50/70 text-[11px] font-bold uppercase tracking-wider text-slate-500">
-            <div className="col-span-4">{s.productName}</div>
-            <div className="col-span-2 text-right">{s.sellingCol}</div>
-            <div className="col-span-2 text-right">{s.costCol}</div>
-            <div className="col-span-2 text-center">{s.inStockCol}</div>
-            <div className="col-span-2 text-right">{s.actionsCol}</div>
-          </div>
-
+        <div className="grid gap-2.5 md:grid-cols-2">
           {filteredItems.map((item) => {
             const isOutOfStock = item.quantity === 0;
             const isLowStock = item.quantity <= item.lowStockThreshold;
+            const visual = productVisual(item.name, item.id);
 
             return (
               <div
                 key={item.id}
-                className="p-3.5 lg:px-4 lg:py-3 hover:bg-slate-50/70 transition-colors flex flex-col lg:grid lg:grid-cols-12 lg:gap-3 lg:items-center"
+                className={`flex flex-col rounded-2xl border bg-white p-3.5 shadow-xs transition-colors ${
+                  isLowStock ? 'border-amber-200' : 'border-slate-200/90'
+                }`}
               >
-                {/* Column 1: Name and low-stock badge */}
-                <div className="lg:col-span-4 min-w-0">
-                  <div className="flex items-center space-x-2">
-                    <span className="font-bold text-sm text-slate-900 truncate">
-                      {item.name}
-                      {item.unitLabel ? ` · ${item.unitLabel}` : ''}
-                    </span>
-                    {isOutOfStock ? (
-                      <span className="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-rose-50 text-rose-700 border border-rose-200">
-                        {t.outOfStock}
+                <div className="flex items-start gap-3">
+                  <span
+                    className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-lg font-extrabold text-white shadow-xs"
+                    style={{ backgroundColor: visual.color }}
+                    aria-hidden="true"
+                  >
+                    {visual.letter}
+                  </span>
+
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                      <span className="truncate text-sm font-bold text-slate-900">
+                        {item.name}
+                        {item.unitLabel ? ` · ${item.unitLabel}` : ''}
                       </span>
-                    ) : isLowStock ? (
-                      <span className="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-amber-50 text-amber-800 border border-amber-200">
-                        {s.lowStockWarn(item.lowStockThreshold)}
-                      </span>
-                    ) : null}
-                  </div>
-                  <div className="text-[11px] text-slate-400 mt-0.5 lg:hidden flex items-center space-x-2">
-                    {item.buyingPriceKnown === false ? (
-                      <span>{s.costNotRecorded}</span>
-                    ) : (
-                      <>
-                        <span>{s.costLine(String(item.buyingPrice))}</span>
-                        <span>·</span>
-                        <span className="text-emerald-700 font-medium">
-                          {s.profitLine((item.sellingPrice - item.buyingPrice).toFixed(2))}
+                      {isOutOfStock ? (
+                        <span className="rounded-md border border-rose-200 bg-rose-50 px-1.5 py-0.5 text-[10px] font-semibold text-rose-700">
+                          {t.outOfStock}
                         </span>
-                      </>
+                      ) : isLowStock ? (
+                        <span className="rounded-md border border-amber-200 bg-amber-50 px-1.5 py-0.5 text-[10px] font-semibold text-amber-800">
+                          {s.lowStockWarn(item.lowStockThreshold)}
+                        </span>
+                      ) : null}
+                    </div>
+                    <p className="mt-1 text-xs text-slate-500">
+                      {s.selling}{' '}
+                      <span className="font-extrabold tabular-nums text-emerald-900">
+                        K {item.sellingPrice.toFixed(2)}
+                      </span>
+                      <span className="mx-1.5 text-slate-300">·</span>
+                      {item.buyingPriceKnown === false ? (
+                        <span>{s.costNotRecorded}</span>
+                      ) : (
+                        <>
+                          {s.costCol}{' '}
+                          <span className="font-semibold tabular-nums text-slate-600">
+                            K {item.buyingPrice.toFixed(2)}
+                          </span>
+                        </>
+                      )}
+                    </p>
+                    {item.buyingPriceKnown !== false && (
+                      <p className="mt-0.5 text-[11px] font-semibold text-emerald-700">
+                        {s.profitLine((item.sellingPrice - item.buyingPrice).toFixed(2))}
+                      </p>
                     )}
                   </div>
-                </div>
 
-                {/* Column 2: Selling Price */}
-                <div className="lg:col-span-2 lg:text-right mt-1 lg:mt-0 flex items-center justify-between lg:block">
-                  <span className="text-xs text-slate-500 lg:hidden">{s.selling}</span>
-                  <span className="text-sm font-black text-emerald-900 tabular-nums">
-                    K {item.sellingPrice.toFixed(2)}
-                  </span>
-                </div>
-
-                {/* Column 3: Buying Price */}
-                <div className="hidden lg:block lg:col-span-2 lg:text-right">
-                  {item.buyingPriceKnown === false ? (
-                    <span className="text-xs text-slate-400">{s.notRecorded}</span>
-                  ) : (
-                    <>
-                      <span className="text-xs font-semibold text-slate-600 tabular-nums">
-                        K {item.buyingPrice.toFixed(2)}
-                      </span>
-                      <p className="text-[10px] text-emerald-700 font-medium tabular-nums">
-                        K {(item.sellingPrice - item.buyingPrice).toFixed(2)}
-                      </p>
-                    </>
-                  )}
-                </div>
-
-                {/* Column 4: Quantity & Quick Restock buttons */}
-                <div className="lg:col-span-2 mt-2 lg:mt-0 flex items-center justify-between lg:justify-center">
-                  <div className="flex items-center space-x-2">
+                  <div className="flex shrink-0 flex-col items-end gap-1">
                     <span
-                      className={`text-sm font-extrabold tabular-nums px-2 py-0.5 rounded-lg border ${
+                      className={`rounded-lg border px-2 py-0.5 text-xs font-extrabold tabular-nums ${
                         isOutOfStock
-                          ? 'bg-rose-50 text-rose-700 border-rose-200'
+                          ? 'border-rose-200 bg-rose-50 text-rose-700'
                           : isLowStock
-                            ? 'bg-amber-50 text-amber-800 border-amber-200'
-                            : 'bg-slate-100 text-slate-800 border-slate-200'
+                            ? 'border-amber-200 bg-amber-50 text-amber-800'
+                            : 'border-emerald-100 bg-emerald-50 text-emerald-800'
                       }`}
                     >
                       {item.quantity}
                     </span>
-
-                    {/* Quick restock shortcuts */}
-                    <div className="flex items-center space-x-1">
-                      {!readOnly &&
-                        activeSubTab !== 'archived' &&
-                        [5, 10].map((amount) => (
-                          <button
-                            key={amount}
-                            onClick={() => void handleRestock(item, amount)}
-                            title={s.addUnits(amount)}
-                            className="text-[10px] font-bold bg-slate-100 hover:bg-emerald-100 hover:text-emerald-900 text-slate-600 px-1.5 py-0.5 rounded border border-slate-200 transition-colors"
-                          >
-                            +{amount}
-                          </button>
-                        ))}
-                    </div>
+                    <span className="text-[9.5px] font-bold uppercase tracking-wide text-slate-400">
+                      {s.inStockCol}
+                    </span>
+                    {!readOnly &&
+                      activeSubTab !== 'archived' &&
+                      [5, 10].map((amount) => (
+                        <button
+                          key={amount}
+                          onClick={() => void handleRestock(item, amount)}
+                          title={s.addUnits(amount)}
+                          className="rounded-md border border-slate-200 bg-slate-50 px-1.5 py-0.5 text-[10px] font-bold text-slate-600 transition-colors hover:border-emerald-200 hover:bg-emerald-50 hover:text-emerald-900"
+                        >
+                          +{amount}
+                        </button>
+                      ))}
                   </div>
                 </div>
 
-                {/* Column 5: Edit & Delete Actions */}
                 {!readOnly && (
-                  <div className="lg:col-span-2 mt-2 lg:mt-0 flex items-center justify-end space-x-1.5">
+                  <div className="mt-3 flex items-center justify-end gap-1 border-t border-slate-100 pt-2">
                     {activeSubTab === 'archived' ? (
                       <button
                         onClick={() => void handleRestore(item)}
@@ -599,15 +583,15 @@ export const StockScreen: React.FC<{ initialAdd?: boolean; onConsumedInitialAdd?
             className="bg-white rounded-3xl p-5 sm:p-6 max-w-md w-full max-h-[90vh] overflow-y-auto shadow-2xl border border-slate-200 animate-in fade-in zoom-in-95"
           >
             <div className="flex items-center justify-between pb-3 border-b border-slate-100">
-              <div className="flex items-center space-x-2">
-                <div className="w-8 h-8 rounded-xl bg-emerald-100 text-emerald-800 flex items-center justify-center">
-                  <PackagePlus className="w-4 h-4" />
+              <div className="flex items-center space-x-2.5">
+                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-100 text-emerald-800">
+                  <PackagePlus className="w-[18px] h-[18px]" />
                 </div>
                 <div>
-                  <h3 className="font-extrabold text-sm text-slate-900">
+                  <h3 className="text-lg font-extrabold tracking-tight text-slate-900">
                     {editingItem ? s.editProduct : t.addItem}
                   </h3>
-                  <p className="text-[11px] text-slate-400">
+                  <p className="text-xs text-slate-500">
                     {editingItem ? s.updatePrices : s.addMerch}
                   </p>
                 </div>
@@ -685,12 +669,12 @@ export const StockScreen: React.FC<{ initialAdd?: boolean; onConsumedInitialAdd?
 
               {previewMargin &&
                 (previewMargin.isLoss ? (
-                  <div className="p-2 bg-amber-50 rounded-xl border border-amber-300 text-[11px] text-amber-900 flex items-start gap-1.5">
+                  <div className="flex items-start gap-1.5 rounded-xl border border-amber-300 bg-amber-50 p-3 text-xs text-amber-900">
                     <AlertTriangle className="w-3.5 h-3.5 shrink-0 mt-0.5" />
                     <span>{s.wouldLose(formatKwacha(Math.abs(previewMargin.profit)))}</span>
                   </div>
                 ) : (
-                  <div className="p-2 bg-emerald-50 rounded-xl border border-emerald-200 text-[11px] text-emerald-900 flex items-center justify-between">
+                  <div className="flex items-center justify-between rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2.5 text-xs text-emerald-900">
                     <span>{s.profitEach}</span>
                     <span className="font-extrabold tabular-nums">
                       +{formatKwacha(previewMargin.profit)}
