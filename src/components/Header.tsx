@@ -50,6 +50,7 @@ export const Header: React.FC<{ onOpenHelp: () => void }> = ({ onOpenHelp }) => 
     customers,
     isAdmin,
     subscription,
+    setActiveTab,
   } = useShop();
 
   const [showLangMenu, setShowLangMenu] = useState(false);
@@ -229,6 +230,9 @@ export const Header: React.FC<{ onOpenHelp: () => void }> = ({ onOpenHelp }) => 
                 </div>
 
                 <div className="py-1">
+                  <p className="px-3.5 pb-1 pt-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                    {m.groupShop}
+                  </p>
                   <button
                     onClick={() => {
                       setShowSettingsMenu(false);
@@ -254,6 +258,9 @@ export const Header: React.FC<{ onOpenHelp: () => void }> = ({ onOpenHelp }) => 
                     </div>
                   </button>
 
+                  <p className="px-3.5 pb-1 pt-2 text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                    {m.groupAccount}
+                  </p>
                   {/* Legal */}
                   <button
                     onClick={() => {
@@ -496,21 +503,31 @@ export const Header: React.FC<{ onOpenHelp: () => void }> = ({ onOpenHelp }) => 
           </div>
         )}
 
-      {/* Low Stock / Credit Alert Bar (only when there are alerts) */}
+      {/* Low Stock / Credit Alert Bar (only when there are alerts). Each chip opens the screen to fix it. */}
       {(lowStockCount > 0 || debtCustomerCount > 0) && (
         <div className="px-3 sm:px-6 py-2 bg-amber-50 border-b border-amber-200">
           <div className="max-w-7xl mx-auto flex flex-wrap items-center gap-2 text-xs">
             {lowStockCount > 0 && (
-              <span className="flex items-center space-x-1 text-amber-800 bg-amber-100 px-2 py-0.5 rounded">
-                <AlertTriangle className="w-3 h-3" />
-                <span>{m.lowOnStock(lowStockCount)}</span>
-              </span>
+              <button
+                type="button"
+                onClick={() => setActiveTab('stock')}
+                className="flex min-h-8 items-center space-x-1.5 rounded-lg bg-amber-100 px-2.5 py-1 text-amber-900 transition-colors hover:bg-amber-200"
+              >
+                <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
+                <span className="font-semibold">{m.lowOnStock(lowStockCount)}</span>
+                <span className="font-bold">{m.restock}</span>
+              </button>
             )}
             {debtCustomerCount > 0 && (
-              <span className="flex items-center space-x-1 text-amber-800 bg-amber-100 px-2 py-0.5 rounded">
-                <BookUser className="w-3 h-3" />
-                <span>{m.owesYou(debtCustomerCount)}</span>
-              </span>
+              <button
+                type="button"
+                onClick={() => setActiveTab('credit')}
+                className="flex min-h-8 items-center space-x-1.5 rounded-lg bg-amber-100 px-2.5 py-1 text-amber-900 transition-colors hover:bg-amber-200"
+              >
+                <BookUser className="w-3.5 h-3.5 shrink-0" />
+                <span className="font-semibold">{m.owesYou(debtCustomerCount)}</span>
+                <span className="font-bold">{m.openCreditBook}</span>
+              </button>
             )}
           </div>
         </div>
