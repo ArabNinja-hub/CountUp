@@ -59,7 +59,7 @@ export const ChangePinModal: React.FC<ChangePinModalProps> = ({ onClose }) => {
       aria-modal="true"
       aria-labelledby="change-pin-title"
     >
-      <div className="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl border border-slate-200">
+      <div className="bg-white rounded-3xl max-w-sm w-full max-h-[90dvh] overflow-y-auto p-6 shadow-2xl border border-slate-200">
         <div className="flex items-start justify-between">
           <div className="flex items-center space-x-2.5">
             <div className="w-9 h-9 rounded-xl bg-emerald-100 text-emerald-800 flex items-center justify-center">

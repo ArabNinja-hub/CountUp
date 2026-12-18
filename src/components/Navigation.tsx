@@ -58,7 +58,7 @@ export const Navigation: React.FC = () => {
               key={tab.id}
               onClick={() => setActiveTab(tab.id)}
               aria-current={isActive ? 'page' : undefined}
-              className={`relative flex flex-col items-center justify-center pt-1 transition-colors ${
+              className={`relative flex min-w-0 flex-col items-center justify-center px-0.5 pt-1 transition-colors ${
                 isActive
                   ? 'text-emerald-900 font-extrabold'
                   : 'text-slate-500 hover:text-slate-800 font-semibold'
@@ -83,7 +83,9 @@ export const Navigation: React.FC = () => {
                 )}
               </div>
 
-              <span className="text-[11px] mt-1 tracking-tight leading-none">{tab.label}</span>
+              <span className="mt-1 w-full truncate text-center text-[11px] leading-none tracking-tight">
+                {tab.label}
+              </span>
 
               {/* Active Tab Indicator */}
               {isActive && (

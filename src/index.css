@@ -4,6 +4,49 @@
   /* Keep focused controls clear of the mobile navigation and feedback toast. */
   html {
     scroll-padding-bottom: 11rem;
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+  }
+  /* Phones: no sideways scrolling from a wide child element. */
+  body {
+    overflow-x: clip;
+  }
+  img {
+    max-width: 100%;
+  }
+  /* Phones: 16px fields stop iOS Safari from zooming in on focus. */
+  @media (max-width: 767px) {
+    input:not([type='checkbox']):not([type='radio']),
+    select,
+    textarea {
+      font-size: 16px !important;
+    }
+    button,
+    a,
+    input,
+    select,
+    textarea,
+    summary {
+      touch-action: manipulation;
+    }
+  }
+  /* Keep the sticky header clear of the phone status bar. */
+  header.sticky.top-0 {
+    padding-top: env(safe-area-inset-top);
+  }
+  /* Keep the sale sheet above the bottom tab bar on phones. */
+  @media (max-width: 1023px) {
+    .fixed.bottom-16.left-0.right-0.z-30 {
+      bottom: calc(72px + env(safe-area-inset-bottom));
+      max-height: calc(100dvh - 11rem);
+    }
+  }
+  /* Keep tall dialog cards inside the screen so they can scroll. */
+  @media (max-width: 767px) {
+    .fixed.inset-0 > .bg-white {
+      max-height: 90dvh;
+      overflow-y: auto;
+    }
   }
   @media (min-width: 768px) {
     html {
@@ -210,7 +253,8 @@ body:has(nav[aria-label='Admin console sections']) div.min-h-screen {
   background-size: cover;
 }
 
-/* Frosted panels: sidebar and panel cards. The header keeps its dark background for contrast. */
+/* Frosted panels: header bar, sidebar and every panel card. */
+body:has(nav[aria-label='Admin console sections']) header,
 body:has(nav[aria-label='Admin console sections']) section,
 body:has(nav[aria-label='Admin console sections']) nav[aria-label='Admin console sections'] {
   background-color: rgba(255, 255, 255, 0.74);
@@ -222,12 +266,17 @@ body:has(nav[aria-label='Admin console sections']) nav[aria-label='Admin console
 }
 
 @supports ((backdrop-filter: blur(2px)) or (-webkit-backdrop-filter: blur(2px))) {
+  body:has(nav[aria-label='Admin console sections']) header,
   body:has(nav[aria-label='Admin console sections']) section,
   body:has(nav[aria-label='Admin console sections']) nav[aria-label='Admin console sections'] {
     background-color: rgba(255, 255, 255, 0.42);
     -webkit-backdrop-filter: blur(20px) saturate(160%);
     backdrop-filter: blur(20px) saturate(160%);
   }
+}
+
+body:has(nav[aria-label='Admin console sections']) header {
+  padding: 0.9rem 1rem;
 }
 
 body:has(nav[aria-label='Admin console sections']) nav[aria-label='Admin console sections'] {

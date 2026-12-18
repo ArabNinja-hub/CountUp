@@ -40,7 +40,7 @@ export const CustomerEditor: React.FC<{ customer: Customer; onClose: () => void 
     >
       <form
         onSubmit={save}
-        className="w-full max-w-sm rounded-3xl bg-white p-5 shadow-2xl space-y-4"
+        className="w-full max-w-sm max-h-[90dvh] overflow-y-auto rounded-3xl bg-white p-5 shadow-2xl space-y-4"
       >
         <div className="flex justify-between items-center">
           <h3 id="edit-customer-title" className="font-extrabold text-slate-900">

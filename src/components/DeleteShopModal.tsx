@@ -49,7 +49,7 @@ export const DeleteShopModal: React.FC<DeleteShopModalProps> = ({ onClose }) => 
       aria-modal="true"
       aria-labelledby="delete-shop-title"
     >
-      <div className="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-slate-200">
+      <div className="bg-white rounded-3xl max-w-md w-full max-h-[90dvh] overflow-y-auto p-6 shadow-2xl border border-slate-200">
         <div className="flex items-start justify-between">
           <div className="flex items-center space-x-2.5">
             <div className="w-9 h-9 rounded-xl bg-rose-100 text-rose-700 flex items-center justify-center">
