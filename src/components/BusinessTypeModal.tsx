@@ -4,6 +4,7 @@ import type { BusinessTypeId } from '../../shared/businessTypes';
 import { useShop } from '../context/ShopContext';
 import { businessTypeCopy } from '../i18n/businessTypeText';
 import { fetchShopBusinessType, saveShopBusinessType } from '../services/businessType';
+import { rememberSavedIndustry } from '../services/industryStore';
 import { BusinessTypePicker } from './BusinessTypePicker';
 import { useToast } from './Toast';
 
@@ -52,7 +53,9 @@ export const BusinessTypeModal: React.FC<{ onClose: () => void; onSaved?: () => 
     }
     setSaving(true);
     try {
-      await saveShopBusinessType(type, type === 'other' ? other.trim() : undefined);
+      const cleanOther = type === 'other' ? other.trim() : '';
+      await saveShopBusinessType(type, type === 'other' ? cleanOther : undefined);
+      rememberSavedIndustry(shop?.id, type, cleanOther);
       notify(c.saved, { kind: 'info' });
       onSaved?.();
       onClose();
