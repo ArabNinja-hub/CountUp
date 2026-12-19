@@ -2,12 +2,25 @@ import React from 'react';
 import { useShop } from '../context/ShopContext';
 import { Home, ShoppingBag, Boxes, BookUser, BarChart3, Wifi, WifiOff } from 'lucide-react';
 import { ActiveTab } from '../types';
+import { useIndustry } from '../services/industryStore';
 import icon from '/brand/icon.png';
 
 // Sidebar takes no props; the plan screen lives in the Settings menu now.
 export const Sidebar: React.FC = () => {
-  const { t, activeTab, setActiveTab, isOnline, pendingSyncCount, items, customers, subscription } =
-    useShop();
+  const {
+    shop,
+    language,
+    t,
+    activeTab,
+    setActiveTab,
+    isOnline,
+    pendingSyncCount,
+    items,
+    customers,
+    subscription,
+  } = useShop();
+  const { industry } = useIndustry(shop?.id);
+  const branded = language === 'en' ? industry : null;
 
   const lowStockCount = items.filter((i) => i.quantity <= i.lowStockThreshold).length;
   const debtCustomerCount = customers.filter((c) => c.totalOwed > 0).length;
@@ -19,20 +32,20 @@ export const Sidebar: React.FC = () => {
     badge?: number;
   }[] = [
     { id: 'home', label: t.tabHome, icon: Home },
-    { id: 'sell', label: t.tabSell, icon: ShoppingBag },
+    { id: 'sell', label: branded ? branded.sellLabel : t.tabSell, icon: ShoppingBag },
     {
       id: 'stock',
-      label: t.tabStock,
+      label: branded ? branded.stockLabel : t.tabStock,
       icon: Boxes,
       badge: lowStockCount > 0 ? lowStockCount : undefined,
     },
     {
       id: 'credit',
-      label: t.tabCredit,
+      label: branded ? branded.creditLabel : t.tabCredit,
       icon: BookUser,
       badge: debtCustomerCount > 0 ? debtCustomerCount : undefined,
     },
-    { id: 'reports', label: t.tabReports, icon: BarChart3 },
+    { id: 'reports', label: branded ? branded.reportsLabel : t.tabReports, icon: BarChart3 },
   ];
 
   const syncLabel = !isOnline
@@ -53,7 +66,7 @@ export const Sidebar: React.FC = () => {
             CountUp
           </p>
           <p className="text-[11px] text-emerald-700 font-semibold tracking-wide uppercase">
-            Sales &amp; stock
+            {branded ? branded.workspaceLabel : 'Sales & stock'}
           </p>
         </div>
       </div>
