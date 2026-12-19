@@ -19,6 +19,8 @@ import { addKwacha, localDateKey } from '../utils/money';
 import { formatKwacha, formatWhen } from '../utils/format';
 import { homeCopy } from '../i18n/screenText';
 import { homeExtra } from '../i18n/extraCopy';
+import { industryMetricHints, metricLabels, type MetricId } from '../config/industryExperience';
+import { useIndustry } from '../services/industryStore';
 
 /**
  * Plain, action-first shop overview.
@@ -39,6 +41,7 @@ export const HomeScreen: React.FC<{ onAddProduct: () => void; onOpenHelp: () => 
     isOnline,
     pendingSyncCount,
     stockConflicts,
+    expenses,
     language,
     subscription,
   } = useShop();
@@ -65,6 +68,40 @@ export const HomeScreen: React.FC<{ onAddProduct: () => void; onOpenHelp: () => 
     .slice(0, 5);
   const hasKnownProfit = totals.sales > 0 && totals.missingCostRevenue < totals.sales;
   const isNewShop = items.length === 0 && sales.length === 0 && creditPayments.length === 0;
+  const { industry } = useIndustry(shop?.id);
+  const experience = language === 'en' ? industry : null;
+
+  const itemsSoldToday = todaySales.reduce(
+    (sum, sale) => sum + sale.items.reduce((count, line) => count + line.quantity, 0),
+    0
+  );
+  const expensesToday = (expenses ?? [])
+    .filter((expense) => localDateKey(new Date(expense.createdAt)) === today)
+    .reduce((sum, expense) => sum + expense.amount, 0);
+  const stockValueAtCost = items
+    .filter((item) => !item.isDeleted)
+    .reduce(
+      (sum, item) => sum + (item.buyingPriceKnown === false ? 0 : item.buyingPrice) * item.quantity,
+      0
+    );
+
+  const metricValues: Record<MetricId, { value: number; money: boolean }> = {
+    revenue: { value: totals.sales, money: true },
+    orders: { value: todaySales.length, money: false },
+    items_sold: { value: itemsSoldToday, money: false },
+    customers_served: { value: todaySales.length, money: false },
+    money_received: { value: totals.moneyReceived, money: true },
+    outstanding: { value: totals.outstanding, money: true },
+    low_stock: { value: low.length, money: false },
+    expenses: { value: expensesToday, money: true },
+    stock_value: { value: stockValueAtCost, money: true },
+    profit: { value: totals.profit, money: true },
+  };
+  const showMetricValue = (id: MetricId) => {
+    if (id === 'profit' && totals.sales > 0 && !hasKnownProfit) return '—';
+    const metric = metricValues[id];
+    return metric.money ? formatKwacha(metric.value) : String(metric.value);
+  };
 
   return (
     <div className="space-y-6">
@@ -118,14 +155,35 @@ export const HomeScreen: React.FC<{ onAddProduct: () => void; onOpenHelp: () => 
         </button>
       )}
 
+      {experience && (
+        <section
+          aria-label={`${experience.workspaceLabel} tips`}
+          className="rounded-2xl border border-emerald-100 bg-white p-4 shadow-[0_4px_18px_rgba(15,23,42,0.035)]"
+        >
+          <p className="text-[11px] font-bold uppercase tracking-wide text-emerald-800">
+            {experience.workspaceLabel}
+          </p>
+          <ul className="mt-2 space-y-1.5 text-sm text-slate-700">
+            {experience.tips.map((tip) => (
+              <li key={tip} className="flex gap-2">
+                <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-emerald-600" />
+                <span>{tip}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
       {isNewShop && (
         <section className="rounded-2xl border border-emerald-200 bg-emerald-50/70 p-4 shadow-xs">
-          <h2 className="text-base font-semibold text-slate-950">{h.firstProduct}</h2>
+          <h2 className="text-base font-semibold text-slate-950">
+            {experience ? experience.addItemLabel : h.firstProduct}
+          </h2>
           <p className="mt-0.5 text-sm text-slate-600">{h.stockReady}</p>
           <ol className="mt-3 space-y-2">
             {[
-              { step: '1', text: h.step1 },
-              { step: '2', text: h.step2 },
+              { step: '1', text: experience?.addItemHint ?? h.step1 },
+              { step: '2', text: experience?.sellHint ?? h.step2 },
               { step: '3', text: h.step3 },
             ].map(({ step, text }) => (
               <li key={step} className="flex items-start gap-2 text-sm text-slate-700">
@@ -141,7 +199,7 @@ export const HomeScreen: React.FC<{ onAddProduct: () => void; onOpenHelp: () => 
               onClick={onAddProduct}
               className="mt-4 flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-emerald-800 px-4 text-sm font-semibold text-white hover:bg-emerald-900"
             >
-              <Plus className="h-4 w-4" /> {h.addProduct}
+              <Plus className="h-4 w-4" /> {experience ? experience.addItemLabel : h.addProduct}
             </button>
           )}
         </section>
@@ -161,16 +219,16 @@ export const HomeScreen: React.FC<{ onAddProduct: () => void; onOpenHelp: () => 
               : [
                   {
                     step: '1',
-                    label: h.addProductShort,
-                    hint: h.stepAddHint,
+                    label: experience ? experience.addItemLabel : h.addProductShort,
+                    hint: experience ? experience.addItemHint : h.stepAddHint,
                     icon: Plus,
                     run: onAddProduct,
                     primary: false,
                   },
                   {
                     step: '2',
-                    label: h.recordSale,
-                    hint: h.stepSellHint,
+                    label: experience ? experience.sellLabel : h.recordSale,
+                    hint: experience ? experience.sellHint : h.stepSellHint,
                     icon: ShoppingBag,
                     run: () => setActiveTab('sell'),
                     primary: true,
@@ -250,20 +308,45 @@ export const HomeScreen: React.FC<{ onAddProduct: () => void; onOpenHelp: () => 
         </div>
 
         <div className="grid gap-2.5 sm:grid-cols-2">
-          <div className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-[0_4px_18px_rgba(15,23,42,0.035)]">
-            <p className="text-xs font-semibold text-slate-600">{h.sales}</p>
-            <p className="mt-1 break-words text-3xl font-extrabold tracking-tight tabular-nums text-slate-950">
-              {formatKwacha(totals.sales)}
-            </p>
-            <p className="mt-1 text-xs text-slate-500">{h.soldToday}</p>
-          </div>
-          <div className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-[0_4px_18px_rgba(15,23,42,0.035)]">
-            <p className="text-xs font-semibold text-slate-600">{h.moneyReceived}</p>
-            <p className="mt-1 text-2xl font-extrabold tabular-nums text-slate-900">
-              {formatKwacha(totals.moneyReceived)}
-            </p>
-            <p className="mt-1 text-xs text-slate-500">{h.cashMomoToday}</p>
-          </div>
+          {experience ? (
+            industry.metrics.map((metricId, index) => (
+              <div
+                key={metricId}
+                className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-[0_4px_18px_rgba(15,23,42,0.035)]"
+              >
+                <p className="text-xs font-semibold text-slate-600">
+                  {metricLabels[metricId][language]}
+                </p>
+                <p
+                  className={`mt-1 break-words font-extrabold tracking-tight tabular-nums ${
+                    index === 0 ? 'text-3xl text-slate-950' : 'text-2xl text-slate-900'
+                  }`}
+                >
+                  {showMetricValue(metricId)}
+                </p>
+                <p className="mt-1 text-xs text-slate-500">
+                  {industryMetricHints[metricId][language]}
+                </p>
+              </div>
+            ))
+          ) : (
+            <>
+              <div className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-[0_4px_18px_rgba(15,23,42,0.035)]">
+                <p className="text-xs font-semibold text-slate-600">{h.sales}</p>
+                <p className="mt-1 break-words text-3xl font-extrabold tracking-tight tabular-nums text-slate-950">
+                  {formatKwacha(totals.sales)}
+                </p>
+                <p className="mt-1 text-xs text-slate-500">{h.soldToday}</p>
+              </div>
+              <div className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-[0_4px_18px_rgba(15,23,42,0.035)]">
+                <p className="text-xs font-semibold text-slate-600">{h.moneyReceived}</p>
+                <p className="mt-1 text-2xl font-extrabold tabular-nums text-slate-900">
+                  {formatKwacha(totals.moneyReceived)}
+                </p>
+                <p className="mt-1 text-xs text-slate-500">{h.cashMomoToday}</p>
+              </div>
+            </>
+          )}
         </div>
 
         <details className="group mt-2 rounded-2xl border border-slate-200/90 bg-white shadow-xs">
