@@ -1,4 +1,4 @@
-import type { BusinessTypeId } from '../../shared/businessTypes';
+import type { BusinessTypeId, BusinessTypeSalesMode } from '../../shared/businessTypes';
 
 /** Real numbers the Home screen can show for every shop. */
 export type MetricId =
@@ -118,38 +118,39 @@ export const industryExperience: Record<BusinessTypeId, IndustryExperience> = {
       'Record garage and driver debts in the Credit book.',
     ],
   },
+  // Legacy types. Kept for saved shops and older app versions. Not offered now.
   restaurant_takeaway: {
-    workspaceLabel: 'Restaurant & takeaway',
-    sellLabel: 'New order',
-    stockLabel: 'Menu & stock',
+    workspaceLabel: 'Sales & stock',
+    sellLabel: 'Record sale',
+    stockLabel: 'Stock',
     creditLabel: baseCredit,
     reportsLabel: baseReports,
-    addItemLabel: 'Add a menu item',
-    addItemHint: 'Add dishes, drinks and other items you sell.',
-    sellHint: 'Pick the dishes and drinks, then take payment.',
-    stockHint: 'Check menu items and restock low items.',
-    metrics: ['revenue', 'orders', 'outstanding', 'expenses'],
+    addItemLabel: 'Add an item',
+    addItemHint: 'Add the items you sell.',
+    sellHint: 'Pick items and take payment.',
+    stockHint: 'Check stock and restock low items.',
+    metrics: ['revenue', 'items_sold', 'outstanding', 'expenses'],
     tips: [
-      'Use clear dish names, for example "Chicken and nshima".',
-      'Record each order as a separate sale to count orders today.',
-      'Record food and gas costs in Expenses to see your profit.',
+      'Record each sale when it happens so the day total is right.',
+      'Record credit sales under the customer name to keep the debt clear.',
+      'Record costs in Expenses to see your profit.',
     ],
   },
   salon_barbershop: {
-    workspaceLabel: 'Salon & barbershop',
-    sellLabel: 'Record service',
-    stockLabel: 'Services & products',
+    workspaceLabel: 'Sales & stock',
+    sellLabel: 'Record sale',
+    stockLabel: 'Stock',
     creditLabel: baseCredit,
     reportsLabel: baseReports,
-    addItemLabel: 'Add a service or product',
-    addItemHint: 'Add haircuts, treatments and products you sell.',
-    sellHint: 'Pick the service or product and take payment.',
-    stockHint: 'Check services and products, then restock low items.',
-    metrics: ['revenue', 'customers_served', 'outstanding', 'expenses'],
+    addItemLabel: 'Add an item',
+    addItemHint: 'Add the items you sell.',
+    sellHint: 'Pick items and take payment.',
+    stockHint: 'Check stock and restock low items.',
+    metrics: ['revenue', 'money_received', 'outstanding', 'expenses'],
     tips: [
-      'Name each service clearly, for example "Fade and wash".',
-      'Record the customer name on a sale to build a service history.',
-      'Set a low-stock level for products you use every day.',
+      'Record each sale when it happens so the day total is right.',
+      'Record credit sales under the customer name to keep the debt clear.',
+      'Record costs in Expenses to see your profit.',
     ],
   },
   wholesale_distribution: {
@@ -222,6 +223,60 @@ export const industryExperience: Record<BusinessTypeId, IndustryExperience> = {
   },
 };
 
+/** Small wording changes for an "Other" shop, based on what it sells. */
+function otherExperienceFor(salesMode: BusinessTypeSalesMode | null): IndustryExperience {
+  const base = industryExperience.other;
+  if (salesMode === 'products') {
+    return {
+      ...base,
+      addItemLabel: 'Add a product',
+      addItemHint: 'Add the goods you sell.',
+      sellHint: 'Pick items and take payment.',
+      metrics: ['revenue', 'items_sold', 'outstanding', 'low_stock'],
+    };
+  }
+  if (salesMode === 'services') {
+    return {
+      ...base,
+      workspaceLabel: 'Sales & services',
+      addItemLabel: 'Add an item',
+      addItemHint: 'Add the items or services you sell.',
+      sellHint: 'Record each sale and take payment.',
+      metrics: ['revenue', 'money_received', 'outstanding', 'expenses'],
+      tips: [
+        'Record every sale on the same day so reports show your income.',
+        'Record credit sales under the customer name to keep the debt clear.',
+        'Record costs in Expenses to see your profit.',
+      ],
+    };
+  }
+  if (salesMode === 'both') {
+    return {
+      ...base,
+      workspaceLabel: 'Sales & services',
+      addItemLabel: 'Add an item',
+      addItemHint: 'Add the goods and services you sell.',
+      sellHint: 'Record each sale and take payment.',
+      metrics: ['revenue', 'items_sold', 'outstanding', 'expenses'],
+      tips: [
+        'Record every sale on the same day so reports show your income.',
+        'Record credit sales under the customer name to keep the debt clear.',
+        'Record costs in Expenses to see your profit.',
+      ],
+    };
+  }
+  return base;
+}
+
+/** Returns the wording for a shop, including the "Other" sales mode. */
+export function getIndustryExperience(
+  businessType: BusinessTypeId,
+  salesMode: BusinessTypeSalesMode | null = null
+): IndustryExperience {
+  if (businessType === 'other') return otherExperienceFor(salesMode);
+  return industryExperience[businessType] ?? industryExperience.general_retail;
+}
+
 export const metricLabels: Record<MetricId, Record<'en' | 'bem' | 'nya', string>> = {
   revenue: { en: "Today's revenue", bem: 'Indalama za lelo', nya: 'Ndalama zalero' },
   orders: { en: 'Orders today', bem: 'Oda za lelo', nya: 'Maoda a lero' },
@@ -233,7 +288,7 @@ export const metricLabels: Record<MetricId, Record<'en' | 'bem' | 'nya', string>
   customers_served: {
     en: 'Customers served today',
     bem: 'Abakashtomi babombelwa lelo',
-    nya: 'Makasitomala athandizidwa lero',
+    nya: 'Makasitomalu athandizidwa lero',
   },
   money_received: {
     en: 'Money received',
