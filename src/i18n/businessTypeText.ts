@@ -1,5 +1,5 @@
 import type { Language } from '../types';
-import type { BusinessTypeId } from '../../shared/businessTypes';
+import type { BusinessTypeId, BusinessTypeSalesMode } from '../../shared/businessTypes';
 
 /**
  * Plain words for the business-type question at sign-up, the Settings change
@@ -10,6 +10,9 @@ export interface BusinessTypeCopy {
   types: Record<BusinessTypeId, string>;
   otherLabel: string;
   otherPlaceholder: string;
+  salesModeQuestion: string;
+  salesModeOptions: Record<BusinessTypeSalesMode, string>;
+  salesModeRequired: string;
   chooseType: string;
   otherRequired: string;
   settingsRow: string;
@@ -45,6 +48,13 @@ export const businessTypeCopy: Record<Language, BusinessTypeCopy> = {
     },
     otherLabel: 'Tell us what kind of business you operate.',
     otherPlaceholder: 'e.g. Printing and stationery',
+    salesModeQuestion: 'What do you mainly sell?',
+    salesModeOptions: {
+      products: 'Physical products',
+      services: 'Services',
+      both: 'Both products and services',
+    },
+    salesModeRequired: 'Choose whether you sell products, services or both.',
     chooseType: 'Choose your business type.',
     otherRequired: 'Tell us what kind of business you operate.',
     settingsRow: 'Business type',
@@ -78,6 +88,13 @@ export const businessTypeCopy: Record<Language, BusinessTypeCopy> = {
     },
     otherLabel: 'Twebeni musango wa businesi yenu.',
     otherPlaceholder: 'e.g. Uku printa ne stationery',
+    salesModeQuestion: 'Muleeshitisha nshi?',
+    salesModeOptions: {
+      products: 'Ifintu (products)',
+      services: 'Imibombele (services)',
+      both: 'Ifintu ne mibombele',
+    },
+    salesModeRequired: 'Saleni nshi muleeshitisha: ifintu, imibombele, nangula fyonse.',
     chooseType: 'Saleni musango wa businesi yenu.',
     otherRequired: 'Twebeni musango wa businesi yenu.',
     settingsRow: 'Musango wa businesi',
@@ -111,6 +128,13 @@ export const businessTypeCopy: Record<Language, BusinessTypeCopy> = {
     },
     otherLabel: 'Tiuzeni mumachita bizinesi yanji.',
     otherPlaceholder: 'e.g. Kusindikiza ndi stationery',
+    salesModeQuestion: 'Mumagulitsa chiyani?',
+    salesModeOptions: {
+      products: 'Zinthu (products)',
+      services: 'Ntchito (services)',
+      both: 'Zinthu ndi ntchito',
+    },
+    salesModeRequired: 'Sankhani ngati mumagulitsa zinthu, ntchito, kapena zonse ziwiri.',
     chooseType: 'Sankhani mtundu wa bizinesi yanu.',
     otherRequired: 'Tiuzeni mumachita bizinesi yanji.',
     settingsRow: 'Mtundu wa bizinesi',

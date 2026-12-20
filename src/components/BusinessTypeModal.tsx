@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Briefcase, X } from 'lucide-react';
-import type { BusinessTypeId } from '../../shared/businessTypes';
+import type { BusinessTypeId, BusinessTypeSalesMode } from '../../shared/businessTypes';
 import { useShop } from '../context/ShopContext';
 import { businessTypeCopy } from '../i18n/businessTypeText';
 import { fetchShopBusinessType, saveShopBusinessType } from '../services/businessType';
@@ -18,6 +18,7 @@ export const BusinessTypeModal: React.FC<{ onClose: () => void; onSaved?: () => 
   const { notify } = useToast();
   const [type, setType] = useState<BusinessTypeId | ''>('');
   const [other, setOther] = useState('');
+  const [salesMode, setSalesMode] = useState<BusinessTypeSalesMode | ''>('');
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
 
@@ -29,6 +30,7 @@ export const BusinessTypeModal: React.FC<{ onClose: () => void; onSaved?: () => 
         if (!active || !saved) return;
         setType(saved.confirmed ? saved.businessType : '');
         setOther(saved.other);
+        setSalesMode(saved.salesMode ?? '');
       })
       .catch(() => undefined);
     return () => {
@@ -47,6 +49,10 @@ export const BusinessTypeModal: React.FC<{ onClose: () => void; onSaved?: () => 
       setError(c.otherRequired);
       return;
     }
+    if (type === 'other' && !salesMode) {
+      setError(c.salesModeRequired);
+      return;
+    }
     if (!isOnline) {
       setError(c.offline);
       return;
@@ -54,8 +60,13 @@ export const BusinessTypeModal: React.FC<{ onClose: () => void; onSaved?: () => 
     setSaving(true);
     try {
       const cleanOther = type === 'other' ? other.trim() : '';
-      await saveShopBusinessType(type, type === 'other' ? cleanOther : undefined);
-      rememberSavedIndustry(shop?.id, type, cleanOther);
+      const cleanMode = type === 'other' ? (salesMode as BusinessTypeSalesMode) : null;
+      await saveShopBusinessType(
+        type,
+        type === 'other' ? cleanOther : undefined,
+        cleanMode ?? undefined
+      );
+      rememberSavedIndustry(shop?.id, type, cleanOther, cleanMode);
       notify(c.saved, { kind: 'info' });
       onSaved?.();
       onClose();
@@ -110,9 +121,11 @@ export const BusinessTypeModal: React.FC<{ onClose: () => void; onSaved?: () => 
             language={language}
             value={type}
             other={other}
-            onChange={(nextType, nextOther) => {
+            salesMode={salesMode}
+            onChange={(nextType, nextOther, nextMode) => {
               setType(nextType);
               setOther(nextOther);
+              setSalesMode(nextMode);
               setError('');
             }}
             idPrefix="settings"
