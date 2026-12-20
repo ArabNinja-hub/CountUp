@@ -1,12 +1,22 @@
 import { useEffect, useSyncExternalStore } from 'react';
-import { DEFAULT_BUSINESS_TYPE, type BusinessTypeId } from '../../shared/businessTypes';
-import { industryExperience, type IndustryExperience } from '../config/industryExperience';
+import {
+  DEFAULT_BUSINESS_TYPE,
+  isBusinessTypeSalesMode,
+  type BusinessTypeId,
+  type BusinessTypeSalesMode,
+} from '../../shared/businessTypes';
+import {
+  getIndustryExperience,
+  industryExperience,
+  type IndustryExperience,
+} from '../config/industryExperience';
 import { fetchShopBusinessType } from './businessType';
 
 interface IndustrySnapshot {
   shopId: string | null;
   businessType: BusinessTypeId;
   other: string;
+  salesMode: BusinessTypeSalesMode | null;
   confirmed: boolean;
   loaded: boolean;
 }
@@ -16,6 +26,7 @@ let snapshot: IndustrySnapshot = {
   shopId: null,
   businessType: DEFAULT_BUSINESS_TYPE,
   other: '',
+  salesMode: null,
   confirmed: false,
   loaded: false,
 };
@@ -35,6 +46,7 @@ function rememberInCache(next: IndustrySnapshot) {
       JSON.stringify({
         businessType: next.businessType,
         other: next.other,
+        salesMode: next.salesMode,
         confirmed: next.confirmed,
       })
     );
@@ -43,9 +55,12 @@ function rememberInCache(next: IndustrySnapshot) {
   }
 }
 
-function readFromCache(
-  shopId: string
-): { businessType: BusinessTypeId; other: string; confirmed: boolean } | null {
+function readFromCache(shopId: string): {
+  businessType: BusinessTypeId;
+  other: string;
+  salesMode: BusinessTypeSalesMode | null;
+  confirmed: boolean;
+} | null {
   try {
     const raw = localStorage.getItem(`${CACHE_PREFIX}${shopId}`);
     if (!raw) return null;
@@ -57,6 +72,10 @@ function readFromCache(
     return {
       businessType,
       other: typeof value.other === 'string' ? value.other : '',
+      salesMode:
+        businessType === 'other' && isBusinessTypeSalesMode(value.salesMode)
+          ? value.salesMode
+          : null,
       confirmed: value.confirmed === true,
     };
   } catch {
@@ -75,6 +94,7 @@ export function loadIndustry(shopId: string | null | undefined, force = false): 
       shopId,
       businessType: cached?.businessType ?? DEFAULT_BUSINESS_TYPE,
       other: cached?.other ?? '',
+      salesMode: cached?.salesMode ?? null,
       confirmed: cached?.confirmed ?? false,
       loaded: false,
     });
@@ -88,6 +108,7 @@ export function loadIndustry(shopId: string | null | undefined, force = false): 
         shopId,
         businessType: saved.businessType,
         other: saved.other,
+        salesMode: saved.salesMode,
         confirmed: saved.confirmed,
         loaded: true,
       };
@@ -108,13 +129,15 @@ export function loadIndustry(shopId: string | null | undefined, force = false): 
 export function rememberSavedIndustry(
   shopId: string | null | undefined,
   businessType: BusinessTypeId,
-  other: string
+  other: string,
+  salesMode: BusinessTypeSalesMode | null = null
 ): void {
   if (!shopId) return;
   const next: IndustrySnapshot = {
     shopId,
     businessType,
     other,
+    salesMode: businessType === 'other' ? salesMode : null,
     confirmed: true,
     loaded: true,
   };
@@ -131,6 +154,7 @@ export function useIndustry(shopId: string | null | undefined): {
   industry: IndustryExperience;
   businessType: BusinessTypeId;
   businessTypeOther: string;
+  salesMode: BusinessTypeSalesMode | null;
   confirmed: boolean;
 } {
   useEffect(() => {
@@ -141,14 +165,22 @@ export function useIndustry(shopId: string | null | undefined): {
     () => snapshot,
     () => snapshot
   );
+  const cached = current.shopId === shopId ? null : shopId ? readFromCache(shopId) : null;
   const businessType =
     current.shopId === shopId
       ? current.businessType
-      : ((shopId ? readFromCache(shopId)?.businessType : null) ?? DEFAULT_BUSINESS_TYPE);
+      : (cached?.businessType ?? DEFAULT_BUSINESS_TYPE);
+  const salesMode =
+    current.shopId === shopId
+      ? current.salesMode
+      : businessType === 'other'
+        ? (cached?.salesMode ?? null)
+        : null;
   return {
-    industry: industryExperience[businessType],
+    industry: getIndustryExperience(businessType, salesMode),
     businessType,
     businessTypeOther: current.shopId === shopId ? current.other : '',
+    salesMode,
     confirmed: current.shopId === shopId && current.confirmed,
   };
 }
