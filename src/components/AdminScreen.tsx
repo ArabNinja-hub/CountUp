@@ -501,7 +501,7 @@ export const AdminScreen: React.FC<AdminScreenProps> = ({ onBack, exitLabel = 'E
   ];
 
   return (
-    <div className="mx-auto w-full max-w-[1440px] px-4 pb-28 pt-4 sm:px-6 sm:pt-6 lg:px-8 lg:pb-10">
+    <div className="mx-auto w-full max-w-[1440px] px-4 pb-[calc(7rem+env(safe-area-inset-bottom))] pt-4 sm:px-6 sm:pt-6 lg:px-8 lg:pb-10">
       <header className="relative overflow-hidden rounded-2xl bg-[#103d32] px-5 py-5 text-white shadow-[0_12px_35px_rgba(15,61,48,0.13)] sm:px-7 sm:py-6">
         <div
           aria-hidden="true"
@@ -513,7 +513,7 @@ export const AdminScreen: React.FC<AdminScreenProps> = ({ onBack, exitLabel = 'E
         />
         <div className="relative flex items-start justify-between gap-4">
           <div className="flex min-w-0 items-start gap-3 sm:gap-4">
-            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border border-white/15 bg-white/10 text-emerald-100 sm:h-12 sm:w-12">
+            <span className="hidden h-11 w-11 shrink-0 items-center justify-center rounded-2xl border border-white/15 bg-white/10 text-emerald-100 sm:flex sm:h-12 sm:w-12">
               <ShieldCheck className="h-6 w-6" />
             </span>
             <div className="min-w-0">
@@ -560,7 +560,7 @@ export const AdminScreen: React.FC<AdminScreenProps> = ({ onBack, exitLabel = 'E
                   }`}
                 >
                   {item.icon}
-                  <span className="max-w-full text-[clamp(8px,2.5vw,10px)] leading-tight lg:whitespace-nowrap lg:text-sm">
+                  <span className="max-w-full text-[10px] leading-tight sm:text-xs lg:whitespace-nowrap lg:text-sm">
                     {item.label}
                   </span>
                   <span
@@ -599,12 +599,12 @@ export const AdminScreen: React.FC<AdminScreenProps> = ({ onBack, exitLabel = 'E
               ].map(([label, value]) => (
                 <div
                   key={String(label)}
-                  className="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-[0_4px_20px_rgba(15,23,42,0.035)]"
+                  className="min-w-0 rounded-2xl border border-slate-200/80 bg-white p-3.5 shadow-[0_4px_20px_rgba(15,23,42,0.035)] sm:p-4"
                 >
                   <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-slate-500">
                     {label}
                   </p>
-                  <p className="mt-2 text-xl font-bold tracking-tight tabular-nums text-slate-950">
+                  <p className="mt-2 break-words text-lg font-bold tracking-tight tabular-nums text-slate-950 sm:text-xl">
                     {value}
                   </p>
                 </div>
