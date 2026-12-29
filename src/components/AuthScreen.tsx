@@ -438,6 +438,10 @@ export const AuthScreen: React.FC<{ onOpenHelp: () => void; onAdminSignedIn: () 
       setError(e.enterEmailFirst);
       return;
     }
+    if (!captchaReady) {
+      setError(c.captchaFirst);
+      return;
+    }
     setBusy(true);
     try {
       await sendShopResetEmail(email, captchaToken);

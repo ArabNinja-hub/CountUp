@@ -220,7 +220,7 @@ interface ShopContextType {
   loginAsAdmin: (email: string, password: string) => Promise<AdminSignInOutcome | void>;
   completeAdminMfa: (factorId: string, totpCode: string) => Promise<void>;
   cancelEmailLogin: () => Promise<void>;
-  resetEmailPassword: (email: string) => Promise<void>;
+  resetEmailPassword: (email: string, captchaToken?: string) => Promise<void>;
   acknowledgeSecurityNotice: () => Promise<void>;
   acknowledgeSubscriptionNotice: () => Promise<void>;
   platformAlerts: PlatformAlertRow[];
@@ -1870,10 +1870,10 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
     await refreshAdminAndPaymentsAfterMutation();
   };
 
-  const resetEmailPassword = async (email: string) => {
+  const resetEmailPassword = async (email: string, captchaToken?: string) => {
     if (!navigator.onLine) throw new Error('Password recovery needs an internet connection.');
     if (!email.trim()) throw new Error('Enter your email address first.');
-    await sendAdminPasswordReset(email.trim());
+    await sendAdminPasswordReset(email.trim(), captchaToken);
   };
 
   const logout = async () => {

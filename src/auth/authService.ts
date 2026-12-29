@@ -77,7 +77,7 @@ export function friendlySignUpError(message: string): string {
     return 'An account already uses this email. Sign in instead, or reset the password.';
   }
   if (lower.includes('password')) {
-    return 'Choose a longer password: at least 8 characters.';
+    return 'Choose a longer password: at least 12 characters.';
   }
   if (lower.includes('captcha') || lower.includes('security check')) {
     return 'Complete the security check, then try again.';
@@ -604,17 +604,16 @@ export async function completePlatformAdminMfa(
   }
 }
 
-export async function sendAdminPasswordReset(email: string): Promise<void> {
+export async function sendAdminPasswordReset(
+  email: string,
+  captchaToken?: string
+): Promise<void> {
   const cleanEmail = email.trim().toLowerCase();
-  const { error } = await supabase.auth.resetPasswordForEmail(cleanEmail);
-  if (error && isCaptchaOrRateLimitError(error)) {
-    throw new AuthServiceError(
-      'We could not send the reset email. Contact CountUp support to reset your password.',
-      error.code ?? 'reset_failed'
-    );
-  }
+  // Only send-auth-email checks the token and sends the link. Do not also call
+  // Supabase Auth here: the same Turnstile token works once, and Supabase
+  // would send a second email.
   try {
-    await sendAccountEmail(cleanEmail, 'recovery');
+    await sendAccountEmail(cleanEmail, 'recovery', captchaToken);
   } catch {
     throw new AuthServiceError(
       'We could not send the reset email. Contact CountUp support to reset your password.',
@@ -733,13 +732,13 @@ function appReturnUrl(): string {
 async function sendAccountEmail(
   email: string,
   purpose: 'signup' | 'signin' | 'recovery',
-  password?: string
+  captchaToken?: string
 ): Promise<{ sent: boolean }> {
   try {
     const result = await invokeEdgeFunction<{ ok: boolean; sent?: boolean }>('send-auth-email', {
       email,
       purpose,
-      ...(purpose === 'signup' && password ? { password } : {}),
+      ...(captchaToken ? { captchaToken } : {}),
     });
     return { sent: result?.sent !== false };
   } catch (err) {
@@ -764,18 +763,6 @@ async function sendAccountEmail(
   }
 }
 
-function isCaptchaOrRateLimitError(error: { message?: string; status?: number } | null): boolean {
-  if (!error) return false;
-  const lower = (error.message ?? '').toLowerCase();
-  return (
-    error.status === 429 ||
-    lower.includes('captcha') ||
-    lower.includes('security check') ||
-    lower.includes('rate limit') ||
-    lower.includes('too many')
-  );
-}
-
 /** True when sign-up failed only because the Supabase mailer could not send. */
 function isEmailSendFailure(message: string | undefined): boolean {
   const lower = (message ?? '').toLowerCase();
@@ -794,23 +781,10 @@ export async function requestEmailCode(
   captchaToken?: string
 ): Promise<{ email: string }> {
   const email = normalizeEmail(rawEmail);
-  const { error } = await supabase.auth.signInWithOtp({
-    email,
-    options: {
-      shouldCreateUser: false,
-      ...(captchaToken ? { captchaToken } : {}),
-    },
-  });
-  // Supabase still checks the security check (captcha) here. If only the
-  // Supabase mailer failed, we still send the code with our own sender below.
-  if (error && isCaptchaOrRateLimitError(error)) {
-    throw new AuthServiceError(
-      friendlyEmailSendError(error.message),
-      error.code ?? 'email_code_failed'
-    );
-  }
+  // Only send-auth-email checks the token and sends the code. Supabase Auth
+  // checks its own fresh token only for password sign-in.
   try {
-    await sendAccountEmail(email, 'signin');
+    await sendAccountEmail(email, 'signin', captchaToken);
   } catch (err) {
     if (err instanceof AuthServiceError && err.code === 'user_not_found') {
       throw new AuthServiceError(
@@ -835,27 +809,22 @@ export async function verifyEmailCode(rawEmail: string, code: string): Promise<A
   if (!/^\d{6}$/.test(cleanCode)) {
     throw new AuthServiceError('Enter the 6-digit code from the email.', 'invalid_code');
   }
-  const first = await supabase.auth.verifyOtp({
-    email,
-    token: cleanCode,
-    type: 'email',
-  });
-  let data = first.data;
-  let error = first.error;
-  if (error || !data.session) {
-    // A new sign-up gets a confirmation code. Supabase checks that code as
-    // type 'signup', while a sign-in code is type 'email'.
-    const signup = await supabase.auth.verifyOtp({
+  // Sign-up codes use type 'signup'. Sign-in codes can be type 'email' or
+  // 'magiclink' because send-auth-email creates them with generateLink.
+  let data = { session: null as Session | null };
+  let error: { message?: string; code?: string } | null = null;
+  for (const type of ['email', 'magiclink', 'signup'] as const) {
+    const attempt = await supabase.auth.verifyOtp({
       email,
       token: cleanCode,
-      type: 'signup',
+      type,
     });
-    if (!signup.error && signup.data.session) {
-      data = signup.data;
+    if (!attempt.error && attempt.data.session) {
+      data = attempt.data;
       error = null;
-    } else if (signup.error) {
-      error = signup.error;
+      break;
     }
+    if (attempt.error) error = attempt.error;
   }
   if (error || !data.session) {
     throw new AuthServiceError(
@@ -899,7 +868,7 @@ export async function signUpWithShopEmail(
     // Supabase rolled the new account back because its mailer failed.
     // Create the account and the code with our own sender instead.
     try {
-      await sendAccountEmail(email, 'signup', password);
+      await sendAccountEmail(email, 'signup', captchaToken);
     } catch (err) {
       const detail =
         err instanceof AuthServiceError
@@ -916,7 +885,7 @@ export async function signUpWithShopEmail(
   const needsEmailCode = !identity;
   if (needsEmailCode) {
     try {
-      await sendAccountEmail(email, 'signup');
+      await sendAccountEmail(email, 'signup', captchaToken);
     } catch (err) {
       const detail =
         err instanceof AuthServiceError
@@ -975,17 +944,10 @@ export async function sendShopPasswordResetEmail(
   captchaToken?: string
 ): Promise<void> {
   const email = normalizeEmail(rawEmail);
-  const { error } = await supabase.auth.resetPasswordForEmail(email, {
-    redirectTo: appReturnUrl() || undefined,
-    ...(captchaToken ? { captchaToken } : {}),
-  });
-  // Keep the security check from Supabase, but send the real link with our
-  // own sender. Unknown emails report success so the form does not reveal them.
-  if (error && isCaptchaOrRateLimitError(error)) {
-    throw new AuthServiceError(friendlyEmailSendError(error.message), error.code ?? 'reset_failed');
-  }
+  // Only send-auth-email checks the token and sends the link. Unknown emails
+  // report success there so the form does not reveal them.
   try {
-    await sendAccountEmail(email, 'recovery');
+    await sendAccountEmail(email, 'recovery', captchaToken);
   } catch (err) {
     throw err instanceof AuthServiceError
       ? err
