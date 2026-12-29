@@ -18,19 +18,19 @@ export interface SystemConfigEntry {
 export const SYSTEM_CONFIG_DEFAULTS: readonly SystemConfigEntry[] = Object.freeze([
   {
     key: 'trial_duration_days',
-    value: 30,
+    value: 14,
     isProvisional: false,
     description: 'Mirrors src/config/plans.ts TRIAL_DURATION_DAYS.',
   },
   {
     key: 'expiry_warning_days',
-    value: 5,
+    value: 7,
     isProvisional: false,
     description: 'Mirrors src/config/plans.ts EXPIRY_WARNING_DAYS.',
   },
   {
     key: 'grace_period_days',
-    value: 3,
+    value: 0,
     isProvisional: false,
     description: 'Mirrors src/config/plans.ts GRACE_PERIOD_DAYS.',
   },

@@ -52,7 +52,7 @@ describe('seeded plan and system-config values', () => {
     });
   });
 
-  it('seeds trial 30 / warning 5 / grace 3 and keeps the four ADR defaults PROVISIONAL', async () => {
+  it('seeds trial 14 / warning 7 / grace 0 and keeps the four ADR defaults PROVISIONAL', async () => {
     const { rows } = await db.executor.query<{
       key: string;
       value: unknown;
@@ -60,9 +60,9 @@ describe('seeded plan and system-config values', () => {
     }>('SELECT key, value, is_provisional FROM system_config ORDER BY key');
     expect(rows).toHaveLength(SYSTEM_CONFIG_DEFAULTS.length);
     const byKey = new Map(rows.map((row) => [row.key, row]));
-    expect(byKey.get('trial_duration_days')?.value).toBe(30);
-    expect(byKey.get('expiry_warning_days')?.value).toBe(5);
-    expect(byKey.get('grace_period_days')?.value).toBe(3);
+    expect(byKey.get('trial_duration_days')?.value).toBe(14);
+    expect(byKey.get('expiry_warning_days')?.value).toBe(7);
+    expect(byKey.get('grace_period_days')?.value).toBe(0);
     expect(byKey.get('currency')?.value).toBe('ZMW');
     expect(byKey.get('sale_max_lines')?.value).toBe(160);
 

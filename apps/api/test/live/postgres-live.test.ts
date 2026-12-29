@@ -37,6 +37,7 @@ const EXPECTED_VERSIONS = [
   '0006_ops_migration',
   '0007_m2_auth',
   '0008_m2_security_remediation',
+  '0009_align_plan_and_trial_with_live_app',
 ];
 
 const EXPECTED_TABLES = [
@@ -148,7 +149,7 @@ describe('A2 — live PostgreSQL validation', () => {
     expect(db.rows[0]?.current_database).toBe(live.databaseName);
   });
 
-  it('2. the migration runner applies all eight migrations to an empty database', async () => {
+  it('2. the migration runner applies all nine migrations to an empty database', async () => {
     expect(
       await count("SELECT count(*)::int AS count FROM pg_tables WHERE schemaname = 'public'")
     ).toBe(0);
@@ -250,7 +251,7 @@ describe('A2 — live PostgreSQL validation', () => {
     expect(after.plans).toBe(3);
   });
 
-  it('6. all eight down migrations execute in reverse order', async () => {
+  it('6. all nine down migrations execute in reverse order', async () => {
     const rolledBack: string[] = [];
     for (let index = 0; index < EXPECTED_VERSIONS.length; index += 1) {
       const version = await migrateDown(executor);
@@ -282,7 +283,7 @@ describe('A2 — live PostgreSQL validation', () => {
     const plans = await executor.query<{ price_ngwee: string }>(
       'SELECT price_ngwee::text AS price_ngwee FROM plans ORDER BY plan_id'
     );
-    expect(plans.rows.map((row) => row.price_ngwee)).toEqual(['49900', '9900', '26900']);
+    expect(plans.rows.map((row) => row.price_ngwee)).toEqual(['49900', '9999', '26900']);
   });
 
   it('7b. documents the real pg int8/BIGINT parser difference vs PGlite', async () => {

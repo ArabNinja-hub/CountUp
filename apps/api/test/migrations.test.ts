@@ -36,6 +36,7 @@ const EXPECTED_VERSIONS = [
   '0006_ops_migration',
   '0007_m2_auth',
   '0008_m2_security_remediation',
+  '0009_align_plan_and_trial_with_live_app',
 ];
 
 let db: IsolatedDatabase;
@@ -49,7 +50,7 @@ afterEach(async () => {
 });
 
 describe('versioned migration inventory', () => {
-  it('discovers eight versions, each with a non-empty up AND down script', async () => {
+  it('discovers nine versions, each with a non-empty up AND down script', async () => {
     const migrations = await loadMigrations();
     expect(migrations.map((migration) => migration.version)).toEqual(EXPECTED_VERSIONS);
     for (const migration of migrations) {
@@ -148,7 +149,7 @@ describe('versioned migration inventory', () => {
 });
 
 describe('up -> down -> up', () => {
-  it('rolls back all eight versions in reverse order and re-applies cleanly', async () => {
+  it('rolls back all nine versions in reverse order and re-applies cleanly', async () => {
     expect(await migrateUp(db.executor)).toEqual(EXPECTED_VERSIONS);
 
     const rolledBack: string[] = [];
@@ -199,7 +200,7 @@ describe('up -> down -> up', () => {
 describe('transactional failures', () => {
   it('rolls back DDL and the ledger row when a migration statement fails', async () => {
     const failures = await loadMigrations();
-    expect(failures.length).toBe(8);
+    expect(failures.length).toBe(9);
 
     // Inject a deliberately broken statement into a copy of migration 0001.
     const tempDir = await mkdtemp(path.join(os.tmpdir(), 'countup-migrations-'));
