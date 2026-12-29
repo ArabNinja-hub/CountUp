@@ -494,11 +494,16 @@ describe('Phase 2 + All 9 Follow-Ups: Auth, SIM-Swap, MFA, SMS Caps & PIN Securi
           throw new Error('Simulated sms_rate_events database outage');
         }
         return harness.asServiceRole(async (tx) => {
+          // Mirror of supabase/functions/_shared/http.ts: 'precheck_pending'
+          // rows never reached the phone, so they must not count toward the
+          // per-phone or daily-bucket caps (only per-IP abuse limits count
+          // them). Claimed rows are rewritten to 'dispatched' first.
           const phone15mRes = await tx.query<{ cnt: string }>(
             `SELECT COUNT(*)::text AS cnt FROM public.sms_rate_events
              WHERE phone_hash = $1
                AND purpose IN ('otp', 'otp_registration', 'otp_signin')
                AND blocked = false
+               AND block_reason IS DISTINCT FROM 'precheck_pending'
                AND created_at >= $2`,
             [phoneHash, since15mIso]
           );
@@ -507,6 +512,7 @@ describe('Phase 2 + All 9 Follow-Ups: Auth, SIM-Swap, MFA, SMS Caps & PIN Securi
              WHERE phone_hash = $1
                AND purpose IN ('otp', 'otp_registration', 'otp_signin')
                AND blocked = false
+               AND block_reason IS DISTINCT FROM 'precheck_pending'
                AND created_at >= $2`,
             [phoneHash, since24hIso]
           );
@@ -534,12 +540,14 @@ describe('Phase 2 + All 9 Follow-Ups: Auth, SIM-Swap, MFA, SMS Caps & PIN Securi
           }
           const newRegRes = await tx.query<{ cnt: string }>(
             `SELECT COUNT(*)::text AS cnt FROM public.sms_rate_events
-             WHERE blocked = false AND day_utc = $1::date AND purpose = 'otp_registration'`,
+             WHERE blocked = false AND day_utc = $1::date AND purpose = 'otp_registration'
+               AND block_reason IS DISTINCT FROM 'precheck_pending'`,
             [dayUtc]
           );
           const existingSignInRes = await tx.query<{ cnt: string }>(
             `SELECT COUNT(*)::text AS cnt FROM public.sms_rate_events
-             WHERE blocked = false AND day_utc = $1::date AND purpose IN ('otp_signin', 'otp')`,
+             WHERE blocked = false AND day_utc = $1::date AND purpose IN ('otp_signin', 'otp')
+               AND block_reason IS DISTINCT FROM 'precheck_pending'`,
             [dayUtc]
           );
           const dailyNewRegistrationCount = Number(newRegRes.rows[0]?.cnt ?? 0);
@@ -1020,7 +1028,12 @@ describe('Phase 2 + All 9 Follow-Ups: Auth, SIM-Swap, MFA, SMS Caps & PIN Securi
       now: new Date(baseTime.getTime() + 5_000),
     });
 
-    // 2 more OTP requests for the same phone within 15 minutes succeed (maxPerPhone15m = 3), 4th is rate-limited
+    // 2 more real OTP sends (precheck + signed dispatch) for the same phone
+    // within 15 minutes succeed (maxPerPhone15m = 3), the 4th send is
+    // rate-limited. Prechecks alone no longer count toward the phone cap:
+    // they never reached the phone and the precheck endpoint is reachable
+    // with only the public anon key, so pending rows must not lock a victim
+    // phone out (see step 3b below).
     for (let i = 1; i <= 2; i += 1) {
       await handleCheckAndRecordSmsAllowance(repo, {
         purpose: 'otp',
@@ -1029,6 +1042,13 @@ describe('Phase 2 + All 9 Follow-Ups: Auth, SIM-Swap, MFA, SMS Caps & PIN Securi
         clientIp: `196.46.214.${20 + i}`,
         pepper: PEPPER,
         now: new Date(baseTime.getTime() + i * 30_000),
+      });
+      await handleCheckAndRecordSmsAllowance(repo, {
+        purpose: 'otp',
+        stage: 'dispatch',
+        phone: '+260978111222',
+        pepper: PEPPER,
+        now: new Date(baseTime.getTime() + i * 30_000 + 5_000),
       });
     }
     await expect(
@@ -1066,17 +1086,41 @@ describe('Phase 2 + All 9 Follow-Ups: Auth, SIM-Swap, MFA, SMS Caps & PIN Securi
       })
     ).rejects.toMatchObject({ code: 'sms_ip_rate_limited', status: 429 });
 
-    // 3. Global daily cap breach fails safe (503) and writes critical alert to platform_alerts
+    // 3. Global daily cap breach fails safe (503) and writes critical alert to platform_alerts.
+    // Exactly 3 SMS have actually been dispatched today so far (steps 1-2);
+    // the pending prechecks in step 2 do not count toward the daily budget.
     await expect(
       handleCheckAndRecordSmsAllowance(repo, {
         purpose: 'otp',
         stage: 'dispatch',
         phone: '+260969999888',
         pepper: PEPPER,
-        policy: { globalDailyCap: 6 },
+        policy: { globalDailyCap: 3 },
         now: new Date(baseTime.getTime() + 180_000),
       })
     ).rejects.toMatchObject({ code: 'sms_daily_cap_reached', status: 503 });
+
+    // 3b. Precheck spam alone must NOT lock a victim phone out: the precheck
+    // endpoint needs only the public anon key, so an attacker could otherwise
+    // burn a victim's maxPerPhone15m/maxPerPhone24h allowance (3/8 calls)
+    // without any SMS being sent. Pending rows count only per-IP.
+    for (let i = 0; i < 5; i += 1) {
+      await handleCheckAndRecordSmsAllowance(repo, {
+        purpose: 'otp',
+        stage: 'precheck',
+        phone: '+260978000111',
+        clientIp: '203.0.113.9',
+        pepper: PEPPER,
+        now: new Date(baseTime.getTime() + 190_000 + i * 1_000),
+      });
+    }
+    await handleCheckAndRecordSmsAllowance(repo, {
+      purpose: 'otp',
+      stage: 'dispatch',
+      phone: '+260978000111',
+      pepper: PEPPER,
+      now: new Date(baseTime.getTime() + 195_000),
+    });
 
     // 4. DB error during cap check ALSO fails safe (never fails open)
     failNextSmsDbQuery = true;
@@ -1336,7 +1380,9 @@ describe('Phase 2 + All 9 Follow-Ups: Auth, SIM-Swap, MFA, SMS Caps & PIN Securi
       budgetWarningRatio: 0.8,
     };
 
-    // 1..3 new-registration OTPs (60%) -> allowed, no 80% warning yet
+    // 1..3 new-registration OTPs (60%) -> allowed, no 80% warning yet.
+    // Each simulated send is a precheck + signed dispatch pair: only
+    // dispatched rows count toward the daily budgets.
     for (let i = 1; i <= 3; i += 1) {
       const res = await handleCheckAndRecordSmsAllowance(repo, {
         purpose: 'otp',
@@ -1348,6 +1394,14 @@ describe('Phase 2 + All 9 Follow-Ups: Auth, SIM-Swap, MFA, SMS Caps & PIN Securi
         now: new Date(splitDay.getTime() + i * 1_000),
       });
       expect(res.resolvedPurpose).toBe('otp_registration');
+      await handleCheckAndRecordSmsAllowance(repo, {
+        purpose: 'otp',
+        stage: 'dispatch',
+        phone: `+26096111000${i}`,
+        pepper: PEPPER,
+        policy: splitPolicy,
+        now: new Date(splitDay.getTime() + i * 1_000 + 500),
+      });
     }
 
     const beforeWarning = await harness.asServiceRole(async (tx) => {
@@ -1367,6 +1421,14 @@ describe('Phase 2 + All 9 Follow-Ups: Auth, SIM-Swap, MFA, SMS Caps & PIN Securi
       pepper: PEPPER,
       policy: splitPolicy,
       now: new Date(splitDay.getTime() + 4_000),
+    });
+    await handleCheckAndRecordSmsAllowance(repo, {
+      purpose: 'otp',
+      stage: 'dispatch',
+      phone: '+260961110004',
+      pepper: PEPPER,
+      policy: splitPolicy,
+      now: new Date(splitDay.getTime() + 4_500),
     });
 
     const warningAlerts = await harness.asServiceRole(async (tx) => {
@@ -1388,6 +1450,14 @@ describe('Phase 2 + All 9 Follow-Ups: Auth, SIM-Swap, MFA, SMS Caps & PIN Securi
       pepper: PEPPER,
       policy: splitPolicy,
       now: new Date(splitDay.getTime() + 5_000),
+    });
+    await handleCheckAndRecordSmsAllowance(repo, {
+      purpose: 'otp',
+      stage: 'dispatch',
+      phone: '+260961110005',
+      pepper: PEPPER,
+      policy: splitPolicy,
+      now: new Date(splitDay.getTime() + 5_500),
     });
     await expect(
       handleCheckAndRecordSmsAllowance(repo, {

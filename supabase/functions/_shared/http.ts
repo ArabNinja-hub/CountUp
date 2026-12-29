@@ -578,6 +578,16 @@ export function createSupabaseEdgeAuthRepository(admin: SupabaseClient): EdgeAut
 
     async getSmsUsageCounts({ phoneHash, ipHash, since15mIso, since24hIso, dayUtc }) {
       const otpPurposes = ['otp', 'otp_registration', 'otp_signin'] as const;
+      // SECURITY: 'precheck_pending' rows are NOT sent SMS. The precheck edge
+      // function is reachable with only the public anon key, so counting
+      // pending rows toward the per-phone and daily-bucket caps would let any
+      // caller lock a victim's phone number out of OTP (3 calls/15m or 8/24h)
+      // and burn the global daily budget without a single SMS being sent.
+      // Pending rows therefore count only toward the per-IP abuse limits
+      // below. A precheck claimed by the signed webhook is rewritten to
+      // 'dispatched' BEFORE counts are read on that path, so real sends still
+      // count exactly once. (.or() also keeps legacy NULL-reason rows counted.)
+      const notPending = 'block_reason.neq.precheck_pending,block_reason.is.null';
       const [newRegRes, existingSignInRes, phone15mRes, phone24hRes, ip15mRes, ip24hRes] =
         await Promise.all([
           admin
@@ -585,19 +595,22 @@ export function createSupabaseEdgeAuthRepository(admin: SupabaseClient): EdgeAut
             .select('id', { count: 'exact', head: true })
             .eq('day_utc', dayUtc)
             .eq('purpose', 'otp_registration')
-            .eq('blocked', false),
+            .eq('blocked', false)
+            .or(notPending),
           admin
             .from('sms_rate_events')
             .select('id', { count: 'exact', head: true })
             .eq('day_utc', dayUtc)
             .in('purpose', ['otp_signin', 'otp'])
-            .eq('blocked', false),
+            .eq('blocked', false)
+            .or(notPending),
           admin
             .from('sms_rate_events')
             .select('id', { count: 'exact', head: true })
             .eq('phone_hash', phoneHash)
             .in('purpose', [...otpPurposes])
             .eq('blocked', false)
+            .or(notPending)
             .gte('created_at', since15mIso),
           admin
             .from('sms_rate_events')
@@ -605,6 +618,7 @@ export function createSupabaseEdgeAuthRepository(admin: SupabaseClient): EdgeAut
             .eq('phone_hash', phoneHash)
             .in('purpose', [...otpPurposes])
             .eq('blocked', false)
+            .or(notPending)
             .gte('created_at', since24hIso),
           ipHash
             ? admin
