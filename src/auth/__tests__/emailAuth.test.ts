@@ -23,10 +23,12 @@ vi.mock('../../supabase/client', () => ({
 
 import {
   AuthServiceError,
+  friendlySignUpError,
   requestEmailCode,
   verifyEmailCode,
   signUpWithShopEmail,
   signInWithShopEmailPassword,
+  sendAdminPasswordReset,
   sendShopPasswordResetEmail,
   updatePasswordAfterReset,
   startGoogleSignIn,
@@ -50,44 +52,41 @@ beforeEach(() => {
 });
 
 describe('email sign-in', () => {
-  it('sends a code to a tidied email address and never creates a new account by accident', async () => {
-    authMock.signInWithOtp.mockResolvedValue({ error: null });
-    const result = await requestEmailCode('  Keeper@Shop.CO.ZM ');
+  it('sends a sign-in code only through send-auth-email, with no Supabase OTP call', async () => {
+    const result = await requestEmailCode('  Keeper@Shop.CO.ZM ', 'turnstile-token');
     expect(result.email).toBe('keeper@shop.co.zm');
-    expect(authMock.signInWithOtp).toHaveBeenCalledWith({
-      email: 'keeper@shop.co.zm',
-      options: { shouldCreateUser: false },
+    expect(authMock.signInWithOtp).not.toHaveBeenCalled();
+    expect(functionsMock.invoke).toHaveBeenCalledTimes(1);
+    expect(functionsMock.invoke).toHaveBeenCalledWith('send-auth-email', {
+      body: { email: 'keeper@shop.co.zm', purpose: 'signin', captchaToken: 'turnstile-token' },
     });
   });
 
   it('rejects a malformed email before any network call', async () => {
     await expect(requestEmailCode('not-an-email')).rejects.toBeInstanceOf(AuthServiceError);
     expect(authMock.signInWithOtp).not.toHaveBeenCalled();
-  });
-
-  it('still sends the sign-in code with our own sender when the Supabase mailer fails', async () => {
-    authMock.signInWithOtp.mockResolvedValue({
-      error: { message: 'Error sending magic link email', code: 'unexpected_failure' },
-    });
-    const result = await requestEmailCode('keeper@shop.co.zm');
-    expect(result.email).toBe('keeper@shop.co.zm');
-    expect(functionsMock.invoke).toHaveBeenCalledWith('send-auth-email', {
-      body: { email: 'keeper@shop.co.zm', purpose: 'signin' },
-    });
-  });
-
-  it('keeps the security check error and does not send a code', async () => {
-    authMock.signInWithOtp.mockResolvedValue({
-      error: { message: 'Captcha protection: request denied', code: 'captcha_failed' },
-    });
-    await expect(requestEmailCode('keeper@shop.co.zm')).rejects.toThrow(/security check/i);
     expect(functionsMock.invoke).not.toHaveBeenCalled();
   });
 
-  it('says plainly when no account uses the email', async () => {
-    authMock.signInWithOtp.mockResolvedValue({
-      error: { message: 'Signups not allowed for otp', code: 'otp_disabled' },
+  it('keeps the security check error from send-auth-email and does not send a code', async () => {
+    functionsMock.invoke.mockResolvedValue({
+      data: null,
+      error: {
+        message: 'Edge Function returned a non-2xx status code',
+        context: new Response(
+          JSON.stringify({
+            error: 'The security check failed. Complete it again, then try again.',
+            code: 'captcha_failed',
+          })
+        ),
+      },
     });
+    await expect(requestEmailCode('keeper@shop.co.zm')).rejects.toThrow(/security check/i);
+    expect(authMock.signInWithOtp).not.toHaveBeenCalled();
+    expect(functionsMock.invoke).toHaveBeenCalledTimes(1);
+  });
+
+  it('says plainly when no account uses the email', async () => {
     functionsMock.invoke.mockResolvedValue({
       data: null,
       error: {
@@ -101,6 +100,7 @@ describe('email sign-in', () => {
       },
     });
     await expect(requestEmailCode('keeper@shop.co.zm')).rejects.toThrow(/No CountUp account/i);
+    expect(authMock.signInWithOtp).not.toHaveBeenCalled();
   });
 
   it('opens a session for a correct 6-digit code', async () => {
@@ -110,6 +110,47 @@ describe('email sign-in', () => {
       email: 'keeper@shop.co.zm',
       token: '123456',
       type: 'email',
+    });
+    expect(identity.email).toBe('keeper@shop.co.zm');
+  });
+
+  it('accepts a sign-in code created by generateLink as a magiclink code', async () => {
+    authMock.verifyOtp
+      .mockResolvedValueOnce({
+        data: { session: null },
+        error: { message: 'Invalid OTP', code: 'otp_expired' },
+      })
+      .mockResolvedValueOnce({ data: { session }, error: null });
+    const identity = await verifyEmailCode('keeper@shop.co.zm', '123456');
+    expect(authMock.verifyOtp).toHaveBeenNthCalledWith(1, {
+      email: 'keeper@shop.co.zm',
+      token: '123456',
+      type: 'email',
+    });
+    expect(authMock.verifyOtp).toHaveBeenNthCalledWith(2, {
+      email: 'keeper@shop.co.zm',
+      token: '123456',
+      type: 'magiclink',
+    });
+    expect(identity.email).toBe('keeper@shop.co.zm');
+  });
+
+  it('tries the signup type after email and magiclink fail', async () => {
+    authMock.verifyOtp
+      .mockResolvedValueOnce({
+        data: { session: null },
+        error: { message: 'Invalid OTP', code: 'otp_expired' },
+      })
+      .mockResolvedValueOnce({
+        data: { session: null },
+        error: { message: 'Invalid OTP', code: 'otp_expired' },
+      })
+      .mockResolvedValueOnce({ data: { session }, error: null });
+    const identity = await verifyEmailCode('keeper@shop.co.zm', '123456');
+    expect(authMock.verifyOtp).toHaveBeenNthCalledWith(3, {
+      email: 'keeper@shop.co.zm',
+      token: '123456',
+      type: 'signup',
     });
     expect(identity.email).toBe('keeper@shop.co.zm');
   });
@@ -127,6 +168,22 @@ describe('email sign-in', () => {
     await expect(
       signInWithShopEmailPassword('keeper@shop.co.zm', 'wrong-password')
     ).rejects.toThrow(/do not match/);
+  });
+
+  it('keeps password sign-in on Supabase with its own fresh CAPTCHA token', async () => {
+    authMock.signInWithPassword.mockResolvedValue({ data: { session }, error: null });
+    const identity = await signInWithShopEmailPassword(
+      'keeper@shop.co.zm',
+      'correct-password',
+      'password-turnstile-token'
+    );
+    expect(authMock.signInWithPassword).toHaveBeenCalledWith({
+      email: 'keeper@shop.co.zm',
+      password: 'correct-password',
+      options: { captchaToken: 'password-turnstile-token' },
+    });
+    expect(functionsMock.invoke).not.toHaveBeenCalled();
+    expect(identity.email).toBe('keeper@shop.co.zm');
   });
 
   it('asks for the email code and sends it through Resend when sign-up needs confirmation', async () => {
@@ -147,8 +204,10 @@ describe('email sign-in', () => {
     const result = await signUpWithShopEmail('keeper@shop.co.zm', 'long-enough-pass');
     expect(result.needsEmailCode).toBe(true);
     expect(functionsMock.invoke).toHaveBeenCalledWith('send-auth-email', {
-      body: { email: 'keeper@shop.co.zm', purpose: 'signup', password: 'long-enough-pass' },
+      body: { email: 'keeper@shop.co.zm', purpose: 'signup' },
     });
+    const body = functionsMock.invoke.mock.calls[0]?.[1]?.body as Record<string, unknown>;
+    expect(body).not.toHaveProperty('password');
   });
 
   it('tells the user when the sign-up code email could not be sent', async () => {
@@ -169,10 +228,16 @@ describe('email sign-in', () => {
     expect(authMock.signUp).not.toHaveBeenCalled();
   });
 
-  it('sends the reset link with our own sender and shows plain words when it fails', async () => {
-    authMock.resetPasswordForEmail.mockResolvedValue({ error: null });
+  it('says passwords need at least 12 characters in plain words', () => {
+    expect(friendlySignUpError('Password should be at least 12 characters')).toMatch(
+      /12 characters/
+    );
+  });
+
+  it('sends the reset link only through send-auth-email and shows plain words when it fails', async () => {
     await sendShopPasswordResetEmail('keeper@shop.co.zm');
-    expect(authMock.resetPasswordForEmail).toHaveBeenCalledTimes(1);
+    expect(authMock.resetPasswordForEmail).not.toHaveBeenCalled();
+    expect(functionsMock.invoke).toHaveBeenCalledTimes(1);
     expect(functionsMock.invoke).toHaveBeenCalledWith('send-auth-email', {
       body: { email: 'keeper@shop.co.zm', purpose: 'recovery' },
     });
@@ -184,6 +249,28 @@ describe('email sign-in', () => {
     await expect(sendShopPasswordResetEmail('keeper@shop.co.zm')).rejects.toThrow(
       /could not send the email/i
     );
+    expect(authMock.resetPasswordForEmail).not.toHaveBeenCalled();
+  });
+
+  it('sends recovery and admin reset only through send-auth-email, with one CAPTCHA token', async () => {
+    await sendShopPasswordResetEmail('keeper@shop.co.zm', 'turnstile-token');
+    expect(authMock.resetPasswordForEmail).not.toHaveBeenCalled();
+    expect(functionsMock.invoke).toHaveBeenCalledTimes(1);
+    expect(functionsMock.invoke).toHaveBeenCalledWith('send-auth-email', {
+      body: { email: 'keeper@shop.co.zm', purpose: 'recovery', captchaToken: 'turnstile-token' },
+    });
+
+    functionsMock.invoke.mockClear();
+    await sendAdminPasswordReset('Admin@Shop.CO.ZM', 'admin-turnstile-token');
+    expect(authMock.resetPasswordForEmail).not.toHaveBeenCalled();
+    expect(functionsMock.invoke).toHaveBeenCalledTimes(1);
+    expect(functionsMock.invoke).toHaveBeenCalledWith('send-auth-email', {
+      body: {
+        email: 'admin@shop.co.zm',
+        purpose: 'recovery',
+        captchaToken: 'admin-turnstile-token',
+      },
+    });
   });
 
   it('saves a new password after the reset link and keeps the session fresh', async () => {

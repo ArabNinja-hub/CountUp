@@ -240,7 +240,7 @@ describe('Shop and admin sign in (Supabase SMS OTP + PIN + Recovery)', () => {
     });
     fireEvent.click(screen.getByRole('button', { name: 'Forgot password?' }));
     await waitFor(() => expect(screen.getByRole('status').textContent).toMatch(/reset link/));
-    expect(resetEmailPassword).toHaveBeenCalledWith('admin@example.com');
+    expect(resetEmailPassword).toHaveBeenCalledWith('admin@example.com', undefined);
     fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'password123' } });
     fireEvent.click(screen.getByRole('button', { name: 'Open admin console' }));
     await waitFor(() =>
