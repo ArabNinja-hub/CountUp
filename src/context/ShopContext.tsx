@@ -17,6 +17,7 @@ import {
 import { translations, Translations } from '../i18n/translations';
 import { getSubscriptionInfo } from '../config/plans';
 import { SUBSCRIPTION_PLAN_TERMS } from '../../shared/subscriptionPlans';
+import { normalizeEntryCategory, normalizeEntryDetails } from '../../shared/businessEntryTypes';
 import {
   deleteShopAsAdmin,
   extendShopSubscription,
@@ -2334,6 +2335,8 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
       id: createRecordId('item'),
       shopId: shop.id,
       name: itemData.name.trim(),
+      category: normalizeEntryCategory(itemData.category),
+      details: normalizeEntryDetails(itemData.details),
       createdAt: nowIso,
       updatedAt: nowIso,
     };
@@ -2370,6 +2373,8 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const {
       name,
       unitLabel,
+      category,
+      details,
       buyingPrice,
       buyingPriceKnown,
       sellingPrice,
@@ -2379,6 +2384,8 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const editable = cleanForFirestore({
       name,
       unitLabel,
+      ...(category !== undefined ? { category: normalizeEntryCategory(category) } : {}),
+      ...(details !== undefined ? { details: normalizeEntryDetails(details) } : {}),
       buyingPrice,
       buyingPriceKnown,
       sellingPrice,

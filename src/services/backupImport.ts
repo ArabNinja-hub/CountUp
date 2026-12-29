@@ -1,6 +1,12 @@
 import { z } from 'zod';
 import { CreditPayment, Customer, Expense, Item, Sale, StockMovement } from '../types';
 import { fromNgwee } from '../utils/money';
+import {
+  ENTRY_CATEGORY_MAX_LENGTH,
+  ENTRY_FIELD_VALUE_MAX_LENGTH,
+  normalizeEntryCategory,
+  normalizeEntryDetails,
+} from '../../shared/businessEntryTypes';
 
 export const MAX_BACKUP_FILE_BYTES = 5_000_000; // 5 MB
 /**
@@ -538,6 +544,8 @@ function parseV1BackupObject(json: Record<string, unknown>, shopId: string): Pre
       shopId,
       name: p.name,
       unitLabel: p.unitLabel || '',
+      category: '',
+      details: {},
       buyingPrice: fromNgwee(p.costPriceNgwee ?? 0),
       buyingPriceKnown: p.costPriceNgwee != null,
       sellingPrice: fromNgwee(p.sellingPriceNgwee),
@@ -670,6 +678,8 @@ const v2ItemSchema = z
     shopId: z.string().optional(),
     name: z.string().min(1).max(200),
     unitLabel: z.string().max(60).optional(),
+    category: z.string().max(ENTRY_CATEGORY_MAX_LENGTH).optional(),
+    details: z.record(z.string(), z.string().max(ENTRY_FIELD_VALUE_MAX_LENGTH)).optional(),
     buyingPrice: v2MoneyRaw.optional(),
     buyingPriceKnown: z.boolean().optional(),
     sellingPrice: v2MoneyRaw,
@@ -884,6 +894,8 @@ function parseV2BackupObject(json: Record<string, unknown>, shopId: string): Pre
       shopId,
       name: entry.name.trim(),
       unitLabel: entry.unitLabel ?? '',
+      category: normalizeEntryCategory(entry.category),
+      details: normalizeEntryDetails(entry.details),
       buyingPrice: fromNgwee(buyingNgwee),
       buyingPriceKnown: buyingKnown,
       sellingPrice: fromNgwee(sellingNgwee),

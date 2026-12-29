@@ -44,6 +44,11 @@ function docToRow(
         buying_price_known: buyingKnown,
         selling_price_ngwee: toNgwee(Number(doc.sellingPrice ?? 0)),
         unit_label: String(doc.unitLabel ?? ''),
+        category: String(doc.category ?? ''),
+        details:
+          doc.details && typeof doc.details === 'object' && !Array.isArray(doc.details)
+            ? doc.details
+            : {},
         quantity: Number(doc.quantity ?? 0),
         low_stock_threshold: Number(doc.lowStockThreshold ?? 5),
         is_deleted: Boolean(doc.isDeleted),
@@ -715,6 +720,8 @@ export function createFakeDocsRpcClient(bridge: FakeDocsStateBridge): ShopRpcQue
         if (meta) {
           if (meta.name !== undefined) metaPatch.name = meta.name;
           if (meta.unit_label !== undefined) metaPatch.unitLabel = meta.unit_label;
+          if (meta.category !== undefined) metaPatch.category = meta.category;
+          if (meta.details !== undefined) metaPatch.details = meta.details;
           if (meta.buying_price_known !== undefined)
             metaPatch.buyingPriceKnown = meta.buying_price_known;
           if (typeof meta.buying_price_ngwee === 'number')
@@ -794,6 +801,8 @@ export function createFakeDocsRpcClient(bridge: FakeDocsStateBridge): ShopRpcQue
         const docPatch: Record<string, unknown> = { updatedAt: nowIso };
         if (patch.name !== undefined) docPatch.name = patch.name;
         if (patch.unit_label !== undefined) docPatch.unitLabel = patch.unit_label;
+        if (patch.category !== undefined) docPatch.category = patch.category;
+        if (patch.details !== undefined) docPatch.details = patch.details;
         if (patch.buying_price_known !== undefined)
           docPatch.buyingPriceKnown = patch.buying_price_known;
         if (typeof patch.buying_price_ngwee === 'number')

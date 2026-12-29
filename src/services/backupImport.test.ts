@@ -342,6 +342,56 @@ describe('Legacy backup conversion', () => {
     expect(() => prepareShopBackupImport('x'.repeat(5_000_010), 'shop_dest')).toThrow(/5 MB/i);
   });
 
+  it('imports item category and details when present, and defaults them for older backups', () => {
+    const baseItem = {
+      name: 'Phone',
+      buyingPrice: 50,
+      buyingPriceKnown: true,
+      sellingPrice: 80,
+      unitLabel: 'piece',
+      quantity: 2,
+      lowStockThreshold: 1,
+      createdAt: at,
+      updatedAt: at,
+    };
+    const raw = JSON.stringify({
+      format: 'countup-backup-v2',
+      exportedAt: at,
+      shop: { name: 'Entry Type Shop' },
+      items: [
+        {
+          ...baseItem,
+          id: 'item_new',
+          category: 'phones_new',
+          details: { brand: 'Tecno', condition: 'new' },
+        },
+        { ...baseItem, id: 'item_old', name: 'Older item' },
+      ],
+      customers: [],
+      sales: [],
+    });
+
+    const prepared = prepareShopBackupImport(raw, 'shop_dest');
+    expect(prepared.items.find((item) => item.id === 'item_new')).toMatchObject({
+      category: 'phones_new',
+      details: { brand: 'Tecno', condition: 'new' },
+    });
+    expect(prepared.items.find((item) => item.id === 'item_old')).toMatchObject({
+      category: '',
+      details: {},
+    });
+
+    const chunks = buildBackupImportChunks(prepared);
+    const itemChunk = chunks.find((chunk) => chunk.section === 'items');
+    expect(itemChunk?.records.find((record) => record.id === 'item_new')).toMatchObject({
+      category: 'phones_new',
+      details: { brand: 'Tecno', condition: 'new' },
+    });
+
+    const legacy = convert(backup());
+    expect(legacy.items[0]).toMatchObject({ category: '', details: {} });
+  });
+
   it('supports multi-year shop backups up to 50k primary / 200k total rows and builds FK-ordered chunks', () => {
     expect(MAX_BACKUP_PRIMARY_RECORDS).toBe(50_000);
     expect(MAX_BACKUP_TOTAL_RECORDS).toBe(200_000);

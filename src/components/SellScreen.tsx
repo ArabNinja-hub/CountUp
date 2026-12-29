@@ -26,6 +26,13 @@ import {
 import { addKwacha, localDateKey, multiplyKwacha, parseKwachaToNgwee } from '../utils/money';
 import { summarizeLedger } from '../utils/ledger';
 import { sellCopy } from '../i18n/screenText';
+import {
+  businessEntryCopy,
+  entryCategoryLabel,
+  entryDetailsEntries,
+} from '../i18n/businessEntryText';
+import { getBusinessEntryConfig } from '../../shared/businessEntryTypes';
+import { useIndustry } from '../services/industryStore';
 import { productVisual } from '../utils/productVisual';
 
 interface CartItem {
@@ -40,6 +47,7 @@ interface SellScreenProps {
 
 export const SellScreen: React.FC<SellScreenProps> = ({ onOpenPlan, onGoToStock }) => {
   const {
+    shop,
     items,
     customers,
     addCustomer,
@@ -52,6 +60,9 @@ export const SellScreen: React.FC<SellScreenProps> = ({ onOpenPlan, onGoToStock 
     language,
   } = useShop();
   const c = sellCopy[language] ?? sellCopy.en;
+  const entryCopy = businessEntryCopy[language] ?? businessEntryCopy.en;
+  const { businessType } = useIndustry(shop?.id);
+  const entryConfig = getBusinessEntryConfig(businessType);
 
   const [searchQuery, setSearchQuery] = useState('');
   const [cart, setCart] = useState<CartItem[]>([]);
@@ -109,10 +120,17 @@ export const SellScreen: React.FC<SellScreenProps> = ({ onOpenPlan, onGoToStock 
   const sortedItems = useMemo(() => {
     let result = [...items];
 
-    // Filter by search query
+    // Filter by search query (name, category or item details)
     if (searchQuery.trim()) {
       const q = searchQuery.toLowerCase();
-      result = result.filter((i) => i.name.toLowerCase().includes(q));
+      result = result.filter((i) => {
+        if (i.name.toLowerCase().includes(q)) return true;
+        if ((i.category ?? '').toLowerCase().includes(q)) return true;
+        if (entryCategoryLabel(entryCopy, i.category).toLowerCase().includes(q)) return true;
+        return entryDetailsEntries(entryCopy, entryConfig, i.details).some(
+          (entry) => entry.value.toLowerCase().includes(q) || entry.label.toLowerCase().includes(q)
+        );
+      });
     }
 
     // Sort: items with lastSoldAt date come first (most recent first), then newly created items
@@ -122,7 +140,7 @@ export const SellScreen: React.FC<SellScreenProps> = ({ onOpenPlan, onGoToStock 
       if (timeB !== timeA) return timeB - timeA;
       return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
     });
-  }, [items, searchQuery]);
+  }, [items, searchQuery, entryCopy, entryConfig]);
 
   // Cart helpers. Quantity can never exceed what is actually on the shelf, so the
   // stock book and the sale can't disagree — the shopkeeper gets a plain warning
@@ -882,6 +900,11 @@ export const SellScreen: React.FC<SellScreenProps> = ({ onOpenPlan, onGoToStock 
                       <h3 className="mt-2 line-clamp-2 text-sm font-bold leading-snug text-slate-900">
                         {item.name}
                       </h3>
+                      {item.category && (
+                        <p className="mt-0.5 truncate text-[10px] font-semibold text-emerald-800">
+                          {entryCategoryLabel(entryCopy, item.category)}
+                        </p>
+                      )}
                       <div className="mt-0.5 flex items-center">
                         {isOutOfStock ? (
                           <span className="rounded border border-rose-200 bg-rose-50 px-1.5 py-0.5 text-[10px] font-semibold text-rose-700">
@@ -985,6 +1008,20 @@ export const SellScreen: React.FC<SellScreenProps> = ({ onOpenPlan, onGoToStock 
                         <p className="text-[11px] text-slate-400 tabular-nums">
                           {c.each(formatKwacha(ci.item.sellingPrice))}
                         </p>
+                        {(ci.item.category ||
+                          entryDetailsEntries(entryCopy, entryConfig, ci.item.details).length >
+                            0) && (
+                          <p className="mt-0.5 truncate text-[10px] text-slate-500">
+                            {[
+                              entryCategoryLabel(entryCopy, ci.item.category),
+                              ...entryDetailsEntries(entryCopy, entryConfig, ci.item.details).map(
+                                (entry) => `${entry.label}: ${entry.value}`
+                              ),
+                            ]
+                              .filter(Boolean)
+                              .join(' · ')}
+                          </p>
+                        )}
                       </div>
 
                       {/* Stepper */}

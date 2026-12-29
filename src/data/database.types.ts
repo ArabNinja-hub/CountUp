@@ -150,6 +150,8 @@ export interface ItemRow {
   buying_price_known: boolean;
   selling_price_ngwee: number;
   unit_label: string;
+  category: string;
+  details: Record<string, string>;
   quantity: number;
   low_stock_threshold: number;
   is_deleted: boolean;
@@ -162,6 +164,8 @@ export interface ItemRow {
 export interface ItemCatalogUpdate {
   name?: string;
   unit_label?: string;
+  category?: string;
+  details?: Record<string, string>;
   buying_price_ngwee?: number;
   buying_price_known?: boolean;
   selling_price_ngwee?: number;

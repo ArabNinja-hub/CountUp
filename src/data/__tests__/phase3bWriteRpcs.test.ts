@@ -189,6 +189,89 @@ describe('Phase 3b — Atomic Write RPCs, Concurrency, Bounded Offline Window & 
     return { shopId, user: verifiedIdentity, client };
   }
 
+  it('round-trips item category and details through create, catalog edit and stock update RPCs', async () => {
+    const { shopId, client } = await provisionVerifiedShop('Entry Type Phone Shop');
+
+    await executeSingleSyncRpc(
+      shopId,
+      {
+        rpc: 'upsert_shop_item',
+        operation_id: 'op_entry_create',
+        item_id: 'item_phone',
+        patch: {
+          name: 'Tecno Spark 20',
+          buying_price_ngwee: 90000,
+          buying_price_known: true,
+          selling_price_ngwee: 120000,
+          category: 'phones_new',
+          details: { brand: 'Tecno', model: 'Spark 20', condition: 'new' },
+          quantity: 3,
+        },
+        initial_movement: { id: 'mv_entry_create', reason: 'Initial stock' },
+      },
+      client
+    );
+
+    const created = await harness.asServiceRole(async (tx) => {
+      const res = await tx.query<{ category: string; details: Record<string, string> }>(
+        `SELECT category, details FROM public.items WHERE shop_id = $1 AND id = 'item_phone'`,
+        [shopId]
+      );
+      return res.rows[0];
+    });
+    expect(created).toEqual({
+      category: 'phones_new',
+      details: { brand: 'Tecno', model: 'Spark 20', condition: 'new' },
+    });
+
+    await executeSingleSyncRpc(
+      shopId,
+      {
+        rpc: 'upsert_shop_item',
+        operation_id: 'op_entry_edit',
+        item_id: 'item_phone',
+        patch: {
+          category: 'phones_used',
+          details: { brand: 'Tecno', condition: 'used', imei_serial: '356789012345678' },
+        },
+        initial_movement: null,
+      },
+      client
+    );
+
+    await executeSingleSyncRpc(
+      shopId,
+      {
+        rpc: 'apply_stock_count',
+        operation_id: 'op_entry_stock',
+        item_id: 'item_phone',
+        mode: 'delta',
+        quantity: 2,
+        observed_quantity: null,
+        movement_id: 'mv_entry_restock',
+        movement_type: 'restock',
+        reason: 'Restock',
+        metadata: {
+          category: 'Custom phone category',
+          details: { brand: 'Tecno', imei_serial: '356789012345678' },
+        },
+      },
+      client
+    );
+
+    const updated = await harness.asServiceRole(async (tx) => {
+      const res = await tx.query<{ category: string; details: Record<string, string> }>(
+        `SELECT category, details FROM public.items WHERE shop_id = $1 AND id = 'item_phone'`,
+        [shopId]
+      );
+      return res.rows[0];
+    });
+    expect(updated).toEqual({
+      category: 'Custom phone category',
+      details: { brand: 'Tecno', imei_serial: '356789012345678' },
+    });
+  });
+
   it('enforces verified shop session & MFA (aal2) authorization across all write RPCs and reconcile_shop_ledger', async () => {
     const shopA = await provisionVerifiedShop('Kalingalinga Grocery');
     const shopB = await provisionVerifiedShop('Woodlands Bakery');
