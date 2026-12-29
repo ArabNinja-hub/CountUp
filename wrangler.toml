@@ -20,3 +20,7 @@ directory = "./dist"
 # Workers reject the Pages rule "/* /index.html 200" (error 10021), so this
 # option replaces it.
 not_found_handling = "single-page-application"
+
+# Cloudflare Workers Builds runs `wrangler preview` on branches and PRs,
+# so this block must exist and stay empty.
+[previews]
