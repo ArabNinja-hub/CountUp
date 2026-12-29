@@ -382,7 +382,7 @@ _Recorded with Countup Zambia_`;
     notify('Summary copied', { kind: 'success', detail: 'Paste it into WhatsApp to share.' });
 
     const encoded = encodeURIComponent(text);
-    window.open(`https://wa.me/?text=${encoded}`, '_blank');
+    window.open(`https://wa.me/?text=${encoded}`, '_blank', 'noopener,noreferrer');
   };
 
   return (

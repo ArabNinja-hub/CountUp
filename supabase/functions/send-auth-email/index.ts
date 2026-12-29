@@ -192,25 +192,40 @@ Deno.serve(async (req) => {
     ? await sha256Hex(`countup-auth-email:${rawIp.trim()}`).catch(() => null)
     : null;
 
-  const { count: emailBurst } = await admin
+  // Fail closed: if the rate-limit ledger cannot be read, do not send.
+  // (Previously a query error yielded count=null -> treated as 0 -> unlimited sends.)
+  const { count: emailBurst, error: burstError } = await admin
     .from('auth_email_sends')
     .select('id', { count: 'exact', head: true })
     .eq('email', email)
     .gte('created_at', since10m);
-  const { count: emailDaily } = await admin
+  const { count: emailDaily, error: dailyError } = await admin
     .from('auth_email_sends')
     .select('id', { count: 'exact', head: true })
     .eq('email', email)
     .gte('created_at', since24h);
-  const ipHourly = ipHash
-    ? (
-        await admin
-          .from('auth_email_sends')
-          .select('id', { count: 'exact', head: true })
-          .eq('ip_hash', ipHash)
-          .gte('created_at', since1h)
-      ).count
-    : 0;
+  const ipResult = ipHash
+    ? await admin
+        .from('auth_email_sends')
+        .select('id', { count: 'exact', head: true })
+        .eq('ip_hash', ipHash)
+        .gte('created_at', since1h)
+    : { count: 0, error: null };
+  const ipHourly = ipResult.count;
+  if (burstError || dailyError || ipResult.error) {
+    console.error(
+      'auth_email_sends count failed',
+      burstError?.message ?? dailyError?.message ?? ipResult.error?.message
+    );
+    return json(
+      500,
+      {
+        error: 'We could not send the email right now. Try again in a minute.',
+        code: 'lookup_failed',
+      },
+      cors.headers
+    );
+  }
 
   if ((emailBurst ?? 0) >= 5 || (emailDaily ?? 0) >= 15 || (ipHourly ?? 0) >= 30) {
     return json(
@@ -338,7 +353,16 @@ Deno.serve(async (req) => {
     ip_hash: ipHash,
   });
   if (recordError) {
+    // Fail closed (consistent with the SMS ledger): never send uncounted email.
     console.error('auth_email_sends insert failed', recordError.message);
+    return json(
+      500,
+      {
+        error: 'We could not send the email right now. Try again in a minute.',
+        code: 'record_failed',
+      },
+      cors.headers
+    );
   }
 
   const sent = await sendWithResend(resendKey, email, subject, html);

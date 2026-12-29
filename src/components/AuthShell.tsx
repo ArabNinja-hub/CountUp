@@ -233,9 +233,9 @@ export const AuthShell: React.FC<AuthShellProps> = ({
       {/* ---------------------------------------------------------------
           FORM COLUMN
           --------------------------------------------------------------- */}
-      <div className="relative flex min-h-screen flex-1 flex-col bg-white">
+      <div className="relative flex min-h-screen flex-1 flex-col bg-[linear-gradient(180deg,#f3faf6_0%,#ffffff_30%)] lg:bg-white">
         {/* Phone-only emerald header keeps the brand present without eating the screen */}
-        <div className="relative overflow-hidden bg-[#032b22] px-4 pb-20 pt-3.5 sm:px-6 lg:hidden">
+        <div className="relative overflow-hidden bg-[#032b22] px-5 pb-16 pt-4 sm:px-6 lg:hidden">
           <div
             aria-hidden="true"
             className="pointer-events-none absolute inset-0"
@@ -254,16 +254,13 @@ export const AuthShell: React.FC<AuthShellProps> = ({
               tone="light"
             />
           </div>
-          <p className="auth-display relative mt-5 max-w-[19rem] text-[1.05rem] font-semibold leading-snug text-white">
-            {c.asideTitle}
-          </p>
-          <p className="relative mt-1.5 max-w-[19rem] text-[12px] font-medium leading-relaxed text-emerald-50/65">
+          <p className="relative mt-3.5 max-w-[17rem] text-[12px] font-medium leading-relaxed text-emerald-50/70">
             {c.tagline}
           </p>
         </div>
 
         {/* The card lifts over the emerald header on phones; the desktop column is centred. */}
-        <main className="relative -mt-14 flex flex-1 flex-col px-4 pb-10 sm:px-6 lg:mt-0 lg:justify-center lg:px-10 lg:py-12 xl:px-14">
+        <main className="relative -mt-10 flex flex-1 flex-col px-4 pb-[max(2.5rem,env(safe-area-inset-bottom))] sm:px-6 lg:mt-0 lg:justify-center lg:px-10 lg:py-12 xl:px-14">
           {/* Clean white with a subtle green-tinted surface */}
           <div
             aria-hidden="true"
@@ -284,8 +281,12 @@ export const AuthShell: React.FC<AuthShellProps> = ({
 
             <section
               aria-label={formLabel ?? (isRegistering ? c.titleCreate : c.titleSignIn)}
-              className="auth-rise rounded-[1.4rem] border border-emerald-900/[0.07] bg-white p-5 shadow-[0_1px_2px_rgba(6,78,59,0.05),0_24px_48px_-32px_rgba(6,78,59,0.45)] ring-1 ring-white/60 sm:p-7 lg:rounded-[1.6rem] lg:p-8 lg:shadow-[0_1px_2px_rgba(6,78,59,0.04),0_44px_90px_-56px_rgba(6,78,59,0.55)]"
+              className="auth-rise relative overflow-hidden rounded-[1.5rem] border border-emerald-900/[0.08] bg-[linear-gradient(180deg,#f0faf4_0%,#ffffff_36%)] p-5 shadow-[0_1px_2px_rgba(6,78,59,0.05),0_24px_48px_-32px_rgba(6,78,59,0.45)] ring-1 ring-white/60 sm:p-7 lg:rounded-[1.6rem] lg:bg-white lg:p-8 lg:shadow-[0_1px_2px_rgba(6,78,59,0.04),0_44px_90px_-56px_rgba(6,78,59,0.55)]"
             >
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-x-0 top-0 h-1 bg-[linear-gradient(90deg,#059669,#2dd4bf,#059669)] opacity-80 lg:hidden"
+              />
               {children}
             </section>
 

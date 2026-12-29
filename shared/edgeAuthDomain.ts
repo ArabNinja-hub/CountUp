@@ -137,6 +137,7 @@ export interface EdgeAuthRepository {
   findShopByOwnerUserId(userId: string): Promise<DomainShopRecord | null>;
   findShopByPhone(ownerPhone: string): Promise<DomainShopRecord | null>;
   findShopByEmail(ownerEmail: string): Promise<DomainShopRecord | null>;
+  findShopByContactPhone(contactPhone: string): Promise<DomainShopRecord | null>;
   findShopById(shopId: string): Promise<DomainShopRecord | null>;
   findUsedTrialPhone(phoneHash: string): Promise<DomainUsedTrialPhone | null>;
   createShopRegistration(params: {
@@ -147,6 +148,10 @@ export interface EdgeAuthRepository {
     >;
     sessionId: string;
     trialPhoneHash: string | null;
+    /** Every not-yet-recorded trial-guard hash to store for this shop (owner identity and/or contact phone). */
+    trialPhoneHashes?: string[];
+    /** Suspension flag stored on any newly recorded trial-guard rows. */
+    trialWasSuspended?: boolean;
   }): Promise<DomainShopRecord>;
   getPinCredentials(shopId: string): Promise<DomainPinCredentials | null>;
   updatePinAttemptState(params: {
@@ -184,6 +189,7 @@ export interface EdgeAuthRepository {
   deleteShopAndRetainPhoneHistory(params: {
     shop: DomainShopRecord;
     phoneHash: string;
+    additionalPhoneHashes?: string[];
     actorUserId: string;
     wasSuspended: boolean;
     deletedAtIso: string;
@@ -769,12 +775,33 @@ export async function handleRegisterShop(
     iterations,
   });
 
-  const [byOwner, byPhone, byEmail, usedPhone] = await Promise.all([
-    repo.findShopByOwnerUserId(input.userId),
-    canonicalPhone ? repo.findShopByPhone(canonicalPhone) : Promise.resolve(null),
-    cleanEmail ? repo.findShopByEmail(cleanEmail) : Promise.resolve(null),
-    repo.findUsedTrialPhone(identityHash),
-  ]);
+  // One trial per phone number, not only per sign-in identity: also hash the
+  // normalised contact phone so an email-first signup cannot reset its trial
+  // by re-registering with a new email and the same contact number.
+  const contactHash = contactPhone
+    ? await hashOwnerIdentityForTrialGuard({
+        phone: contactPhone,
+        pepper,
+        saltHex: input.phoneHashSalt,
+        iterations,
+      })
+    : null;
+
+  const [byOwner, byPhone, byEmail, usedPhone, usedContactPhone, existingByContactPhone] =
+    await Promise.all([
+      repo.findShopByOwnerUserId(input.userId),
+      canonicalPhone ? repo.findShopByPhone(canonicalPhone) : Promise.resolve(null),
+      cleanEmail ? repo.findShopByEmail(cleanEmail) : Promise.resolve(null),
+      repo.findUsedTrialPhone(identityHash),
+      contactHash && contactHash !== identityHash
+        ? repo.findUsedTrialPhone(contactHash)
+        : Promise.resolve(null),
+      contactPhone ? repo.findShopByContactPhone(contactPhone) : Promise.resolve(null),
+    ]);
+  // NOTE: existingByContactPhone deliberately does NOT join the 409 check
+  // below. It only burns the trial for that number: registration proceeds
+  // with an expired (or suspended, if the predecessor shop is suspended)
+  // shop, exactly like a returning identity whose trial was already used.
   if (byOwner || byPhone || byEmail) {
     throw new EdgeDomainError(
       409,
@@ -795,14 +822,22 @@ export async function handleRegisterShop(
   let planExpiryIso: string;
   let salesAccessIso: string;
 
-  if (!usedPhone) {
+  const trialAlreadyUsed = Boolean(usedPhone || usedContactPhone || existingByContactPhone);
+  const trialWasSuspended = Boolean(
+    usedPhone?.was_suspended ||
+    usedContactPhone?.was_suspended ||
+    existingByContactPhone?.plan_status === 'suspended' ||
+    existingByContactPhone?.is_deactivated
+  );
+
+  if (!trialAlreadyUsed) {
     trialGranted = true;
     planStatus = 'trial';
     const trialEndsMs = nowMs + TRIAL_DAYS * DAY_MS;
     trialEndsIso = new Date(trialEndsMs).toISOString();
     planExpiryIso = trialEndsIso;
     salesAccessIso = new Date(trialEndsMs + GRACE_DAYS * DAY_MS).toISOString();
-  } else if (usedPhone.was_suspended) {
+  } else if (trialWasSuspended) {
     trialGranted = false;
     isDeactivated = true;
     planStatus = 'suspended';
@@ -865,7 +900,16 @@ export async function handleRegisterShop(
       recovery_hash: recoveryHash,
     },
     sessionId,
+    // Record every guard hash not already stored (owner identity and/or
+    // contact phone) with this shop as first_shop_id, so the number stays
+    // burned for future sign-ups even after this shop is deleted, and so
+    // suspension recorded against this shop covers both rows.
     trialPhoneHash: usedPhone ? null : identityHash,
+    trialPhoneHashes: [
+      ...(usedPhone ? [] : [identityHash]),
+      ...(contactHash && contactHash !== identityHash && !usedContactPhone ? [contactHash] : []),
+    ],
+    trialWasSuspended,
   });
 
   return { shop, recoveryCode, trialGranted };
@@ -1375,15 +1419,28 @@ export async function handleDeleteShop(
       'This shop has no contact on file. Contact support.'
     );
   }
-  // Use the verified identity stored at registration, never contact_phone:
-  // a contact number is unverified and can differ from the sign-in identity.
+  // Use the verified identity stored at registration as the primary guard
+  // hash. The contact number is additionally retained under its own hash
+  // (never used as a sign-in identity) so deleting the shop and
+  // re-registering with a new email cannot reset that number's trial or
+  // suspension history. This also backfills the contact hash for shops
+  // registered before contact-phone hashing existed.
+  const deleteIterations = input.iterations ?? creds.pin_iterations ?? SERVER_PBKDF2_ITERATIONS;
   const phoneHash = await hashOwnerIdentityForTrialGuard({
     phone: shop.owner_phone,
     email: shop.owner_email,
     pepper,
     saltHex: input.phoneHashSalt,
-    iterations: input.iterations ?? creds.pin_iterations ?? SERVER_PBKDF2_ITERATIONS,
+    iterations: deleteIterations,
   });
+  const contactHash = shop.contact_phone
+    ? await hashOwnerIdentityForTrialGuard({
+        phone: shop.contact_phone,
+        pepper,
+        saltHex: input.phoneHashSalt,
+        iterations: deleteIterations,
+      })
+    : null;
   const existingTrial = await repo.findUsedTrialPhone(phoneHash);
   const wasSuspended = Boolean(
     existingTrial?.was_suspended || shop.is_deactivated || shop.plan_status === 'suspended'
@@ -1393,6 +1450,7 @@ export async function handleDeleteShop(
   await repo.deleteShopAndRetainPhoneHistory({
     shop,
     phoneHash,
+    additionalPhoneHashes: contactHash && contactHash !== phoneHash ? [contactHash] : undefined,
     actorUserId: input.userId,
     wasSuspended,
     deletedAtIso: nowIso,

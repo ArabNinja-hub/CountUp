@@ -149,6 +149,16 @@ describe('Phase 2 + All 9 Follow-Ups: Auth, SIM-Swap, MFA, SMS Caps & PIN Securi
         });
       },
 
+      async findShopByContactPhone(contactPhone) {
+        return harness.asServiceRole(async (tx) => {
+          const res = await tx.query<Record<string, unknown>>(
+            `SELECT * FROM public.shops WHERE contact_phone = $1 LIMIT 1`,
+            [contactPhone]
+          );
+          return res.rows[0] ? mapShopRow(res.rows[0]) : null;
+        });
+      },
+
       async findShopById(shopId) {
         return harness.asServiceRole(async (tx) => {
           const res = await tx.query<Record<string, unknown>>(
@@ -178,13 +188,28 @@ describe('Phase 2 + All 9 Follow-Ups: Auth, SIM-Swap, MFA, SMS Caps & PIN Securi
         });
       },
 
-      async createShopRegistration({ shop, credentials, sessionId, trialPhoneHash }) {
+      async createShopRegistration({
+        shop,
+        credentials,
+        sessionId,
+        trialPhoneHash,
+        trialPhoneHashes,
+        trialWasSuspended,
+      }) {
         return harness.asServiceRole(async (tx) => {
-          if (trialPhoneHash) {
+          // Mirrors the live adapter: record the owner-identity hash plus any
+          // additional guard hashes (e.g. contact phone), skipping hashes
+          // that already exist (unique violation from a concurrent signup).
+          const guardHashes = [
+            ...(trialPhoneHash ? [trialPhoneHash] : []),
+            ...(trialPhoneHashes ?? []).filter((hash: string) => hash !== trialPhoneHash),
+          ];
+          for (const phoneHash of guardHashes) {
             await tx.query(
               `INSERT INTO public.used_trial_phones (phone_hash, first_shop_id, first_user_id, was_suspended)
-               VALUES ($1, $2, $3, false)`,
-              [trialPhoneHash, shop.id, shop.owner_user_id]
+               VALUES ($1, $2, $3, $4)
+               ON CONFLICT (phone_hash) DO NOTHING`,
+              [phoneHash, shop.id, shop.owner_user_id, Boolean(trialWasSuspended)]
             );
           }
 
@@ -354,6 +379,7 @@ describe('Phase 2 + All 9 Follow-Ups: Auth, SIM-Swap, MFA, SMS Caps & PIN Securi
       async deleteShopAndRetainPhoneHistory({
         shop,
         phoneHash,
+        additionalPhoneHashes,
         actorUserId,
         wasSuspended,
         deletedAtIso,
@@ -366,6 +392,16 @@ describe('Phase 2 + All 9 Follow-Ups: Auth, SIM-Swap, MFA, SMS Caps & PIN Securi
                SET was_suspended = $4, last_deleted_at = $5`,
             [phoneHash, shop.id, shop.owner_user_id, wasSuspended, deletedAtIso]
           );
+          for (const extraHash of additionalPhoneHashes ?? []) {
+            if (extraHash === phoneHash) continue;
+            await tx.query(
+              `INSERT INTO public.used_trial_phones (phone_hash, first_shop_id, first_user_id, was_suspended, last_deleted_at)
+               VALUES ($1, $2, $3, $4, $5)
+               ON CONFLICT (phone_hash) DO UPDATE
+                 SET was_suspended = $4, last_deleted_at = $5`,
+              [extraHash, shop.id, shop.owner_user_id, wasSuspended, deletedAtIso]
+            );
+          }
           await tx.query(
             `INSERT INTO public.platform_audit (action, actor_user_id, shop_id, metadata)
              VALUES ('shop_deleted', $1, $2, $3::jsonb)`,
@@ -494,11 +530,16 @@ describe('Phase 2 + All 9 Follow-Ups: Auth, SIM-Swap, MFA, SMS Caps & PIN Securi
           throw new Error('Simulated sms_rate_events database outage');
         }
         return harness.asServiceRole(async (tx) => {
+          // Mirror of supabase/functions/_shared/http.ts: 'precheck_pending'
+          // rows never reached the phone, so they must not count toward the
+          // per-phone or daily-bucket caps (only per-IP abuse limits count
+          // them). Claimed rows are rewritten to 'dispatched' first.
           const phone15mRes = await tx.query<{ cnt: string }>(
             `SELECT COUNT(*)::text AS cnt FROM public.sms_rate_events
              WHERE phone_hash = $1
                AND purpose IN ('otp', 'otp_registration', 'otp_signin')
                AND blocked = false
+               AND block_reason IS DISTINCT FROM 'precheck_pending'
                AND created_at >= $2`,
             [phoneHash, since15mIso]
           );
@@ -507,6 +548,7 @@ describe('Phase 2 + All 9 Follow-Ups: Auth, SIM-Swap, MFA, SMS Caps & PIN Securi
              WHERE phone_hash = $1
                AND purpose IN ('otp', 'otp_registration', 'otp_signin')
                AND blocked = false
+               AND block_reason IS DISTINCT FROM 'precheck_pending'
                AND created_at >= $2`,
             [phoneHash, since24hIso]
           );
@@ -534,12 +576,14 @@ describe('Phase 2 + All 9 Follow-Ups: Auth, SIM-Swap, MFA, SMS Caps & PIN Securi
           }
           const newRegRes = await tx.query<{ cnt: string }>(
             `SELECT COUNT(*)::text AS cnt FROM public.sms_rate_events
-             WHERE blocked = false AND day_utc = $1::date AND purpose = 'otp_registration'`,
+             WHERE blocked = false AND day_utc = $1::date AND purpose = 'otp_registration'
+               AND block_reason IS DISTINCT FROM 'precheck_pending'`,
             [dayUtc]
           );
           const existingSignInRes = await tx.query<{ cnt: string }>(
             `SELECT COUNT(*)::text AS cnt FROM public.sms_rate_events
-             WHERE blocked = false AND day_utc = $1::date AND purpose IN ('otp_signin', 'otp')`,
+             WHERE blocked = false AND day_utc = $1::date AND purpose IN ('otp_signin', 'otp')
+               AND block_reason IS DISTINCT FROM 'precheck_pending'`,
             [dayUtc]
           );
           const dailyNewRegistrationCount = Number(newRegRes.rows[0]?.cnt ?? 0);
@@ -1020,7 +1064,12 @@ describe('Phase 2 + All 9 Follow-Ups: Auth, SIM-Swap, MFA, SMS Caps & PIN Securi
       now: new Date(baseTime.getTime() + 5_000),
     });
 
-    // 2 more OTP requests for the same phone within 15 minutes succeed (maxPerPhone15m = 3), 4th is rate-limited
+    // 2 more real OTP sends (precheck + signed dispatch) for the same phone
+    // within 15 minutes succeed (maxPerPhone15m = 3), the 4th send is
+    // rate-limited. Prechecks alone no longer count toward the phone cap:
+    // they never reached the phone and the precheck endpoint is reachable
+    // with only the public anon key, so pending rows must not lock a victim
+    // phone out (see step 3b below).
     for (let i = 1; i <= 2; i += 1) {
       await handleCheckAndRecordSmsAllowance(repo, {
         purpose: 'otp',
@@ -1029,6 +1078,13 @@ describe('Phase 2 + All 9 Follow-Ups: Auth, SIM-Swap, MFA, SMS Caps & PIN Securi
         clientIp: `196.46.214.${20 + i}`,
         pepper: PEPPER,
         now: new Date(baseTime.getTime() + i * 30_000),
+      });
+      await handleCheckAndRecordSmsAllowance(repo, {
+        purpose: 'otp',
+        stage: 'dispatch',
+        phone: '+260978111222',
+        pepper: PEPPER,
+        now: new Date(baseTime.getTime() + i * 30_000 + 5_000),
       });
     }
     await expect(
@@ -1066,17 +1122,41 @@ describe('Phase 2 + All 9 Follow-Ups: Auth, SIM-Swap, MFA, SMS Caps & PIN Securi
       })
     ).rejects.toMatchObject({ code: 'sms_ip_rate_limited', status: 429 });
 
-    // 3. Global daily cap breach fails safe (503) and writes critical alert to platform_alerts
+    // 3. Global daily cap breach fails safe (503) and writes critical alert to platform_alerts.
+    // Exactly 3 SMS have actually been dispatched today so far (steps 1-2);
+    // the pending prechecks in step 2 do not count toward the daily budget.
     await expect(
       handleCheckAndRecordSmsAllowance(repo, {
         purpose: 'otp',
         stage: 'dispatch',
         phone: '+260969999888',
         pepper: PEPPER,
-        policy: { globalDailyCap: 6 },
+        policy: { globalDailyCap: 3 },
         now: new Date(baseTime.getTime() + 180_000),
       })
     ).rejects.toMatchObject({ code: 'sms_daily_cap_reached', status: 503 });
+
+    // 3b. Precheck spam alone must NOT lock a victim phone out: the precheck
+    // endpoint needs only the public anon key, so an attacker could otherwise
+    // burn a victim's maxPerPhone15m/maxPerPhone24h allowance (3/8 calls)
+    // without any SMS being sent. Pending rows count only per-IP.
+    for (let i = 0; i < 5; i += 1) {
+      await handleCheckAndRecordSmsAllowance(repo, {
+        purpose: 'otp',
+        stage: 'precheck',
+        phone: '+260978000111',
+        clientIp: '203.0.113.9',
+        pepper: PEPPER,
+        now: new Date(baseTime.getTime() + 190_000 + i * 1_000),
+      });
+    }
+    await handleCheckAndRecordSmsAllowance(repo, {
+      purpose: 'otp',
+      stage: 'dispatch',
+      phone: '+260978000111',
+      pepper: PEPPER,
+      now: new Date(baseTime.getTime() + 195_000),
+    });
 
     // 4. DB error during cap check ALSO fails safe (never fails open)
     failNextSmsDbQuery = true;
@@ -1141,14 +1221,20 @@ describe('Phase 2 + All 9 Follow-Ups: Auth, SIM-Swap, MFA, SMS Caps & PIN Securi
     expect(stored.owner_phone).toBeNull();
     expect(stored.owner_email).toBe('bwino@shop.co.zm');
 
-    const trialRow = await harness.asServiceRole(async (tx) => {
+    const trialRows = await harness.asServiceRole(async (tx) => {
       const res = await tx.query<Record<string, unknown>>(
         `SELECT phone_hash FROM public.used_trial_phones WHERE first_shop_id = $1`,
         [registered.shop.id]
       );
-      return res.rows[0];
+      return res.rows;
     });
-    expect(String(trialRow.phone_hash)).toMatch(/^[0-9a-f]{64}$/);
+    // Two guard rows for this shop: the verified-email hash and the contact
+    // phone hash (+260977123456), so the number's trial can never reset.
+    expect(trialRows).toHaveLength(2);
+    expect(new Set(trialRows.map((r) => String(r.phone_hash))).size).toBe(2);
+    for (const row of trialRows) {
+      expect(String(row.phone_hash)).toMatch(/^[0-9a-f]{64}$/);
+    }
 
     await expect(
       handleRegisterShop(repo, {
@@ -1215,7 +1301,11 @@ describe('Phase 2 + All 9 Follow-Ups: Auth, SIM-Swap, MFA, SMS Caps & PIN Securi
         [registered.shop.id]
       )
     );
-    expect(retained.rows[0].last_deleted_at).toBeTruthy();
+    // Deletion retains BOTH guard rows (email hash and contact phone hash).
+    expect(retained.rows).toHaveLength(2);
+    for (const row of retained.rows) {
+      expect(row.last_deleted_at).toBeTruthy();
+    }
     expect(await repo.findShopByOwnerUserId(owner.id)).toBeNull();
 
     const unverified = await harness.createAuthUser({ email: 'new@shop.co.zm' });
@@ -1229,6 +1319,112 @@ describe('Phase 2 + All 9 Follow-Ups: Auth, SIM-Swap, MFA, SMS Caps & PIN Securi
         iterations: FAST_ITERATIONS,
       })
     ).rejects.toMatchObject({ code: 'identity_not_verified' });
+  });
+
+  it('Contact-phone trial guard: a new email with a used contact number gets no second trial (and vice versa), while the number stays burned after deletion', async () => {
+    const contactNumber = '0976500111';
+    const first = await harness.createAuthUser({
+      email: 'guard-one@shop.co.zm',
+      emailVerified: true,
+    });
+    const reg1 = await handleRegisterShop(repo, {
+      userId: first.id,
+      verifiedEmail: 'guard-one@shop.co.zm',
+      sessionId: 'guard-sess-1',
+      shopName: 'Guard First Shop',
+      contactPhone: contactNumber,
+      pin: '1122',
+      pepper: PEPPER,
+      iterations: FAST_ITERATIONS,
+    });
+    expect(reg1.trialGranted).toBe(true);
+    expect(reg1.shop.plan_status).toBe('trial');
+
+    // A different email reusing the same contact number (feature-phone
+    // formatting variant of the same number) must not receive a fresh trial.
+    const second = await harness.createAuthUser({
+      email: 'guard-two@shop.co.zm',
+      emailVerified: true,
+    });
+    const reg2 = await handleRegisterShop(repo, {
+      userId: second.id,
+      verifiedEmail: 'guard-two@shop.co.zm',
+      sessionId: 'guard-sess-2',
+      shopName: 'Guard Second Shop',
+      contactPhone: '0976 500 111',
+      pin: '2233',
+      pepper: PEPPER,
+      iterations: FAST_ITERATIONS,
+    });
+    expect(reg2.trialGranted).toBe(false);
+    expect(reg2.shop.plan_status).toBe('expired');
+
+    // The second shop's own email hash is now recorded too: delete that
+    // shop (retaining its email guard row), then the same verified email
+    // under a different auth account with a fresh contact number also gets
+    // no trial (and vice versa).
+    await handleDeleteShop(repo, {
+      userId: second.id,
+      sessionId: 'guard-sess-2',
+      confirmationName: 'Guard Second Shop',
+      pin: '2233',
+      pepper: PEPPER,
+    });
+    const third = await harness.createAuthUser({
+      email: 'guard-three@shop.co.zm',
+      emailVerified: true,
+    });
+    const reg3 = await handleRegisterShop(repo, {
+      userId: third.id,
+      verifiedEmail: 'guard-two@shop.co.zm',
+      sessionId: 'guard-sess-3',
+      shopName: 'Guard Third Shop',
+      contactPhone: '0966111222',
+      pin: '3344',
+      pepper: PEPPER,
+      iterations: FAST_ITERATIONS,
+    });
+    expect(reg3.trialGranted).toBe(false);
+    expect(reg3.shop.plan_status).toBe('expired');
+
+    // Deleting the first shop retains the contact-phone guard row: reusing
+    // the number under yet another fresh email still gets no trial. This
+    // also backfills the contact hash for the pre-existing shop.
+    await handleDeleteShop(repo, {
+      userId: first.id,
+      sessionId: 'guard-sess-1',
+      confirmationName: 'Guard First Shop',
+      pin: '1122',
+      pepper: PEPPER,
+    });
+    const retainedForDeleted = await harness.asServiceRole(async (tx) => {
+      const res = await tx.query<{ last_deleted_at: string | null }>(
+        `SELECT last_deleted_at FROM public.used_trial_phones WHERE first_shop_id = $1`,
+        [reg1.shop.id]
+      );
+      return res.rows;
+    });
+    expect(retainedForDeleted).toHaveLength(2);
+    for (const row of retainedForDeleted) {
+      expect(row.last_deleted_at).toBeTruthy();
+    }
+
+    const fourth = await harness.createAuthUser({
+      email: 'guard-four@shop.co.zm',
+      emailVerified: true,
+    });
+    const reg4 = await handleRegisterShop(repo, {
+      userId: fourth.id,
+      verifiedEmail: 'guard-four@shop.co.zm',
+      sessionId: 'guard-sess-4',
+      shopName: 'Guard Fourth Shop',
+      contactPhone: contactNumber,
+      pin: '4455',
+      pepper: PEPPER,
+      iterations: FAST_ITERATIONS,
+    });
+    expect(reg4.trialGranted).toBe(false);
+    expect(reg4.shop.plan_status).toBe('expired');
   });
 
   it('Follow-up #6: stores used_trial_phones ONLY as a salted/peppered hash (zero raw phone numbers) while blocking second free trials and preserving suspension', async () => {
@@ -1246,16 +1442,21 @@ describe('Phase 2 + All 9 Follow-Ups: Auth, SIM-Swap, MFA, SMS Caps & PIN Securi
     expect(reg1.trialGranted).toBe(true);
     expect(reg1.shop.plan_status).toBe('trial');
 
-    const trialRow = await harness.asServiceRole(async (tx) => {
+    const trialRows = await harness.asServiceRole(async (tx) => {
       const res = await tx.query<Record<string, unknown>>(
         `SELECT * FROM public.used_trial_phones WHERE first_shop_id = $1`,
         [reg1.shop.id]
       );
-      return res.rows[0];
+      return res.rows;
     });
-    expect(trialRow.phone_hash).toMatch(/^[0-9a-f]{64}$/);
-    expect(JSON.stringify(trialRow)).not.toContain('260774000444');
-    expect(JSON.stringify(trialRow)).not.toContain('0774000444');
+    // No contact phone was supplied for this phone-first shop, so exactly
+    // one guard row (the verified-phone hash) is recorded.
+    expect(trialRows).toHaveLength(1);
+    for (const row of trialRows) {
+      expect(row.phone_hash).toMatch(/^[0-9a-f]{64}$/);
+      expect(JSON.stringify(row)).not.toContain('260774000444');
+      expect(JSON.stringify(row)).not.toContain('0774000444');
+    }
 
     await handleDeleteShop(repo, {
       userId: userA1.id,
@@ -1312,6 +1513,103 @@ describe('Phase 2 + All 9 Follow-Ups: Auth, SIM-Swap, MFA, SMS Caps & PIN Securi
     expect(reg3.shop.is_deactivated).toBe(true);
   });
 
+  it('Suspension persists across re-registration: a suspended identity or contact number stays suspended with a new email, and only an admin can lift it', async () => {
+    const contactNumber = '0955111333';
+    const victim = await harness.createAuthUser({
+      email: 'suspended-one@shop.co.zm',
+      emailVerified: true,
+    });
+    const reg1 = await handleRegisterShop(repo, {
+      userId: victim.id,
+      verifiedEmail: 'suspended-one@shop.co.zm',
+      sessionId: 'susp-sess-1',
+      shopName: 'Suspended First Shop',
+      contactPhone: contactNumber,
+      pin: '1122',
+      pepper: PEPPER,
+      iterations: FAST_ITERATIONS,
+    });
+    expect(reg1.trialGranted).toBe(true);
+
+    // Platform admin suspends the shop. The SQL RPC also flags every
+    // trial-guard row for this shop (email hash AND contact phone hash).
+    await harness.asServiceRole(async (tx) => {
+      await tx.query(
+        `UPDATE public.shops SET plan_status = 'suspended', is_deactivated = true WHERE id = $1`,
+        [reg1.shop.id]
+      );
+      await tx.query(
+        `UPDATE public.used_trial_phones SET was_suspended = true WHERE first_shop_id = $1`,
+        [reg1.shop.id]
+      );
+    });
+
+    // (a) Same verified email, fresh contact number -> still suspended,
+    //     never reset to 'expired' by registration.
+    await handleDeleteShop(repo, {
+      userId: victim.id,
+      sessionId: 'susp-sess-1',
+      confirmationName: 'Suspended First Shop',
+      pin: '1122',
+      pepper: PEPPER,
+    });
+    const sameEmail = await harness.createAuthUser({
+      email: 'suspended-two@shop.co.zm',
+      emailVerified: true,
+    });
+    const reg2 = await handleRegisterShop(repo, {
+      userId: sameEmail.id,
+      verifiedEmail: 'suspended-one@shop.co.zm',
+      sessionId: 'susp-sess-2',
+      shopName: 'Suspended Same Email Shop',
+      contactPhone: '0966333444',
+      pin: '2233',
+      pepper: PEPPER,
+      iterations: FAST_ITERATIONS,
+    });
+    expect(reg2.trialGranted).toBe(false);
+    expect(reg2.shop.plan_status).toBe('suspended');
+    expect(reg2.shop.is_deactivated).toBe(true);
+
+    // (b) New email + same contact number -> still suspended.
+    const freshEmail = await harness.createAuthUser({
+      email: 'suspended-three@shop.co.zm',
+      emailVerified: true,
+    });
+    const reg3 = await handleRegisterShop(repo, {
+      userId: freshEmail.id,
+      verifiedEmail: 'suspended-three@shop.co.zm',
+      sessionId: 'susp-sess-3',
+      shopName: 'Suspended New Email Shop',
+      contactPhone: '0955 111 333',
+      pin: '3344',
+      pepper: PEPPER,
+      iterations: FAST_ITERATIONS,
+    });
+    expect(reg3.trialGranted).toBe(false);
+    expect(reg3.shop.plan_status).toBe('suspended');
+    expect(reg3.shop.is_deactivated).toBe(true);
+
+    // (c) A genuinely new identity + number is unaffected (still gets its
+    //     trial), proving the block is scoped to the suspended identity.
+    const innocent = await harness.createAuthUser({
+      email: 'suspended-innocent@shop.co.zm',
+      emailVerified: true,
+    });
+    const reg4 = await handleRegisterShop(repo, {
+      userId: innocent.id,
+      verifiedEmail: 'suspended-innocent@shop.co.zm',
+      sessionId: 'susp-sess-4',
+      shopName: 'Innocent Shop',
+      contactPhone: '0977777888',
+      pin: '4455',
+      pepper: PEPPER,
+      iterations: FAST_ITERATIONS,
+    });
+    expect(reg4.trialGranted).toBe(true);
+    expect(reg4.shop.plan_status).toBe('trial');
+  });
+
   it('Pre-3b Adjustments: enforces CGNAT per-IP defaults (30/15m, 100/24h), split daily OTP budgets with 80% warning alert, security-notice SMS exemption, and backup-admin aal2 support', async () => {
     expect(DEFAULT_SMS_RATE_LIMIT_POLICY.maxPerIp15m).toBe(30);
     expect(DEFAULT_SMS_RATE_LIMIT_POLICY.maxPerIp24h).toBe(100);
@@ -1336,7 +1634,9 @@ describe('Phase 2 + All 9 Follow-Ups: Auth, SIM-Swap, MFA, SMS Caps & PIN Securi
       budgetWarningRatio: 0.8,
     };
 
-    // 1..3 new-registration OTPs (60%) -> allowed, no 80% warning yet
+    // 1..3 new-registration OTPs (60%) -> allowed, no 80% warning yet.
+    // Each simulated send is a precheck + signed dispatch pair: only
+    // dispatched rows count toward the daily budgets.
     for (let i = 1; i <= 3; i += 1) {
       const res = await handleCheckAndRecordSmsAllowance(repo, {
         purpose: 'otp',
@@ -1348,6 +1648,14 @@ describe('Phase 2 + All 9 Follow-Ups: Auth, SIM-Swap, MFA, SMS Caps & PIN Securi
         now: new Date(splitDay.getTime() + i * 1_000),
       });
       expect(res.resolvedPurpose).toBe('otp_registration');
+      await handleCheckAndRecordSmsAllowance(repo, {
+        purpose: 'otp',
+        stage: 'dispatch',
+        phone: `+26096111000${i}`,
+        pepper: PEPPER,
+        policy: splitPolicy,
+        now: new Date(splitDay.getTime() + i * 1_000 + 500),
+      });
     }
 
     const beforeWarning = await harness.asServiceRole(async (tx) => {
@@ -1367,6 +1675,14 @@ describe('Phase 2 + All 9 Follow-Ups: Auth, SIM-Swap, MFA, SMS Caps & PIN Securi
       pepper: PEPPER,
       policy: splitPolicy,
       now: new Date(splitDay.getTime() + 4_000),
+    });
+    await handleCheckAndRecordSmsAllowance(repo, {
+      purpose: 'otp',
+      stage: 'dispatch',
+      phone: '+260961110004',
+      pepper: PEPPER,
+      policy: splitPolicy,
+      now: new Date(splitDay.getTime() + 4_500),
     });
 
     const warningAlerts = await harness.asServiceRole(async (tx) => {
@@ -1388,6 +1704,14 @@ describe('Phase 2 + All 9 Follow-Ups: Auth, SIM-Swap, MFA, SMS Caps & PIN Securi
       pepper: PEPPER,
       policy: splitPolicy,
       now: new Date(splitDay.getTime() + 5_000),
+    });
+    await handleCheckAndRecordSmsAllowance(repo, {
+      purpose: 'otp',
+      stage: 'dispatch',
+      phone: '+260961110005',
+      pepper: PEPPER,
+      policy: splitPolicy,
+      now: new Date(splitDay.getTime() + 5_500),
     });
     await expect(
       handleCheckAndRecordSmsAllowance(repo, {

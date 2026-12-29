@@ -91,7 +91,11 @@ describe('Phase 1 — Postgres Schema, Constraints, Triggers & Row Level Securit
       appMetadata: { platform_admin: true },
     });
 
-    const now = new Date('2026-11-20T09:00:00.000Z');
+    // Fixture dates MUST stay relative to the real clock: RLS write policies
+    // call public.shop_write_access(), which compares plan_expiry_at against
+    // clock_timestamp(). A hard-coded "future" date silently becomes an
+    // expired shop (direct UPDATEs then affect 0 rows) once that date passes.
+    const now = new Date();
     const trialEnds = new Date(now.getTime() + 30 * 86_400_000).toISOString();
     const accessUntil = new Date(now.getTime() + 33 * 86_400_000).toISOString();
 
@@ -932,7 +936,7 @@ describe('Phase 1 — Postgres Schema, Constraints, Triggers & Row Level Securit
     });
 
     await ctx.asServiceRole(async (tx) => {
-      const future = new Date('2026-12-25T00:00:00.000Z').toISOString();
+      const future = new Date(Date.now() + 30 * 86_400_000).toISOString();
       await tx.query(
         `INSERT INTO public.shops (
            id, owner_user_id, name, owner_phone, plan_status, plan_type,
