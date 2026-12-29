@@ -137,7 +137,7 @@ export const CreditBookScreen: React.FC = () => {
       ? `https://wa.me/${formattedPhone}?text=${encodedText}`
       : `https://wa.me/?text=${encodedText}`;
 
-    window.open(url, '_blank');
+    window.open(url, '_blank', 'noopener,noreferrer');
   };
 
   const handleCopyReminder = async () => {
