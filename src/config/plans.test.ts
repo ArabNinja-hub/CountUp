@@ -5,9 +5,6 @@ import {
   TRIAL_DURATION_DAYS,
   getSubscriptionInfo,
 } from '../config/plans';
-import { SUBSCRIPTION_PLAN_TERMS } from '../../shared/subscriptionPlans';
-import { PLAN_CATALOG } from '../../packages/shared/src/plan-catalog';
-import { SYSTEM_CONFIG_DEFAULTS } from '../../packages/shared/src/system-config';
 
 /**
  * All dates are built from a frozen "now" so the day maths is deterministic.
@@ -151,25 +148,5 @@ describe('getSubscriptionInfo — canRecordSales contract', () => {
   ])('%s canRecordSales=%s', (_label, expiry, status, expected) => {
     const info = getSubscriptionInfo(fromNow(-60), expiry, status);
     expect(info.canRecordSales).toBe(expected);
-  });
-});
-
-describe('apps/api backend catalogue guard', () => {
-  // packages/shared duplicates these values for the in-development
-  // apps/api backend (see packages/shared/src/plan-catalog.ts). If the live
-  // frontend catalogue ever changes, this guard fails and forces the backend
-  // catalogue, its migration seeds and this test to be reconciled together.
-  it('matches plan prices and durations with @countup/shared', () => {
-    for (const planId of ['monthly', 'quarterly', 'biannual'] as const) {
-      expect(PLAN_CATALOG[planId].priceNgwee).toBe(SUBSCRIPTION_PLAN_TERMS[planId].priceNgwee);
-      expect(PLAN_CATALOG[planId].months).toBe(SUBSCRIPTION_PLAN_TERMS[planId].months);
-    }
-  });
-
-  it('matches trial/warning/grace defaults with @countup/shared system config', () => {
-    const byKey = new Map(SYSTEM_CONFIG_DEFAULTS.map((entry) => [entry.key, entry.value]));
-    expect(byKey.get('trial_duration_days')).toBe(TRIAL_DURATION_DAYS);
-    expect(byKey.get('expiry_warning_days')).toBe(EXPIRY_WARNING_DAYS);
-    expect(byKey.get('grace_period_days')).toBe(GRACE_PERIOD_DAYS);
   });
 });

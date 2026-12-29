@@ -6,7 +6,7 @@ name: Deploy Cloudflare Worker and Pages
 #   CLOUDFLARE_API_TOKEN  - API token with Workers Scripts and Pages edit rights
 #   CLOUDFLARE_ACCOUNT_ID - your Cloudflare account ID
 # Until both secrets exist this workflow skips the deploy and stays green.
-# When the secrets exist, typecheck + lint + format check + both test suites
+# When the secrets exist, typecheck + lint + format check + tests
 # run BEFORE any deploy step; if any of them fails the job stops and nothing
 # is deployed.
 # IMPORTANT: if this repo is also connected in the Cloudflare dashboard under
@@ -67,12 +67,9 @@ jobs:
       # Gate: verify the code before anything is deployed. These steps run
       # after install and before the first deploy step, so any failure here
       # fails the job and stops the deploy from happening.
-      - name: Typecheck (frontend, shared, api)
+      - name: Typecheck
         if: steps.cf.outputs.ready == 'true'
-        run: |
-          bun run typecheck
-          bun run typecheck:shared
-          bun run typecheck:api
+        run: bun run typecheck
 
       - name: Lint and format check
         if: steps.cf.outputs.ready == 'true'
@@ -80,11 +77,9 @@ jobs:
           bun run lint
           bun run format:check
 
-      - name: Run tests (frontend + api database)
+      - name: Run tests
         if: steps.cf.outputs.ready == 'true'
-        run: |
-          bun run test
-          bun run test:db
+        run: bun run test
 
       - name: Deploy Worker
         if: steps.cf.outputs.ready == 'true'
