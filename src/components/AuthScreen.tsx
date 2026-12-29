@@ -216,7 +216,11 @@ export const AuthScreen: React.FC<{ onOpenHelp: () => void; onAdminSignedIn: () 
           </header>
 
           <main className="flex flex-1 flex-col justify-center py-8">
-            <div className="mx-auto w-full rounded-3xl border border-slate-200/80 bg-white/95 p-5 shadow-[0_24px_60px_-36px_rgba(15,23,42,0.45)] ring-1 ring-white/60 sm:p-7">
+            <div className="relative mx-auto w-full overflow-hidden rounded-3xl border border-slate-200/80 bg-white/95 p-5 shadow-[0_24px_60px_-36px_rgba(15,23,42,0.45)] ring-1 ring-white/60 sm:p-7">
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-x-0 top-0 h-1 bg-[linear-gradient(90deg,#059669,#2dd4bf,#059669)] opacity-80"
+              />
               <div className="mb-5 flex justify-center">
                 <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-800 ring-1 ring-emerald-100">
                   <Lock className="h-5 w-5" aria-hidden="true" />
@@ -695,6 +699,22 @@ export const AuthScreen: React.FC<{ onOpenHelp: () => void; onAdminSignedIn: () 
 
   const atEntry = step === 'email' || step === 'phone';
 
+  // Small badge beside the title so each step reads at a glance on a phone.
+  const StepIcon =
+    step === 'phone'
+      ? Phone
+      : step === 'otp'
+        ? MessageSquareCode
+        : step === 'register_details'
+          ? Store
+          : step === 'unlock_pin'
+            ? Lock
+            : step === 'recover_pin'
+              ? ShieldCheck
+              : step === 'email'
+                ? AtSign
+                : KeyRound;
+
   return (
     <>
       <AuthShell
@@ -754,10 +774,15 @@ export const AuthScreen: React.FC<{ onOpenHelp: () => void; onAdminSignedIn: () 
 
         {/* HEADING */}
         <div className={atEntry ? 'mb-6' : 'mb-5'}>
-          <h1 className="auth-display text-[1.7rem] font-bold leading-[1.1] text-slate-950 sm:text-[1.85rem]">
-            {titleForStep[step]}
-          </h1>
-          <p className="mt-2 text-[12.5px] leading-[1.65] text-slate-500">
+          <div className="flex items-center gap-3">
+            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-800 shadow-[0_8px_18px_-12px_rgba(6,95,70,0.65)] ring-1 ring-emerald-100">
+              <StepIcon className="h-5 w-5" aria-hidden="true" />
+            </span>
+            <h1 className="auth-display text-[1.5rem] font-bold leading-[1.12] text-slate-950 sm:text-[1.85rem]">
+              {titleForStep[step]}
+            </h1>
+          </div>
+          <p className="mt-2.5 text-[12.5px] leading-[1.65] text-slate-500">
             {subtitleForStep[step]}
           </p>
         </div>
