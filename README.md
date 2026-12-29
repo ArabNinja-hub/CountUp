@@ -21,7 +21,7 @@ offline guide. The complete step-by-step manual is in [docs/USER_GUIDE.md](docs/
 - **Credit Book** — customer statements, balances, repayments and WhatsApp reminders in 3 languages.
 - **Reports** — daily / weekly / monthly sales, profit, cash vs. Mobile Money, top sellers, expenses and printable PDFs with a CountUp watermark.
 - **Data tools** — JSON and CSV exports, plus an additive import for legacy backups.
-- **Subscriptions** — 30-day free trial, then monthly / 3-month / 6-month plans paid manually through MTN or Airtel Mobile Money. An administrator reviews each payment.
+- **Subscriptions** — 14-day free trial, then one plan: K99.99 for 30 days, paid manually through MTN or Airtel Mobile Money. An administrator reviews each payment.
 - **Offline-first** — after the app has loaded online once, it reopens offline. Entries are saved locally and queued for sync.
 - **Localized** — English, Ichibemba and Chinyanja.
 - **Platform admin** — the owner can see every shop, extend plans and suspend a shop.
