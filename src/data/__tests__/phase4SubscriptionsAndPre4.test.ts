@@ -614,14 +614,23 @@ describe('Pre-4 Benchmarks & Phase 4 Subscriptions / Manual Mobile-Money Payment
     expect(clampCheck.non_leap).toBe('2026-02-28T12:30:00Z');
     expect(clampCheck.leap).toBe('2028-02-29T12:30:00Z');
 
-    // Shop with existing future expiry on 2027-01-31T12:30:00Z -> 30-day approval stacks to 2027-03-02T12:30:00Z!
+    // Shop with an existing future expiry -> monthly approval stacks 30 days
+    // onto it. Dates are relative to the real clock on purpose: the approval
+    // RPC compares the existing expiry with clock_timestamp(), so a fixed
+    // "future" date (previously 2027-01-31) silently becomes a past expiry
+    // once that date passes and the stacking expectations stop holding.
+    const DAY_MS = 86_400_000;
+    const futureExpiryMs = Date.now() + 45 * DAY_MS;
+    const futureExpiryIso = new Date(futureExpiryMs).toISOString();
+    const stackedExpiryIso = new Date(futureExpiryMs + 30 * DAY_MS).toISOString();
+    const extendedExpiryIso = new Date(futureExpiryMs + 40 * DAY_MS).toISOString();
     const futureShop = await createShopWithPinState({
       name: 'Future Stacking Shop',
       withPinCredentials: true,
       sessionVerified: true,
       planStatus: 'active',
-      planExpiryAtIso: '2027-01-31T12:30:00.000Z',
-      salesAccessUntilIso: '2027-01-31T12:30:00.000Z',
+      planExpiryAtIso: futureExpiryIso,
+      salesAccessUntilIso: futureExpiryIso,
     });
 
     const stackPay = await ctx.asUser(futureShop.owner, async (tx) => {
@@ -648,15 +657,9 @@ describe('Pre-4 Benchmarks & Phase 4 Subscriptions / Manual Mobile-Money Payment
       return r.rows[0]!.res;
     });
 
-    expect(new Date(stackApproved.subscription_start_at).toISOString()).toBe(
-      '2027-01-31T12:30:00.000Z'
-    );
-    expect(new Date(stackApproved.subscription_expiry_at).toISOString()).toBe(
-      '2027-03-02T12:30:00.000Z'
-    );
-    expect(new Date(stackApproved.sales_access_until).toISOString()).toBe(
-      '2027-03-02T12:30:00.000Z'
-    );
+    expect(new Date(stackApproved.subscription_start_at).toISOString()).toBe(futureExpiryIso);
+    expect(new Date(stackApproved.subscription_expiry_at).toISOString()).toBe(stackedExpiryIso);
+    expect(new Date(stackApproved.sales_access_until).toISOString()).toBe(stackedExpiryIso);
 
     // Idempotent replay of review_subscription_payment returns idempotent: true without adding another month!
     const stackApproveReplay = await ctx.asUser(adminAal2, async (tx) => {
@@ -668,7 +671,7 @@ describe('Pre-4 Benchmarks & Phase 4 Subscriptions / Manual Mobile-Money Payment
     });
     expect(stackApproveReplay.idempotent).toBe(true);
     expect(new Date(stackApproveReplay.subscription_expiry_at).toISOString()).toBe(
-      '2027-03-02T12:30:00.000Z'
+      stackedExpiryIso
     );
 
     // Suspended shop payment approval does NOT lift suspension, but reactivating restores 'active'!
@@ -726,7 +729,7 @@ describe('Pre-4 Benchmarks & Phase 4 Subscriptions / Manual Mobile-Money Payment
       return r.rows[0]!.res;
     });
     expect(ext1.idempotent).toBe(false);
-    expect(new Date(ext1.plan_expiry_at).toISOString()).toBe('2027-03-12T12:30:00.000Z');
+    expect(new Date(ext1.plan_expiry_at).toISOString()).toBe(extendedExpiryIso);
 
     const ext1Replay = await ctx.asUser(adminAal2, async (tx) => {
       const r = await tx.query<{ res: { plan_expiry_at: string; idempotent: boolean } }>(
@@ -736,7 +739,7 @@ describe('Pre-4 Benchmarks & Phase 4 Subscriptions / Manual Mobile-Money Payment
       return r.rows[0]!.res;
     });
     expect(ext1Replay.idempotent).toBe(true);
-    expect(new Date(ext1Replay.plan_expiry_at).toISOString()).toBe('2027-03-12T12:30:00.000Z');
+    expect(new Date(ext1Replay.plan_expiry_at).toISOString()).toBe(extendedExpiryIso);
 
     // Verify reconcile_subscriptions reports 0 differences across all shops!
     const cleanSubRecon = await ctx.asUser(adminAal2, async (tx) => {

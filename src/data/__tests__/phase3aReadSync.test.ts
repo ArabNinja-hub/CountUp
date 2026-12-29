@@ -72,7 +72,7 @@ describe('Phase 3a Data Read Path, (cursor - 120s) Overlap Sync, Realtime Wake-U
            trial_ends_at, plan_expiry_at, sales_access_until, currency
          ) VALUES (
            $1, $2, 'woodlands mini mart', '+260977001122', 'trial', 'trial',
-           '2026-12-20T00:00:00Z', '2026-12-20T00:00:00Z', '2026-12-23T00:00:00Z', 'ZMW'
+           now() + interval '30 days', now() + interval '30 days', now() + interval '33 days', 'ZMW'
          )`,
         [shopId, owner.id]
       );

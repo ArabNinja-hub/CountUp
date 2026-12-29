@@ -358,7 +358,9 @@ describe('send-auth-email security', () => {
       post({ email: 'owner@shop.co.zm', purpose: 'signin', captchaToken: 'good-token' })
     );
     expect(res.status).toBe(503);
-    expect((await res.json()) as { code: string }).toMatchObject({ code: 'captcha_not_configured' });
+    expect((await res.json()) as { code: string }).toMatchObject({
+      code: 'captcha_not_configured',
+    });
     expect(h.events).not.toContain('count');
     expect(h.events).not.toContain('insert');
     expect(h.events.some((e) => e.startsWith('lookup:'))).toBe(false);

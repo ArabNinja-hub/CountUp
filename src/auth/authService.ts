@@ -604,10 +604,7 @@ export async function completePlatformAdminMfa(
   }
 }
 
-export async function sendAdminPasswordReset(
-  email: string,
-  captchaToken?: string
-): Promise<void> {
+export async function sendAdminPasswordReset(email: string, captchaToken?: string): Promise<void> {
   const cleanEmail = email.trim().toLowerCase();
   // Only send-auth-email checks the token and sends the link. Do not also call
   // Supabase Auth here: the same Turnstile token works once, and Supabase
