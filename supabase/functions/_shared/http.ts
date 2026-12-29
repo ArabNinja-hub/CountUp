@@ -264,6 +264,16 @@ export function createSupabaseEdgeAuthRepository(admin: SupabaseClient): EdgeAut
       return (data as DomainShopRecord | null) ?? null;
     },
 
+    async findShopByContactPhone(contactPhone) {
+      const { data, error } = await admin
+        .from('shops')
+        .select('*')
+        .eq('contact_phone', contactPhone)
+        .maybeSingle();
+      if (error) throw new Error(error.message);
+      return (data as DomainShopRecord | null) ?? null;
+    },
+
     async findShopById(shopId) {
       const { data, error } = await admin.from('shops').select('*').eq('id', shopId).maybeSingle();
       if (error) throw new Error(error.message);
@@ -280,15 +290,31 @@ export function createSupabaseEdgeAuthRepository(admin: SupabaseClient): EdgeAut
       return (data as DomainUsedTrialPhone | null) ?? null;
     },
 
-    async createShopRegistration({ shop, credentials, sessionId, trialPhoneHash }) {
-      if (trialPhoneHash) {
+    async createShopRegistration({
+      shop,
+      credentials,
+      sessionId,
+      trialPhoneHash,
+      trialPhoneHashes,
+      trialWasSuspended,
+    }) {
+      // Record the owner-identity guard hash (legacy behaviour, inserted
+      // first) plus any additional hashes such as the contact phone hash.
+      // Rows are inserted one by one; a unique violation means another
+      // concurrent registration recorded the same number first, which is
+      // safe to skip (the losing shop simply gets no new guard row).
+      const guardHashes = [
+        ...(trialPhoneHash ? [trialPhoneHash] : []),
+        ...(trialPhoneHashes ?? []).filter((hash) => hash !== trialPhoneHash),
+      ];
+      for (const phoneHash of guardHashes) {
         const { error: trialErr } = await admin.from('used_trial_phones').insert({
-          phone_hash: trialPhoneHash,
+          phone_hash: phoneHash,
           first_shop_id: shop.id,
           first_user_id: shop.owner_user_id,
-          was_suspended: false,
+          was_suspended: Boolean(trialWasSuspended),
         });
-        if (trialErr) throw new Error(trialErr.message);
+        if (trialErr && trialErr.code !== '23505') throw new Error(trialErr.message);
       }
 
       const { data: createdShop, error: shopErr } = await admin
@@ -436,6 +462,7 @@ export function createSupabaseEdgeAuthRepository(admin: SupabaseClient): EdgeAut
     async deleteShopAndRetainPhoneHistory({
       shop,
       phoneHash,
+      additionalPhoneHashes,
       actorUserId,
       wasSuspended,
       deletedAtIso,
@@ -451,6 +478,23 @@ export function createSupabaseEdgeAuthRepository(admin: SupabaseClient): EdgeAut
         { onConflict: 'phone_hash' }
       );
       if (upsertErr) throw new Error(upsertErr.message);
+
+      // Retain additional guard hashes (e.g. the contact phone hash) for the
+      // same shop so deletion also marks the contact number as used.
+      for (const extraHash of additionalPhoneHashes ?? []) {
+        if (extraHash === phoneHash) continue;
+        const { error: extraErr } = await admin.from('used_trial_phones').upsert(
+          {
+            phone_hash: extraHash,
+            first_shop_id: shop.id,
+            first_user_id: shop.owner_user_id,
+            was_suspended: wasSuspended,
+            last_deleted_at: deletedAtIso,
+          },
+          { onConflict: 'phone_hash' }
+        );
+        if (extraErr) throw new Error(extraErr.message);
+      }
 
       const { error: auditErr } = await admin.from('platform_audit').insert({
         action: 'shop_deleted',

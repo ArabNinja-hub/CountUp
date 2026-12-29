@@ -149,6 +149,16 @@ describe('Phase 2 + All 9 Follow-Ups: Auth, SIM-Swap, MFA, SMS Caps & PIN Securi
         });
       },
 
+      async findShopByContactPhone(contactPhone) {
+        return harness.asServiceRole(async (tx) => {
+          const res = await tx.query<Record<string, unknown>>(
+            `SELECT * FROM public.shops WHERE contact_phone = $1 LIMIT 1`,
+            [contactPhone]
+          );
+          return res.rows[0] ? mapShopRow(res.rows[0]) : null;
+        });
+      },
+
       async findShopById(shopId) {
         return harness.asServiceRole(async (tx) => {
           const res = await tx.query<Record<string, unknown>>(
@@ -178,13 +188,28 @@ describe('Phase 2 + All 9 Follow-Ups: Auth, SIM-Swap, MFA, SMS Caps & PIN Securi
         });
       },
 
-      async createShopRegistration({ shop, credentials, sessionId, trialPhoneHash }) {
+      async createShopRegistration({
+        shop,
+        credentials,
+        sessionId,
+        trialPhoneHash,
+        trialPhoneHashes,
+        trialWasSuspended,
+      }) {
         return harness.asServiceRole(async (tx) => {
-          if (trialPhoneHash) {
+          // Mirrors the live adapter: record the owner-identity hash plus any
+          // additional guard hashes (e.g. contact phone), skipping hashes
+          // that already exist (unique violation from a concurrent signup).
+          const guardHashes = [
+            ...(trialPhoneHash ? [trialPhoneHash] : []),
+            ...(trialPhoneHashes ?? []).filter((hash: string) => hash !== trialPhoneHash),
+          ];
+          for (const phoneHash of guardHashes) {
             await tx.query(
               `INSERT INTO public.used_trial_phones (phone_hash, first_shop_id, first_user_id, was_suspended)
-               VALUES ($1, $2, $3, false)`,
-              [trialPhoneHash, shop.id, shop.owner_user_id]
+               VALUES ($1, $2, $3, $4)
+               ON CONFLICT (phone_hash) DO NOTHING`,
+              [phoneHash, shop.id, shop.owner_user_id, Boolean(trialWasSuspended)]
             );
           }
 
@@ -354,6 +379,7 @@ describe('Phase 2 + All 9 Follow-Ups: Auth, SIM-Swap, MFA, SMS Caps & PIN Securi
       async deleteShopAndRetainPhoneHistory({
         shop,
         phoneHash,
+        additionalPhoneHashes,
         actorUserId,
         wasSuspended,
         deletedAtIso,
@@ -366,6 +392,16 @@ describe('Phase 2 + All 9 Follow-Ups: Auth, SIM-Swap, MFA, SMS Caps & PIN Securi
                SET was_suspended = $4, last_deleted_at = $5`,
             [phoneHash, shop.id, shop.owner_user_id, wasSuspended, deletedAtIso]
           );
+          for (const extraHash of additionalPhoneHashes ?? []) {
+            if (extraHash === phoneHash) continue;
+            await tx.query(
+              `INSERT INTO public.used_trial_phones (phone_hash, first_shop_id, first_user_id, was_suspended, last_deleted_at)
+               VALUES ($1, $2, $3, $4, $5)
+               ON CONFLICT (phone_hash) DO UPDATE
+                 SET was_suspended = $4, last_deleted_at = $5`,
+              [extraHash, shop.id, shop.owner_user_id, wasSuspended, deletedAtIso]
+            );
+          }
           await tx.query(
             `INSERT INTO public.platform_audit (action, actor_user_id, shop_id, metadata)
              VALUES ('shop_deleted', $1, $2, $3::jsonb)`,
@@ -1185,14 +1221,20 @@ describe('Phase 2 + All 9 Follow-Ups: Auth, SIM-Swap, MFA, SMS Caps & PIN Securi
     expect(stored.owner_phone).toBeNull();
     expect(stored.owner_email).toBe('bwino@shop.co.zm');
 
-    const trialRow = await harness.asServiceRole(async (tx) => {
+    const trialRows = await harness.asServiceRole(async (tx) => {
       const res = await tx.query<Record<string, unknown>>(
         `SELECT phone_hash FROM public.used_trial_phones WHERE first_shop_id = $1`,
         [registered.shop.id]
       );
-      return res.rows[0];
+      return res.rows;
     });
-    expect(String(trialRow.phone_hash)).toMatch(/^[0-9a-f]{64}$/);
+    // Two guard rows for this shop: the verified-email hash and the contact
+    // phone hash (+260977123456), so the number's trial can never reset.
+    expect(trialRows).toHaveLength(2);
+    expect(new Set(trialRows.map((r) => String(r.phone_hash))).size).toBe(2);
+    for (const row of trialRows) {
+      expect(String(row.phone_hash)).toMatch(/^[0-9a-f]{64}$/);
+    }
 
     await expect(
       handleRegisterShop(repo, {
@@ -1259,7 +1301,11 @@ describe('Phase 2 + All 9 Follow-Ups: Auth, SIM-Swap, MFA, SMS Caps & PIN Securi
         [registered.shop.id]
       )
     );
-    expect(retained.rows[0].last_deleted_at).toBeTruthy();
+    // Deletion retains BOTH guard rows (email hash and contact phone hash).
+    expect(retained.rows).toHaveLength(2);
+    for (const row of retained.rows) {
+      expect(row.last_deleted_at).toBeTruthy();
+    }
     expect(await repo.findShopByOwnerUserId(owner.id)).toBeNull();
 
     const unverified = await harness.createAuthUser({ email: 'new@shop.co.zm' });
@@ -1273,6 +1319,112 @@ describe('Phase 2 + All 9 Follow-Ups: Auth, SIM-Swap, MFA, SMS Caps & PIN Securi
         iterations: FAST_ITERATIONS,
       })
     ).rejects.toMatchObject({ code: 'identity_not_verified' });
+  });
+
+  it('Contact-phone trial guard: a new email with a used contact number gets no second trial (and vice versa), while the number stays burned after deletion', async () => {
+    const contactNumber = '0976500111';
+    const first = await harness.createAuthUser({
+      email: 'guard-one@shop.co.zm',
+      emailVerified: true,
+    });
+    const reg1 = await handleRegisterShop(repo, {
+      userId: first.id,
+      verifiedEmail: 'guard-one@shop.co.zm',
+      sessionId: 'guard-sess-1',
+      shopName: 'Guard First Shop',
+      contactPhone: contactNumber,
+      pin: '1122',
+      pepper: PEPPER,
+      iterations: FAST_ITERATIONS,
+    });
+    expect(reg1.trialGranted).toBe(true);
+    expect(reg1.shop.plan_status).toBe('trial');
+
+    // A different email reusing the same contact number (feature-phone
+    // formatting variant of the same number) must not receive a fresh trial.
+    const second = await harness.createAuthUser({
+      email: 'guard-two@shop.co.zm',
+      emailVerified: true,
+    });
+    const reg2 = await handleRegisterShop(repo, {
+      userId: second.id,
+      verifiedEmail: 'guard-two@shop.co.zm',
+      sessionId: 'guard-sess-2',
+      shopName: 'Guard Second Shop',
+      contactPhone: '0976 500 111',
+      pin: '2233',
+      pepper: PEPPER,
+      iterations: FAST_ITERATIONS,
+    });
+    expect(reg2.trialGranted).toBe(false);
+    expect(reg2.shop.plan_status).toBe('expired');
+
+    // The second shop's own email hash is now recorded too: delete that
+    // shop (retaining its email guard row), then the same verified email
+    // under a different auth account with a fresh contact number also gets
+    // no trial (and vice versa).
+    await handleDeleteShop(repo, {
+      userId: second.id,
+      sessionId: 'guard-sess-2',
+      confirmationName: 'Guard Second Shop',
+      pin: '2233',
+      pepper: PEPPER,
+    });
+    const third = await harness.createAuthUser({
+      email: 'guard-three@shop.co.zm',
+      emailVerified: true,
+    });
+    const reg3 = await handleRegisterShop(repo, {
+      userId: third.id,
+      verifiedEmail: 'guard-two@shop.co.zm',
+      sessionId: 'guard-sess-3',
+      shopName: 'Guard Third Shop',
+      contactPhone: '0966111222',
+      pin: '3344',
+      pepper: PEPPER,
+      iterations: FAST_ITERATIONS,
+    });
+    expect(reg3.trialGranted).toBe(false);
+    expect(reg3.shop.plan_status).toBe('expired');
+
+    // Deleting the first shop retains the contact-phone guard row: reusing
+    // the number under yet another fresh email still gets no trial. This
+    // also backfills the contact hash for the pre-existing shop.
+    await handleDeleteShop(repo, {
+      userId: first.id,
+      sessionId: 'guard-sess-1',
+      confirmationName: 'Guard First Shop',
+      pin: '1122',
+      pepper: PEPPER,
+    });
+    const retainedForDeleted = await harness.asServiceRole(async (tx) => {
+      const res = await tx.query<{ last_deleted_at: string | null }>(
+        `SELECT last_deleted_at FROM public.used_trial_phones WHERE first_shop_id = $1`,
+        [reg1.shop.id]
+      );
+      return res.rows;
+    });
+    expect(retainedForDeleted).toHaveLength(2);
+    for (const row of retainedForDeleted) {
+      expect(row.last_deleted_at).toBeTruthy();
+    }
+
+    const fourth = await harness.createAuthUser({
+      email: 'guard-four@shop.co.zm',
+      emailVerified: true,
+    });
+    const reg4 = await handleRegisterShop(repo, {
+      userId: fourth.id,
+      verifiedEmail: 'guard-four@shop.co.zm',
+      sessionId: 'guard-sess-4',
+      shopName: 'Guard Fourth Shop',
+      contactPhone: contactNumber,
+      pin: '4455',
+      pepper: PEPPER,
+      iterations: FAST_ITERATIONS,
+    });
+    expect(reg4.trialGranted).toBe(false);
+    expect(reg4.shop.plan_status).toBe('expired');
   });
 
   it('Follow-up #6: stores used_trial_phones ONLY as a salted/peppered hash (zero raw phone numbers) while blocking second free trials and preserving suspension', async () => {
@@ -1290,16 +1442,21 @@ describe('Phase 2 + All 9 Follow-Ups: Auth, SIM-Swap, MFA, SMS Caps & PIN Securi
     expect(reg1.trialGranted).toBe(true);
     expect(reg1.shop.plan_status).toBe('trial');
 
-    const trialRow = await harness.asServiceRole(async (tx) => {
+    const trialRows = await harness.asServiceRole(async (tx) => {
       const res = await tx.query<Record<string, unknown>>(
         `SELECT * FROM public.used_trial_phones WHERE first_shop_id = $1`,
         [reg1.shop.id]
       );
-      return res.rows[0];
+      return res.rows;
     });
-    expect(trialRow.phone_hash).toMatch(/^[0-9a-f]{64}$/);
-    expect(JSON.stringify(trialRow)).not.toContain('260774000444');
-    expect(JSON.stringify(trialRow)).not.toContain('0774000444');
+    // No contact phone was supplied for this phone-first shop, so exactly
+    // one guard row (the verified-phone hash) is recorded.
+    expect(trialRows).toHaveLength(1);
+    for (const row of trialRows) {
+      expect(row.phone_hash).toMatch(/^[0-9a-f]{64}$/);
+      expect(JSON.stringify(row)).not.toContain('260774000444');
+      expect(JSON.stringify(row)).not.toContain('0774000444');
+    }
 
     await handleDeleteShop(repo, {
       userId: userA1.id,
