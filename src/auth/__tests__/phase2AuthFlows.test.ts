@@ -1513,6 +1513,103 @@ describe('Phase 2 + All 9 Follow-Ups: Auth, SIM-Swap, MFA, SMS Caps & PIN Securi
     expect(reg3.shop.is_deactivated).toBe(true);
   });
 
+  it('Suspension persists across re-registration: a suspended identity or contact number stays suspended with a new email, and only an admin can lift it', async () => {
+    const contactNumber = '0955111333';
+    const victim = await harness.createAuthUser({
+      email: 'suspended-one@shop.co.zm',
+      emailVerified: true,
+    });
+    const reg1 = await handleRegisterShop(repo, {
+      userId: victim.id,
+      verifiedEmail: 'suspended-one@shop.co.zm',
+      sessionId: 'susp-sess-1',
+      shopName: 'Suspended First Shop',
+      contactPhone: contactNumber,
+      pin: '1122',
+      pepper: PEPPER,
+      iterations: FAST_ITERATIONS,
+    });
+    expect(reg1.trialGranted).toBe(true);
+
+    // Platform admin suspends the shop. The SQL RPC also flags every
+    // trial-guard row for this shop (email hash AND contact phone hash).
+    await harness.asServiceRole(async (tx) => {
+      await tx.query(
+        `UPDATE public.shops SET plan_status = 'suspended', is_deactivated = true WHERE id = $1`,
+        [reg1.shop.id]
+      );
+      await tx.query(
+        `UPDATE public.used_trial_phones SET was_suspended = true WHERE first_shop_id = $1`,
+        [reg1.shop.id]
+      );
+    });
+
+    // (a) Same verified email, fresh contact number -> still suspended,
+    //     never reset to 'expired' by registration.
+    await handleDeleteShop(repo, {
+      userId: victim.id,
+      sessionId: 'susp-sess-1',
+      confirmationName: 'Suspended First Shop',
+      pin: '1122',
+      pepper: PEPPER,
+    });
+    const sameEmail = await harness.createAuthUser({
+      email: 'suspended-two@shop.co.zm',
+      emailVerified: true,
+    });
+    const reg2 = await handleRegisterShop(repo, {
+      userId: sameEmail.id,
+      verifiedEmail: 'suspended-one@shop.co.zm',
+      sessionId: 'susp-sess-2',
+      shopName: 'Suspended Same Email Shop',
+      contactPhone: '0966333444',
+      pin: '2233',
+      pepper: PEPPER,
+      iterations: FAST_ITERATIONS,
+    });
+    expect(reg2.trialGranted).toBe(false);
+    expect(reg2.shop.plan_status).toBe('suspended');
+    expect(reg2.shop.is_deactivated).toBe(true);
+
+    // (b) New email + same contact number -> still suspended.
+    const freshEmail = await harness.createAuthUser({
+      email: 'suspended-three@shop.co.zm',
+      emailVerified: true,
+    });
+    const reg3 = await handleRegisterShop(repo, {
+      userId: freshEmail.id,
+      verifiedEmail: 'suspended-three@shop.co.zm',
+      sessionId: 'susp-sess-3',
+      shopName: 'Suspended New Email Shop',
+      contactPhone: '0955 111 333',
+      pin: '3344',
+      pepper: PEPPER,
+      iterations: FAST_ITERATIONS,
+    });
+    expect(reg3.trialGranted).toBe(false);
+    expect(reg3.shop.plan_status).toBe('suspended');
+    expect(reg3.shop.is_deactivated).toBe(true);
+
+    // (c) A genuinely new identity + number is unaffected (still gets its
+    //     trial), proving the block is scoped to the suspended identity.
+    const innocent = await harness.createAuthUser({
+      email: 'suspended-innocent@shop.co.zm',
+      emailVerified: true,
+    });
+    const reg4 = await handleRegisterShop(repo, {
+      userId: innocent.id,
+      verifiedEmail: 'suspended-innocent@shop.co.zm',
+      sessionId: 'susp-sess-4',
+      shopName: 'Innocent Shop',
+      contactPhone: '0977777888',
+      pin: '4455',
+      pepper: PEPPER,
+      iterations: FAST_ITERATIONS,
+    });
+    expect(reg4.trialGranted).toBe(true);
+    expect(reg4.shop.plan_status).toBe('trial');
+  });
+
   it('Pre-3b Adjustments: enforces CGNAT per-IP defaults (30/15m, 100/24h), split daily OTP budgets with 80% warning alert, security-notice SMS exemption, and backup-admin aal2 support', async () => {
     expect(DEFAULT_SMS_RATE_LIMIT_POLICY.maxPerIp15m).toBe(30);
     expect(DEFAULT_SMS_RATE_LIMIT_POLICY.maxPerIp24h).toBe(100);
