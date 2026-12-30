@@ -27,6 +27,7 @@ import {
   requestEmailCode,
   verifyEmailCode,
   signUpWithShopEmail,
+  completeEmailSignupPassword,
   signInWithShopEmailPassword,
   sendAdminPasswordReset,
   sendShopPasswordResetEmail,
@@ -186,32 +187,49 @@ describe('email sign-in', () => {
     expect(identity.email).toBe('keeper@shop.co.zm');
   });
 
-  it('asks for the email code and sends it through Resend when sign-up needs confirmation', async () => {
-    authMock.signUp.mockResolvedValue({ data: { session: null, user: null }, error: null });
-    const result = await signUpWithShopEmail('keeper@shop.co.zm', 'long-enough-pass');
+  it('sends the sign-up code only through send-auth-email, never Supabase signUp, and sends the token once', async () => {
+    const result = await signUpWithShopEmail(
+      'keeper@shop.co.zm',
+      'long-enough-pass',
+      'signup-turnstile-token'
+    );
     expect(result.needsEmailCode).toBe(true);
     expect(result.identity).toBeNull();
+    expect(authMock.signUp).not.toHaveBeenCalled();
+    expect(authMock.updateUser).not.toHaveBeenCalled();
+    expect(functionsMock.invoke).toHaveBeenCalledTimes(1);
     expect(functionsMock.invoke).toHaveBeenCalledWith('send-auth-email', {
-      body: { email: 'keeper@shop.co.zm', purpose: 'signup' },
-    });
-  });
-
-  it('creates the account with our own sender when Supabase sign-up fails to send its email', async () => {
-    authMock.signUp.mockResolvedValue({
-      data: { session: null, user: null },
-      error: { message: 'Error sending confirmation email', code: 'unexpected_failure' },
-    });
-    const result = await signUpWithShopEmail('keeper@shop.co.zm', 'long-enough-pass');
-    expect(result.needsEmailCode).toBe(true);
-    expect(functionsMock.invoke).toHaveBeenCalledWith('send-auth-email', {
-      body: { email: 'keeper@shop.co.zm', purpose: 'signup' },
+      body: {
+        email: 'keeper@shop.co.zm',
+        purpose: 'signup',
+        captchaToken: 'signup-turnstile-token',
+      },
     });
     const body = functionsMock.invoke.mock.calls[0]?.[1]?.body as Record<string, unknown>;
     expect(body).not.toHaveProperty('password');
   });
 
+  it('keeps the security-check refusal from send-auth-email and sends no second request', async () => {
+    functionsMock.invoke.mockResolvedValue({
+      data: null,
+      error: {
+        message: 'Edge Function returned a non-2xx status code',
+        context: new Response(
+          JSON.stringify({
+            error: 'The security check failed. Complete it again, then try again.',
+            code: 'captcha_failed',
+          })
+        ),
+      },
+    });
+    await expect(
+      signUpWithShopEmail('keeper@shop.co.zm', 'long-enough-pass', 'signup-turnstile-token')
+    ).rejects.toThrow(/security check/i);
+    expect(authMock.signUp).not.toHaveBeenCalled();
+    expect(functionsMock.invoke).toHaveBeenCalledTimes(1);
+  });
+
   it('tells the user when the sign-up code email could not be sent', async () => {
-    authMock.signUp.mockResolvedValue({ data: { session: null, user: null }, error: null });
     functionsMock.invoke.mockResolvedValue({
       data: null,
       error: new Error('Edge Function returned a non-2xx status code'),
@@ -219,6 +237,8 @@ describe('email sign-in', () => {
     await expect(signUpWithShopEmail('keeper@shop.co.zm', 'long-enough-pass')).rejects.toThrow(
       /could not send the email/i
     );
+    expect(authMock.signUp).not.toHaveBeenCalled();
+    expect(functionsMock.invoke).toHaveBeenCalledTimes(1);
   });
 
   it('refuses a password shorter than 12 characters on sign-up', async () => {
@@ -226,6 +246,37 @@ describe('email sign-in', () => {
       /12 characters/
     );
     expect(authMock.signUp).not.toHaveBeenCalled();
+    expect(functionsMock.invoke).not.toHaveBeenCalled();
+  });
+
+  it('saves the chosen password only after the code is verified, then refreshes the session', async () => {
+    authMock.updateUser.mockResolvedValue({ error: null });
+    authMock.verifyOtp.mockResolvedValue({ data: { session }, error: null });
+    await signUpWithShopEmail('keeper@shop.co.zm', 'long-enough-pass', 'signup-turnstile-token');
+    expect(authMock.updateUser).not.toHaveBeenCalled();
+    expect(authMock.signUp).not.toHaveBeenCalled();
+    await verifyEmailCode('keeper@shop.co.zm', '123456');
+    expect(authMock.updateUser).not.toHaveBeenCalled();
+    await completeEmailSignupPassword('long-enough-pass');
+    expect(authMock.updateUser).toHaveBeenCalledWith({ password: 'long-enough-pass' });
+    expect(authMock.refreshSession).toHaveBeenCalled();
+    expect(authMock.signUp).not.toHaveBeenCalled();
+    expect(functionsMock.invoke).toHaveBeenCalledTimes(1);
+  });
+
+  it('shows a clear message when saving the sign-up password fails and keeps the session open', async () => {
+    authMock.updateUser.mockResolvedValue({
+      error: { message: 'network error', code: 'unexpected_failure' },
+    });
+    await expect(completeEmailSignupPassword('long-enough-pass')).rejects.toThrow(
+      /could not save your password/i
+    );
+    expect(authMock.signOut).not.toHaveBeenCalled();
+  });
+
+  it('refuses a short password when saving the sign-up password', async () => {
+    await expect(completeEmailSignupPassword('short')).rejects.toThrow(/12 characters/);
+    expect(authMock.updateUser).not.toHaveBeenCalled();
   });
 
   it('says passwords need at least 12 characters in plain words', () => {

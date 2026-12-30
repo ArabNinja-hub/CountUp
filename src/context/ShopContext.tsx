@@ -64,6 +64,7 @@ import {
   changeShopPinOnServer,
   checkShopUnlockStatus,
   completeApprovedShopPinReset,
+  completeEmailSignupPassword as saveEmailSignupPassword,
   completePlatformAdminMfa,
   deleteShopOnServer,
   fetchActivePlatformAlerts,
@@ -198,6 +199,7 @@ interface ShopContextType {
     password: string,
     captchaToken?: string
   ) => Promise<{ needsEmailCode: boolean }>;
+  completeEmailSignupPassword: (password: string) => Promise<void>;
   sendShopResetEmail: (email: string, captchaToken?: string) => Promise<void>;
   saveNewShopPassword: (password: string) => Promise<ShopUnlockStatus>;
   signInWithGoogle: () => Promise<void>;
@@ -1509,6 +1511,13 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
       await applyVerifiedIdentity(result.identity);
     }
     return { needsEmailCode: result.needsEmailCode };
+  };
+
+  const completeEmailSignupPassword = async (password: string): Promise<void> => {
+    if (!navigator.onLine) {
+      throw new Error('Connect to the internet to save your password.');
+    }
+    await saveEmailSignupPassword(password);
   };
 
   const sendShopResetEmail = async (email: string, captchaToken?: string): Promise<void> => {
@@ -2952,6 +2961,7 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
         signInWithEmailCode,
         signInShopWithEmailPassword,
         registerShopEmailAccount,
+        completeEmailSignupPassword,
         sendShopResetEmail,
         saveNewShopPassword,
         signInWithGoogle,

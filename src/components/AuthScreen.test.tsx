@@ -13,6 +13,7 @@ vi.mock('./Toast', () => ({ useToast: () => ({ notify: vi.fn() }) }));
 const sendPhoneVerificationCode = vi.fn();
 const verifyPhoneVerificationCode = vi.fn();
 const registerShopEmailAccount = vi.fn();
+const completeEmailSignupPassword = vi.fn();
 const signInWithEmailCode = vi.fn();
 const signInShopWithEmailPassword = vi.fn();
 const sendEmailSignInCode = vi.fn();
@@ -39,6 +40,7 @@ beforeEach(() => {
     sendPhoneVerificationCode,
     verifyPhoneVerificationCode,
     registerShopEmailAccount,
+    completeEmailSignupPassword,
     signInWithEmailCode,
     signInShopWithEmailPassword,
     sendEmailSignInCode,
@@ -65,6 +67,7 @@ describe('Shop and admin sign in (Supabase SMS OTP + PIN + Recovery)', () => {
   it('creates an email account, confirms the code, and registers a new shop with a 4-digit PIN', async () => {
     const help = vi.fn();
     registerShopEmailAccount.mockResolvedValueOnce({ needsEmailCode: true });
+    completeEmailSignupPassword.mockResolvedValueOnce(undefined);
     signInWithEmailCode.mockResolvedValueOnce({
       hasShop: false,
       sessionVerified: false,
@@ -110,6 +113,13 @@ describe('Shop and admin sign in (Supabase SMS OTP + PIN + Recovery)', () => {
     await waitFor(() =>
       expect(signInWithEmailCode).toHaveBeenCalledWith('bwino@shop.co.zm', '123456')
     );
+    await waitFor(() =>
+      expect(completeEmailSignupPassword).toHaveBeenCalledWith('bwino-kiosk-pass')
+    );
+    expect(completeEmailSignupPassword.mock.invocationCallOrder[0]).toBeGreaterThan(
+      signInWithEmailCode.mock.invocationCallOrder[0]
+    );
+    expect(registerShopEmailAccount).toHaveBeenCalledTimes(1);
 
     expect(screen.getByRole('heading', { name: 'Set up your shop & PIN' })).toBeTruthy();
     fireEvent.change(screen.getByLabelText('Shop / Kiosk Name'), {
@@ -156,6 +166,7 @@ describe('Shop and admin sign in (Supabase SMS OTP + PIN + Recovery)', () => {
         undefined
       )
     );
+    expect(completeEmailSignupPassword).not.toHaveBeenCalled();
     await screen.findByRole('heading', { name: 'Enter your shop PIN' });
 
     fireEvent.change(screen.getByLabelText('4-Digit PIN'), { target: { value: '0000' } });
@@ -330,6 +341,86 @@ describe('Shop and admin sign in (Supabase SMS OTP + PIN + Recovery)', () => {
     });
     fireEvent.click(screen.getByRole('button', { name: 'Save new password' }));
     await waitFor(() => expect(save).toHaveBeenCalledWith('twelve-chars!!'));
+  });
+
+  it('keeps the sign-up password and retries saving it after a failure without verifying the code again', async () => {
+    registerShopEmailAccount.mockResolvedValueOnce({ needsEmailCode: true });
+    signInWithEmailCode.mockResolvedValueOnce({
+      hasShop: false,
+      sessionVerified: false,
+      isLockedOut: false,
+      lockedUntil: null,
+    });
+    completeEmailSignupPassword
+      .mockRejectedValueOnce(
+        new Error('We could not save your password right now. Try again in a minute.')
+      )
+      .mockResolvedValueOnce(undefined);
+
+    render(<AuthScreen onOpenHelp={vi.fn()} onAdminSignedIn={vi.fn()} />);
+    fireEvent.change(screen.getByLabelText('Email address'), {
+      target: { value: 'bwino@shop.co.zm' },
+    });
+    fireEvent.change(screen.getByLabelText('Password'), {
+      target: { value: 'bwino-kiosk-pass' },
+    });
+    fireEvent.change(screen.getByLabelText('Repeat password'), {
+      target: { value: 'bwino-kiosk-pass' },
+    });
+    fireEvent.click(screen.getByRole('checkbox'));
+    fireEvent.click(screen.getByRole('button', { name: 'Create account' }));
+
+    fireEvent.change(await screen.findByLabelText('6-digit code'), {
+      target: { value: '123456' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Verify SMS code' }));
+
+    await waitFor(() =>
+      expect(screen.getByRole('alert').textContent).toMatch(/could not save your password/i)
+    );
+    expect(screen.getByLabelText('6-digit code')).toBeTruthy();
+    expect(screen.queryByRole('heading', { name: 'Set up your shop & PIN' })).toBeNull();
+    expect(completeEmailSignupPassword).toHaveBeenCalledWith('bwino-kiosk-pass');
+    expect(signInWithEmailCode).toHaveBeenCalledTimes(1);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Verify SMS code' }));
+
+    await waitFor(() =>
+      expect(screen.getByRole('heading', { name: 'Set up your shop & PIN' })).toBeTruthy()
+    );
+    expect(signInWithEmailCode).toHaveBeenCalledTimes(1);
+    expect(completeEmailSignupPassword).toHaveBeenCalledTimes(2);
+    expect(completeEmailSignupPassword).toHaveBeenLastCalledWith('bwino-kiosk-pass');
+  });
+
+  it('does not save a sign-up password on normal code sign-in', async () => {
+    sendEmailSignInCode.mockResolvedValueOnce({ email: 'matero@shop.co.zm' });
+    signInWithEmailCode.mockResolvedValueOnce({
+      hasShop: true,
+      sessionVerified: false,
+      isLockedOut: false,
+      lockedUntil: null,
+    });
+
+    render(<AuthScreen onOpenHelp={vi.fn()} onAdminSignedIn={vi.fn()} />);
+    fireEvent.click(screen.getByRole('button', { name: translations.en.logInBtn }));
+    fireEvent.change(screen.getByLabelText('Email address'), {
+      target: { value: 'matero@shop.co.zm' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: emailAuthCopy.en.sendCodeInstead }));
+
+    fireEvent.change(await screen.findByLabelText('6-digit code'), {
+      target: { value: '123456' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Verify SMS code' }));
+
+    await waitFor(() =>
+      expect(signInWithEmailCode).toHaveBeenCalledWith('matero@shop.co.zm', '123456')
+    );
+    await waitFor(() =>
+      expect(screen.getByRole('heading', { name: 'Enter your shop PIN' })).toBeTruthy()
+    );
+    expect(completeEmailSignupPassword).not.toHaveBeenCalled();
   });
 
   it('still renders the admin panel when the host omits setLanguage', () => {
