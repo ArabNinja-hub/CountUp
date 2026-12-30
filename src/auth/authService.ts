@@ -921,6 +921,42 @@ export async function completeEmailSignupPassword(
     ...(cleanName ? { data: { full_name: cleanName } } : {}),
   });
   if (error) {
+    const code = error.code ?? '';
+    const lower = (error.message ?? '').toLowerCase();
+    // The account may already have this exact password from an older sign-up
+    // flow. Supabase refuses to set the same value again; treat it as saved.
+    if (code === 'same_password' || lower.includes('should be different from the old password')) {
+      await supabase.auth.refreshSession().catch(() => undefined);
+      return;
+    }
+    if (
+      code === 'weak_password' ||
+      code === 'password_too_short' ||
+      lower.includes('weak') ||
+      lower.includes('too short') ||
+      lower.includes('at least 12') ||
+      lower.includes('password should be')
+    ) {
+      throw new AuthServiceError(
+        'Choose a longer, stronger password: at least 12 characters.',
+        'weak_password'
+      );
+    }
+    if (
+      code === 'session_expired' ||
+      code === 'no_session' ||
+      code === 'session_missing' ||
+      code === 'invalid_jwt' ||
+      code === 'bad_jwt' ||
+      lower.includes('session') ||
+      lower.includes('jwt') ||
+      lower.includes('not authenticated')
+    ) {
+      throw new AuthServiceError(
+        'Your sign-up session has ended. Get a new code, then try again.',
+        'session_expired'
+      );
+    }
     throw new AuthServiceError(
       isNetworkAuthError(error.message)
         ? AUTH_UNREACHABLE_MESSAGE

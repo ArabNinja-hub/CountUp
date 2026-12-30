@@ -75,6 +75,10 @@ export interface EmailAuthCopy {
   createAccountLink: string;
   alreadyHaveAccount: string;
   signInLink: string;
+  /** Errors when saving the sign-up password after the email code is verified. */
+  signupPasswordWeak: string;
+  signupPasswordSessionExpired: string;
+  signupPasswordSaveFailed: string;
 }
 
 export const emailAuthCopy: Record<Language, EmailAuthCopy> = {
@@ -138,6 +142,9 @@ export const emailAuthCopy: Record<Language, EmailAuthCopy> = {
     createAccountLink: 'Create an account',
     alreadyHaveAccount: 'Already have an account?',
     signInLink: 'Sign in',
+    signupPasswordWeak: 'Choose a longer, stronger password: at least 12 characters.',
+    signupPasswordSessionExpired: 'Your sign-up session has ended. Get a new code, then try again.',
+    signupPasswordSaveFailed: 'We could not save your password right now. Try again in a minute.',
   },
   bem: {
     subCreateEmail: 'Moneni amalonda, ifipe ne makongole mu cimo. Mwakonzya mu mineti imo.',
@@ -200,6 +207,11 @@ export const emailAuthCopy: Record<Language, EmailAuthCopy> = {
     createAccountLink: 'Pangeni akaunti',
     alreadyHaveAccount: 'Muli ne akaunti kale?',
     signInLink: 'Ingileni',
+    signupPasswordWeak: 'Saleni password iitali kabiliba icakosa: amabala 12 nangako.',
+    signupPasswordSessionExpired:
+      'Session yenu ya kulembesha yapwa. Pokeni code ipya, kabili mukeceshe.',
+    signupPasswordSaveFailed:
+      'Twalefwa ukubika password yenu nomba. Kesesheni mukanda umo, kabili mukeceshe.',
   },
   nya: {
     subCreateEmail: 'Onani malonda, katundu ndi mangawa pamodzi. Zimatenga mphindi imodzi.',
@@ -262,5 +274,10 @@ export const emailAuthCopy: Record<Language, EmailAuthCopy> = {
     createAccountLink: 'Pangani akaunti',
     alreadyHaveAccount: 'Muli ndi akaunti kale?',
     signInLink: 'Lowani',
+    signupPasswordWeak:
+      'Sankhani password yotalikirapo komanso yolimba: zilembo 12 kapena zambiri.',
+    signupPasswordSessionExpired:
+      'Session yanu yolembetsa yatha. Pezani code yatsopano, ndiyeno yesaninso.',
+    signupPasswordSaveFailed: 'Sitinathe kusunga password yanu pano. Yesaninso mu mphindi imodzi.',
   },
 };

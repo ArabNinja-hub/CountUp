@@ -602,7 +602,16 @@ export const AuthScreen: React.FC<{ onOpenHelp: () => void; onAdminSignedIn: () 
         emailCodeChannel === 'sms' ? c.msgPhoneVerifiedRegister : e.msgEmailVerifiedRegister
       );
     } catch (err) {
-      setError(err instanceof Error ? err.message : c.invalidCode);
+      const code = err instanceof Error ? (err as { code?: string }).code : '';
+      if (code === 'weak_password') {
+        setError(e.signupPasswordWeak);
+      } else if (code === 'session_expired') {
+        setError(e.signupPasswordSessionExpired);
+      } else if (code === 'password_save_failed') {
+        setError(e.signupPasswordSaveFailed);
+      } else {
+        setError(err instanceof Error ? err.message : c.invalidCode);
+      }
     } finally {
       setBusy(false);
     }
