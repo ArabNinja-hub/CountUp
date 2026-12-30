@@ -263,7 +263,7 @@ const MainAppContent: React.FC = () => {
   if (isSupportOpen) {
     return withHelp(
       <div className="min-h-screen bg-slate-50 text-slate-900">
-        <SupportPage onClose={() => setIsSupportOpen(false)} />
+        <SupportPage onOpenHelp={openHelp} onClose={() => setIsSupportOpen(false)} />
       </div>
     );
   }
