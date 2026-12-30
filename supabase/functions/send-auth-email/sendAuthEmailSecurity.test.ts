@@ -114,6 +114,7 @@ function createHarness(options: HarnessOptions = {}) {
               properties: {
                 email_otp: '123456',
                 action_link: 'https://example.supabase.co/reset?token=abc',
+                hashed_token: 'hashed-token-123',
               },
             },
             error: null,
@@ -415,6 +416,18 @@ describe('send-auth-email security', () => {
     expect(res.status).toBe(404);
     expect((await res.json()) as { code: string }).toMatchObject({ code: 'user_not_found' });
     expect(h.events).not.toContain('resend');
+  });
+
+  it('builds recovery links to the app with token_hash so mail scanners do not use them up', async () => {
+    const h = createHarness({ userState: 'confirmed' });
+    const res = await h.handler(
+      post({ email: 'owner@shop.co.zm', purpose: 'recovery', captchaToken: 'good-token' })
+    );
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({ ok: true, sent: true });
+    const html = String(h.resendBodies[0]!.html);
+    expect(html).toContain('https://mycountup.com/?token_hash=hashed-token-123&amp;type=recovery');
+    expect(html).not.toContain('https://example.supabase.co/reset?token=abc');
   });
 
   it('uses the signup link type for signin when a signup exists but is still unconfirmed', async () => {

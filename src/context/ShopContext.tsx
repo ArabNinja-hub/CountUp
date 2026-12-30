@@ -88,6 +88,7 @@ import {
   subscribeToAuthIdentity,
   unlockShopSessionWithPin,
   updatePasswordAfterReset,
+  waitForEmailLinkSession,
   verifyEmailCode,
   verifyPhoneOtp,
 } from '../auth/authService';
@@ -200,6 +201,7 @@ interface ShopContextType {
     captchaToken?: string
   ) => Promise<{ needsEmailCode: boolean }>;
   completeEmailSignupPassword: (password: string, fullName?: string) => Promise<void>;
+  resumeEmailLinkSession: () => Promise<ShopUnlockStatus | null>;
   sendShopResetEmail: (email: string, captchaToken?: string) => Promise<void>;
   saveNewShopPassword: (password: string) => Promise<ShopUnlockStatus>;
   signInWithGoogle: () => Promise<void>;
@@ -1521,6 +1523,15 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
       throw new Error('Connect to the internet to save your password.');
     }
     await saveEmailSignupPassword(password, fullName);
+  };
+
+  const resumeEmailLinkSession = async (): Promise<ShopUnlockStatus | null> => {
+    if (!navigator.onLine) {
+      throw new Error('Connect to the internet to continue with your email link.');
+    }
+    const identity = await waitForEmailLinkSession();
+    if (!identity) return null;
+    return applyVerifiedIdentity(identity);
   };
 
   const sendShopResetEmail = async (email: string, captchaToken?: string): Promise<void> => {
@@ -2965,6 +2976,7 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
         signInShopWithEmailPassword,
         registerShopEmailAccount,
         completeEmailSignupPassword,
+        resumeEmailLinkSession,
         sendShopResetEmail,
         saveNewShopPassword,
         signInWithGoogle,

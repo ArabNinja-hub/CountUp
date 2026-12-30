@@ -66,6 +66,7 @@ vi.mock('../auth/authService', async () => {
   return {
     hasOpenedPasswordRecoveryLink: () => false,
     subscribeToPasswordRecovery: () => () => undefined,
+    waitForEmailLinkSession: async () => fake.auth.currentUser,
     normalizePhoneFallback: security.normalizeZambianPhoneE164,
     AuthServiceError: class AuthServiceError extends Error {
       readonly code: string;

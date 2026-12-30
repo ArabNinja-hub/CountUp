@@ -79,6 +79,13 @@ export interface EmailAuthCopy {
   signupPasswordWeak: string;
   signupPasswordSessionExpired: string;
   signupPasswordSaveFailed: string;
+  /** Shown while an email link is being settled into a session. */
+  linkLoadingTitle: string;
+  linkLoadingBody: string;
+  /** Shown when a reset or confirmation link is expired or already used. */
+  linkErrorTitle: string;
+  linkErrorBody: string;
+  getNewLink: string;
 }
 
 export const emailAuthCopy: Record<Language, EmailAuthCopy> = {
@@ -145,6 +152,11 @@ export const emailAuthCopy: Record<Language, EmailAuthCopy> = {
     signupPasswordWeak: 'Choose a longer, stronger password: at least 12 characters.',
     signupPasswordSessionExpired: 'Your sign-up session has ended. Get a new code, then try again.',
     signupPasswordSaveFailed: 'We could not save your password right now. Try again in a minute.',
+    linkLoadingTitle: 'Opening your link',
+    linkLoadingBody: 'Please wait while we check your link.',
+    linkErrorTitle: 'This link no longer works',
+    linkErrorBody: 'This link has expired or was already used. Get a new link to continue.',
+    getNewLink: 'Get a new link',
   },
   bem: {
     subCreateEmail: 'Moneni amalonda, ifipe ne makongole mu cimo. Mwakonzya mu mineti imo.',
@@ -212,6 +224,11 @@ export const emailAuthCopy: Record<Language, EmailAuthCopy> = {
       'Session yenu ya kulembesha yapwa. Pokeni code ipya, kabili mukeceshe.',
     signupPasswordSaveFailed:
       'Twalefwa ukubika password yenu nomba. Kesesheni mukanda umo, kabili mukeceshe.',
+    linkLoadingTitle: 'Twasula link yenu',
+    linkLoadingBody: 'Loleni ficitike nga tulecesha link yenu.',
+    linkErrorTitle: 'Link iyi tayakweza kubomba',
+    linkErrorBody: 'Link iyi yapwa nangwa yabomfiwa kale. Pokeni link ipya pakupitilila.',
+    getNewLink: 'Pokeni link ipya',
   },
   nya: {
     subCreateEmail: 'Onani malonda, katundu ndi mangawa pamodzi. Zimatenga mphindi imodzi.',
@@ -279,5 +296,11 @@ export const emailAuthCopy: Record<Language, EmailAuthCopy> = {
     signupPasswordSessionExpired:
       'Session yanu yolembetsa yatha. Pezani code yatsopano, ndiyeno yesaninso.',
     signupPasswordSaveFailed: 'Sitinathe kusunga password yanu pano. Yesaninso mu mphindi imodzi.',
+    linkLoadingTitle: 'Tikutsegula link yanu',
+    linkLoadingBody: "Chonde dikirani tikamayang'ana link yanu.",
+    linkErrorTitle: 'Link iyi siyigwira ntchito',
+    linkErrorBody:
+      'Link iyi yatha kapena yagwiritsidwa kale ntchito. Pezani link yatsopano kuti mupitirize.',
+    getNewLink: 'Pezani link yatsopano',
   },
 };
