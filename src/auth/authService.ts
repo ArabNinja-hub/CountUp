@@ -760,18 +760,6 @@ async function sendAccountEmail(
   }
 }
 
-/** True when sign-up failed only because the Supabase mailer could not send. */
-function isEmailSendFailure(message: string | undefined): boolean {
-  const lower = (message ?? '').toLowerCase();
-  return (
-    lower.includes('sending') ||
-    lower.includes('smtp') ||
-    lower.includes('email provider') ||
-    lower.includes('confirmation email') ||
-    lower.includes('confirmation mail')
-  );
-}
-
 /** Sends a 6-digit sign-in code to an email address. */
 export async function requestEmailCode(
   rawEmail: string,
@@ -837,9 +825,13 @@ export async function verifyEmailCode(rawEmail: string, code: string): Promise<A
 }
 
 /**
- * Creates an email + password account.
- * When Supabase asks for email confirmation, no session comes back and the
- * screen must ask for the 6-digit code.
+ * Starts an email + password sign-up. Only send-auth-email checks the
+ * security check token and sends the 6-digit code. The function is the only
+ * Turnstile verifier for sign-up, so the single-use token goes there once and
+ * Supabase Auth signUp is not called. The function creates the unconfirmed
+ * account with a random server-side password. The password the owner chose is
+ * saved only after they verify the code in their inbox, with
+ * completeEmailSignupPassword.
  */
 export async function signUpWithShopEmail(
   rawEmail: string,
@@ -850,51 +842,39 @@ export async function signUpWithShopEmail(
   if (password.length < 12) {
     throw new AuthServiceError('Use at least 12 characters for your password.', 'weak_password');
   }
-  const { data, error } = await supabase.auth.signUp({
-    email,
-    password,
-    options: {
-      emailRedirectTo: appReturnUrl() || undefined,
-      ...(captchaToken ? { captchaToken } : {}),
-    },
-  });
+  try {
+    await sendAccountEmail(email, 'signup', captchaToken);
+  } catch (err) {
+    const detail =
+      err instanceof AuthServiceError
+        ? err.message
+        : 'We could not send the code email right now. Try again in a minute.';
+    throw new AuthServiceError(
+      detail,
+      err instanceof AuthServiceError ? err.code : 'email_code_failed'
+    );
+  }
+  return { needsEmailCode: true, identity: null };
+}
+
+/**
+ * Saves the password chosen on the sign-up form after verifyEmailCode has
+ * opened a session from the email code. Call this only on the sign-up path,
+ * never on normal sign-in. If it fails, the session stays open so the owner
+ * can try again without losing the registration.
+ */
+export async function completeEmailSignupPassword(password: string): Promise<void> {
+  if (password.length < 12) {
+    throw new AuthServiceError('Use at least 12 characters for your password.', 'weak_password');
+  }
+  const { error } = await supabase.auth.updateUser({ password });
   if (error) {
-    if (!isEmailSendFailure(error.message)) {
-      throw new AuthServiceError(friendlySignUpError(error.message), error.code ?? 'signup_failed');
-    }
-    // Supabase rolled the new account back because its mailer failed.
-    // Create the account and the code with our own sender instead.
-    try {
-      await sendAccountEmail(email, 'signup', captchaToken);
-    } catch (err) {
-      const detail =
-        err instanceof AuthServiceError
-          ? err.message
-          : 'We could not send the code email right now. Try again in a minute.';
-      throw new AuthServiceError(
-        detail,
-        err instanceof AuthServiceError ? err.code : 'email_code_failed'
-      );
-    }
-    return { needsEmailCode: true, identity: null };
+    throw new AuthServiceError(
+      'We could not save your password right now. Try again in a minute.',
+      error.code ?? 'password_save_failed'
+    );
   }
-  const identity = mapSessionToIdentity(data.session);
-  const needsEmailCode = !identity;
-  if (needsEmailCode) {
-    try {
-      await sendAccountEmail(email, 'signup', captchaToken);
-    } catch (err) {
-      const detail =
-        err instanceof AuthServiceError
-          ? err.message
-          : 'We could not send the code email right now. Try again in a minute.';
-      throw new AuthServiceError(
-        detail,
-        err instanceof AuthServiceError ? err.code : 'email_code_failed'
-      );
-    }
-  }
-  return { needsEmailCode, identity };
+  await supabase.auth.refreshSession().catch(() => undefined);
 }
 
 /** Signs in with email and password. */

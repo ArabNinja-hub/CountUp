@@ -110,6 +110,7 @@ export const AuthScreen: React.FC<{ onOpenHelp: () => void; onAdminSignedIn: () 
     signInWithEmailCode,
     signInShopWithEmailPassword,
     registerShopEmailAccount,
+    completeEmailSignupPassword,
     sendShopResetEmail,
     saveNewShopPassword,
     signInWithGoogle,
@@ -132,6 +133,11 @@ export const AuthScreen: React.FC<{ onOpenHelp: () => void; onAdminSignedIn: () 
   const [rememberMe, setRememberMe] = useState(() => getRememberSession());
   const [emailCodeChannel, setEmailCodeChannel] = useState<'email' | 'sms'>('email');
   const [verifiedEmail, setVerifiedEmail] = useState('');
+  // Sign-up only: the chosen password stays in memory until the email code is
+  // verified, then it is saved and cleared. Never stored and never sent with
+  // the sign-up email request.
+  const [signupPassword, setSignupPassword] = useState('');
+  const [pendingSignupStatus, setPendingSignupStatus] = useState<ShopUnlockStatus | null>(null);
   const [phone, setPhone] = useState('');
   const [verifiedPhoneE164, setVerifiedPhoneE164] = useState('');
   const [otpCode, setOtpCode] = useState('');
@@ -377,14 +383,17 @@ export const AuthScreen: React.FC<{ onOpenHelp: () => void; onAdminSignedIn: () 
         setVerifiedEmail(email.trim().toLowerCase());
         const result = await registerShopEmailAccount(email, password, captchaToken);
         setEmailCodeChannel('email');
-        setPassword('');
         if (result.needsEmailCode) {
+          setSignupPassword(password);
+          setPendingSignupStatus(null);
           setStep('otp');
           setInfoMessage(e.codeSent(email.trim().toLowerCase()));
         } else {
+          setSignupPassword('');
           setStep('register_details');
           setInfoMessage(e.msgEmailVerifiedRegister);
         }
+        setPassword('');
       } else {
         const status = await signInShopWithEmailPassword(email, password, captchaToken);
         setPassword('');
@@ -417,6 +426,8 @@ export const AuthScreen: React.FC<{ onOpenHelp: () => void; onAdminSignedIn: () 
     setBusy(true);
     try {
       const { email: cleanEmail } = await sendEmailSignInCode(email, captchaToken);
+      setSignupPassword('');
+      setPendingSignupStatus(null);
       setVerifiedEmail(cleanEmail);
       setEmailCodeChannel('email');
       setOtpCode('');
@@ -487,6 +498,8 @@ export const AuthScreen: React.FC<{ onOpenHelp: () => void; onAdminSignedIn: () 
     setStep('email');
     setOtpCode('');
     setPassword('');
+    setSignupPassword('');
+    setPendingSignupStatus(null);
     setPin('');
     setConfirmPin('');
     setRecoveryCode('');
@@ -498,6 +511,8 @@ export const AuthScreen: React.FC<{ onOpenHelp: () => void; onAdminSignedIn: () 
   const resetToPhoneStep = () => {
     setStep('phone');
     setOtpCode('');
+    setSignupPassword('');
+    setPendingSignupStatus(null);
     setPin('');
     setConfirmPin('');
     setRecoveryCode('');
@@ -542,10 +557,27 @@ export const AuthScreen: React.FC<{ onOpenHelp: () => void; onAdminSignedIn: () 
     }
     setBusy(true);
     try {
-      const status =
-        emailCodeChannel === 'sms'
-          ? await verifyPhoneVerificationCode(verifiedPhoneE164 || phone, otpCode.trim())
-          : await signInWithEmailCode(verifiedEmail || email, otpCode.trim());
+      let status: ShopUnlockStatus;
+      if (emailCodeChannel === 'sms') {
+        status = await verifyPhoneVerificationCode(verifiedPhoneE164 || phone, otpCode.trim());
+      } else if (signupPassword) {
+        // Sign-up path: verify the code once and open the session, then save
+        // the chosen password before the shop details step. If saving fails,
+        // keep the verified status and the password so the owner can retry.
+        status =
+          pendingSignupStatus ??
+          (await signInWithEmailCode(verifiedEmail || email, otpCode.trim()));
+        try {
+          await completeEmailSignupPassword(signupPassword);
+        } catch (saveErr) {
+          setPendingSignupStatus(status);
+          throw saveErr;
+        }
+        setSignupPassword('');
+        setPendingSignupStatus(null);
+      } else {
+        status = await signInWithEmailCode(verifiedEmail || email, otpCode.trim());
+      }
       setOtpCode('');
       applyUnlockStatus(
         status,
