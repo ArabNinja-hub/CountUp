@@ -131,9 +131,9 @@
   border-radius: 0.5rem;
 }
 
-/* Auth controls sit on a dark charcoal surface with their own steel-blue ring. */
+/* Auth controls sit on a white surface with their own CountUp-green ring. */
 .auth-surface :where(a, button, input, select, textarea, [tabindex]):focus-visible {
-  outline-color: #9cc2f5;
+  outline-color: #047857;
 }
 
 .auth-control:focus-visible {
@@ -141,7 +141,7 @@
 }
 
 /* -------------------------------------------------------------
- * Auth surface — premium fintech typography and motion.
+ * Auth surface — CountUp green-and-white typography and motion.
  * Scoped to the sign-in, sign-up and account-step screens.
  * ----------------------------------------------------------- */
 .auth-surface {
@@ -152,7 +152,7 @@
     -apple-system,
     sans-serif;
   -webkit-font-smoothing: antialiased;
-  color-scheme: dark;
+  color-scheme: light;
 }
 
 .auth-display {
@@ -279,7 +279,7 @@
   scrollbar-color: rgb(71 85 105) transparent;
 }
 .auth-surface * {
-  scrollbar-color: rgb(100 116 139) transparent;
+  scrollbar-color: rgb(110 180 150) transparent;
 }
 *::-webkit-scrollbar {
   width: 8px;
@@ -290,13 +290,13 @@
   border-radius: 9999px;
 }
 .auth-surface *::-webkit-scrollbar-thumb {
-  background-color: rgb(100 116 139);
+  background-color: rgb(110 180 150);
 }
 *::-webkit-scrollbar-thumb:hover {
   background-color: rgb(100 116 139);
 }
 .auth-surface *::-webkit-scrollbar-thumb:hover {
-  background-color: rgb(148 163 184);
+  background-color: rgb(16 120 87);
 }
 
 /* ---------------------------------------------------------------------------

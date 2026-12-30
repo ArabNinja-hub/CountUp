@@ -256,15 +256,15 @@ export const AuthScreen: React.FC<{ onOpenHelp: () => void; onAdminSignedIn: () 
     };
 
     return (
-      <div className="auth-surface relative min-h-screen bg-[#090e17] text-[#f2f6fc]">
-        {/* Deep navy ambient light, matching the cloud sign-in screens */}
+      <div className="auth-surface relative min-h-screen bg-[linear-gradient(180deg,#ecfdf5_0%,#ffffff_60%)] text-slate-900">
+        {/* Soft green ambient light, matching the CountUp brand */}
         <div
           aria-hidden="true"
           className="pointer-events-none absolute inset-0 overflow-hidden"
           style={{
             background:
-              'radial-gradient(40rem 30rem at 6% -8%, rgba(110,159,224,0.2), transparent 62%),' +
-              'radial-gradient(36rem 28rem at 104% 108%, rgba(72,120,190,0.14), transparent 62%)',
+              'radial-gradient(40rem 30rem at 6% -8%, rgba(16,185,129,0.12), transparent 62%),' +
+              'radial-gradient(36rem 28rem at 104% 108%, rgba(4,120,87,0.08), transparent 62%)',
           }}
         />
 
@@ -274,37 +274,37 @@ export const AuthScreen: React.FC<{ onOpenHelp: () => void; onAdminSignedIn: () 
             <button
               type="button"
               onClick={onOpenHelp}
-              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-white/[0.12] bg-white/[0.05] px-3 text-[13px] font-semibold text-[#d5dfed] backdrop-blur-sm transition-colors hover:bg-white/[0.09] hover:text-white"
+              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-emerald-100 bg-white px-3 text-[13px] font-semibold text-emerald-900 shadow-xs transition-colors hover:bg-emerald-50 hover:text-emerald-700"
             >
-              <BookOpen className="h-4 w-4 text-[#9cc2f5]" aria-hidden="true" />
+              <BookOpen className="h-4 w-4 text-emerald-700" aria-hidden="true" />
               <span>{c.help}</span>
             </button>
           </header>
 
           <main className="flex flex-1 flex-col justify-center py-8">
-            <div className="auth-rise relative mx-auto w-full overflow-hidden rounded-3xl border border-white/[0.1] bg-[linear-gradient(165deg,rgba(255,255,255,0.065)_0%,rgba(255,255,255,0.025)_100%)] p-5 shadow-[0_28px_70px_-36px_rgba(0,0,0,0.9),inset_0_1px_0_rgba(255,255,255,0.1)] backdrop-blur-2xl sm:p-7">
+            <div className="auth-rise relative mx-auto w-full overflow-hidden rounded-3xl border border-emerald-100 bg-white p-5 shadow-[0_24px_60px_-32px_rgba(16,61,50,0.28)] sm:p-7">
               <div
                 aria-hidden="true"
-                className="pointer-events-none absolute inset-x-0 top-0 h-px bg-[linear-gradient(90deg,transparent,rgba(156,194,245,0.55),transparent)]"
+                className="pointer-events-none absolute inset-x-0 top-0 h-px bg-[linear-gradient(90deg,transparent,rgba(16,185,129,0.55),transparent)]"
               />
               <div className="mb-5 flex justify-center">
-                <span className="flex h-12 w-12 items-center justify-center rounded-2xl border border-white/[0.12] bg-white/[0.06] text-[#c4ddfa] shadow-[inset_0_1px_0_rgba(255,255,255,0.1)]">
+                <span className="flex h-12 w-12 items-center justify-center rounded-2xl border border-emerald-100 bg-emerald-50 text-emerald-700">
                   <Lock className="h-5 w-5" aria-hidden="true" />
                 </span>
               </div>
 
-              <h1 className="auth-display text-center text-[1.35rem] font-bold text-white">
+              <h1 className="auth-display text-center text-[1.35rem] font-bold text-emerald-950">
                 {c.unlockShop(shop.name)}
               </h1>
-              <p className="mt-1 text-center font-mono text-xs text-[#8494ab]">{shop.ownerPhone}</p>
+              <p className="mt-1 text-center font-mono text-xs text-slate-500">{shop.ownerPhone}</p>
 
               <div className="mt-4 flex flex-wrap items-center justify-center gap-1.5">
-                <span className="inline-flex items-center gap-1.5 rounded-full border border-white/[0.1] bg-white/[0.04] px-2.5 py-1 text-[11px] font-semibold text-[#c4d3e6]">
-                  <Lock className="h-3 w-3 text-[#9cc2f5]" aria-hidden="true" />
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-100 bg-emerald-50/70 px-2.5 py-1 text-[11px] font-semibold text-emerald-900">
+                  <Lock className="h-3 w-3 text-emerald-700" aria-hidden="true" />
                   {c.lockedBadge}
                 </span>
-                <span className="inline-flex items-center gap-1.5 rounded-full border border-white/[0.1] bg-white/[0.04] px-2.5 py-1 text-[11px] font-medium text-[#9bb0cc]">
-                  <WifiOff className="h-3 w-3 text-[#788aa3]" aria-hidden="true" />
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-medium text-slate-600">
+                  <WifiOff className="h-3 w-3 text-slate-400" aria-hidden="true" />
                   {c.unlockOfflineNote}
                 </span>
               </div>
@@ -339,12 +339,12 @@ export const AuthScreen: React.FC<{ onOpenHelp: () => void; onAdminSignedIn: () 
                   {busy ? c.unlocking : c.unlockBtn}
                 </SubmitButton>
 
-                <div className="border-t border-white/[0.08] pt-2">
+                <div className="border-t border-slate-100 pt-2">
                   <button
                     type="button"
                     onClick={() => void logout()}
                     disabled={busy}
-                    className="mx-auto flex min-h-[38px] w-full items-center justify-center gap-1.5 rounded-lg px-2 text-[13px] font-semibold text-rose-300 transition-colors hover:bg-rose-400/10 hover:text-rose-200 disabled:opacity-50"
+                    className="mx-auto flex min-h-[38px] w-full items-center justify-center gap-1.5 rounded-lg px-2 text-[13px] font-semibold text-rose-700 transition-colors hover:bg-rose-50 hover:text-rose-800 disabled:opacity-50"
                   >
                     <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
                     <span>{c.signOutShop}</span>
@@ -354,7 +354,7 @@ export const AuthScreen: React.FC<{ onOpenHelp: () => void; onAdminSignedIn: () 
             </div>
           </main>
 
-          <footer className="pb-2 text-center text-[11px] font-medium text-[#8494ab]">
+          <footer className="pb-2 text-center text-[11px] font-medium text-slate-500">
             {c.footer}
           </footer>
         </div>
@@ -895,7 +895,7 @@ export const AuthScreen: React.FC<{ onOpenHelp: () => void; onAdminSignedIn: () 
             type="button"
             onClick={emailCodeChannel === 'sms' ? resetToPhoneStep : resetToEmailStep}
             disabled={busy}
-            className="mb-4 inline-flex min-h-[34px] items-center gap-1.5 rounded-lg px-1.5 text-[13px] font-semibold text-[#9bb0cc] transition-colors hover:text-white disabled:opacity-50"
+            className="mb-4 inline-flex min-h-[34px] items-center gap-1.5 rounded-lg px-1.5 text-[13px] font-semibold text-slate-600 transition-colors hover:text-emerald-800 disabled:opacity-50"
           >
             <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
             <span>
@@ -909,23 +909,23 @@ export const AuthScreen: React.FC<{ onOpenHelp: () => void; onAdminSignedIn: () 
         {/* HEADING + STATIC SUPPORT + ROTATING VALUE LINE */}
         <div className={atEntry ? 'mb-6' : 'mb-5'}>
           <div className="flex items-center gap-3">
-            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border border-white/[0.12] bg-white/[0.06] text-[#c4ddfa] shadow-[inset_0_1px_0_rgba(255,255,255,0.1)]">
+            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border border-emerald-100 bg-emerald-50 text-emerald-700">
               <StepIcon className="h-5 w-5" aria-hidden="true" />
             </span>
-            <h1 className="auth-display text-[1.5rem] font-bold leading-[1.12] text-white sm:text-[1.85rem]">
+            <h1 className="auth-display text-[1.5rem] font-bold leading-[1.12] text-emerald-950 sm:text-[1.85rem]">
               {titleForStep[step]}
             </h1>
           </div>
-          <p className="mt-3 text-[13px] leading-[1.55] text-[#a9bdd8]">{subtitleForStep[step]}</p>
+          <p className="mt-3 text-[13px] leading-[1.55] text-slate-600">{subtitleForStep[step]}</p>
           {atEntry && (
             <div className="mt-2 flex items-center gap-3">
               <span
                 aria-hidden="true"
-                className="h-8 w-px shrink-0 bg-gradient-to-b from-[#9cc2f5]/75 via-[#9cc2f5]/30 to-transparent"
+                className="h-8 w-px shrink-0 bg-gradient-to-b from-emerald-600/75 via-emerald-500/30 to-transparent"
               />
               <RotatingSupportingText
                 messages={isRegistering ? REGISTER_ROTATING_MESSAGES : SIGN_IN_ROTATING_MESSAGES}
-                className="flex-1 text-[12.5px] font-medium leading-[1.35] text-[#8299b8] sm:text-[13px]"
+                className="flex-1 text-[12.5px] font-medium leading-[1.35] text-emerald-800/75 sm:text-[13px]"
               />
             </div>
           )}
@@ -1020,7 +1020,7 @@ export const AuthScreen: React.FC<{ onOpenHelp: () => void; onAdminSignedIn: () 
                     setInfoMessage('');
                     setStep('forgot_password');
                   }}
-                  className="min-h-[32px] rounded-lg px-1.5 text-[12px] font-semibold text-[#a8c8f2] underline-offset-4 transition-colors hover:text-[#dcecff] hover:underline disabled:opacity-50"
+                  className="min-h-[32px] rounded-lg px-1.5 text-[12px] font-semibold text-emerald-700 underline-offset-4 transition-colors hover:text-emerald-900 hover:underline disabled:opacity-50"
                 >
                   {e.forgotPassword}
                 </button>
@@ -1061,7 +1061,7 @@ export const AuthScreen: React.FC<{ onOpenHelp: () => void; onAdminSignedIn: () 
                     evt.preventDefault();
                     setLegalDoc('terms');
                   }}
-                  className="font-semibold text-[#c4ddfa] underline underline-offset-2 hover:text-white"
+                  className="font-semibold text-emerald-700 underline underline-offset-2 hover:text-emerald-900"
                 >
                   {c.terms}
                 </button>{' '}
@@ -1073,7 +1073,7 @@ export const AuthScreen: React.FC<{ onOpenHelp: () => void; onAdminSignedIn: () 
                     evt.preventDefault();
                     setLegalDoc('privacy');
                   }}
-                  className="font-semibold text-[#c4ddfa] underline underline-offset-2 hover:text-white"
+                  className="font-semibold text-emerald-700 underline underline-offset-2 hover:text-emerald-900"
                 >
                   {c.privacy}
                 </button>
@@ -1081,7 +1081,6 @@ export const AuthScreen: React.FC<{ onOpenHelp: () => void; onAdminSignedIn: () 
             )}
 
             <TurnstileField
-              theme="dark"
               resetSignal={captchaReset}
               securityCheck={c.securityCheck}
               protectedNote={e.protectedEmail}
@@ -1120,7 +1119,7 @@ export const AuthScreen: React.FC<{ onOpenHelp: () => void; onAdminSignedIn: () 
               {e.googleBtn}
             </SecondaryButton>
 
-            <div className="flex flex-col items-center gap-0.5 border-t border-white/[0.08] pt-3">
+            <div className="flex flex-col items-center gap-0.5 border-t border-slate-100 pt-3">
               <LinkButton
                 onClick={() => void handleSendEmailCode()}
                 disabled={busy}
@@ -1137,14 +1136,14 @@ export const AuthScreen: React.FC<{ onOpenHelp: () => void; onAdminSignedIn: () 
                   setStep('phone');
                 }}
                 disabled={busy}
-                className="w-full text-[#8494ab] hover:text-[#dcecff]"
+                className="w-full text-slate-500 hover:text-emerald-800"
               >
                 <Phone className="h-3.5 w-3.5" aria-hidden="true" />
                 {e.usePhoneInstead}
               </LinkButton>
             </div>
 
-            <p className="border-t border-white/[0.08] pt-3 text-center text-[12px] text-[#8494ab]">
+            <p className="border-t border-slate-100 pt-3 text-center text-[12px] text-slate-500">
               {isRegistering ? e.alreadyHaveAccount : e.newToCountUp}{' '}
               <button
                 type="button"
@@ -1161,7 +1160,7 @@ export const AuthScreen: React.FC<{ onOpenHelp: () => void; onAdminSignedIn: () 
                   if (!registering) setAcceptedTerms(false);
                   setCaptchaReset((n) => n + 1);
                 }}
-                className="min-h-[30px] rounded-md px-1 font-semibold text-[#c4ddfa] underline-offset-4 transition-colors hover:text-white hover:underline disabled:opacity-50"
+                className="min-h-[30px] rounded-md px-1 font-semibold text-emerald-700 underline-offset-4 transition-colors hover:text-emerald-900 hover:underline disabled:opacity-50"
               >
                 {isRegistering ? e.signInLink : e.createAccountLink}
               </button>
@@ -1185,7 +1184,6 @@ export const AuthScreen: React.FC<{ onOpenHelp: () => void; onAdminSignedIn: () 
             />
 
             <TurnstileField
-              theme="dark"
               resetSignal={captchaReset}
               securityCheck={c.securityCheck}
               protectedNote={e.protectedEmail}
@@ -1205,11 +1203,11 @@ export const AuthScreen: React.FC<{ onOpenHelp: () => void; onAdminSignedIn: () 
         {step === 'email_link_loading' && (
           <div
             role="status"
-            className="mt-1 flex items-center gap-3 rounded-xl border border-white/[0.1] bg-white/[0.04] p-4 text-[12.5px] font-medium leading-relaxed text-[#d5dfed] shadow-[0_2px_10px_-6px_rgba(0,0,0,0.6)]"
+            className="mt-1 flex items-center gap-3 rounded-xl border border-emerald-100 bg-emerald-50/70 p-4 text-[12.5px] font-medium leading-relaxed text-emerald-950"
           >
             <span
               aria-hidden="true"
-              className="h-4 w-4 shrink-0 animate-spin rounded-full border-2 border-[#8fb5e8] border-t-transparent"
+              className="h-4 w-4 shrink-0 animate-spin rounded-full border-2 border-emerald-600 border-t-transparent"
             />
             <span>{e.linkLoadingBody}</span>
           </div>
@@ -1294,7 +1292,6 @@ export const AuthScreen: React.FC<{ onOpenHelp: () => void; onAdminSignedIn: () 
             />
 
             <TurnstileField
-              theme="dark"
               resetSignal={captchaReset}
               securityCheck={c.securityCheck}
               protectedNote={c.protectedNote}
@@ -1308,7 +1305,7 @@ export const AuthScreen: React.FC<{ onOpenHelp: () => void; onAdminSignedIn: () 
               {busy ? c.sendingCode : c.sendCode}
             </SubmitButton>
 
-            <div className="border-t border-white/[0.08] pt-3">
+            <div className="border-t border-slate-100 pt-3">
               <LinkButton
                 onClick={() => {
                   setError('');
@@ -1316,7 +1313,7 @@ export const AuthScreen: React.FC<{ onOpenHelp: () => void; onAdminSignedIn: () 
                   setStep('email');
                 }}
                 disabled={busy}
-                className="w-full text-[#8494ab] hover:text-[#dcecff]"
+                className="w-full text-slate-500 hover:text-emerald-800"
               >
                 <AtSign className="h-3.5 w-3.5" aria-hidden="true" />
                 {e.useEmailInstead}
@@ -1374,7 +1371,7 @@ export const AuthScreen: React.FC<{ onOpenHelp: () => void; onAdminSignedIn: () 
               {busy ? c.unlocking : c.openShop}
             </SubmitButton>
 
-            <div className="border-t border-white/[0.08] pt-3">
+            <div className="border-t border-slate-100 pt-3">
               <LinkButton
                 disabled={busy}
                 onClick={() => {
@@ -1430,7 +1427,7 @@ export const AuthScreen: React.FC<{ onOpenHelp: () => void; onAdminSignedIn: () 
               onChange={(evt) => setContactPhone(evt.target.value)}
               required
             />
-            <p className="text-xs text-[#8494ab]">
+            <p className="text-xs text-slate-500">
               CountUp may use this number to contact you. It is not your sign-in number.
             </p>
 
@@ -1532,14 +1529,14 @@ export const AuthScreen: React.FC<{ onOpenHelp: () => void; onAdminSignedIn: () 
               {busy ? c.resetting : c.resetPinOpen}
             </SubmitButton>
 
-            <div className="space-y-2.5 border-t border-white/[0.08] pt-3">
+            <div className="space-y-2.5 border-t border-slate-100 pt-3">
               <LinkButton
                 disabled={busy}
                 onClick={() => {
                   setError('');
                   setStep('unlock_pin');
                 }}
-                className="w-full text-[#8494ab] hover:text-[#dcecff]"
+                className="w-full text-slate-500 hover:text-emerald-800"
               >
                 {c.backToPin}
               </LinkButton>
@@ -1556,7 +1553,7 @@ export const AuthScreen: React.FC<{ onOpenHelp: () => void; onAdminSignedIn: () 
               {pendingPinReset?.status === 'ready' && (
                 <SecondaryButton
                   disabled={busy}
-                  className="border-[#9cc2f5]/40 bg-[#9cc2f5]/15 font-bold text-[#dcecff] hover:bg-[#9cc2f5]/25"
+                  className="border-emerald-300 bg-emerald-50 font-bold text-emerald-900 hover:bg-emerald-100"
                   onClick={() => {
                     setError('');
                     setPin('');

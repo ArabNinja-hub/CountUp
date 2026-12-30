@@ -188,23 +188,23 @@ export const AdminLoginPanel: React.FC<AdminLoginPanelProps> = ({
           onBack();
         }}
         disabled={busy}
-        className="mb-4 inline-flex min-h-[34px] items-center gap-1.5 rounded-lg px-1.5 text-[13px] font-semibold text-[#9bb0cc] transition-colors hover:text-white disabled:opacity-50"
+        className="mb-4 inline-flex min-h-[34px] items-center gap-1.5 rounded-lg px-1.5 text-[13px] font-semibold text-slate-600 transition-colors hover:text-emerald-800 disabled:opacity-50"
       >
         <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
         {m.backToShop}
       </button>
 
       <div className="mb-5">
-        <span className="mb-3 flex h-10 w-10 items-center justify-center rounded-xl border border-white/[0.12] bg-white/[0.06] text-[#c4ddfa]">
+        <span className="mb-3 flex h-10 w-10 items-center justify-center rounded-xl border border-emerald-100 bg-emerald-50 text-emerald-700">
           <ShieldCheck className="h-5 w-5" aria-hidden="true" />
         </span>
-        <p className="mb-1 text-[11px] font-bold uppercase tracking-[0.12em] text-[#9cc2f5]">
+        <p className="mb-1 text-[11px] font-bold uppercase tracking-[0.12em] text-emerald-700">
           {m.adminPanelLabel}
         </p>
         <h1 className="auth-display text-[1.5rem] font-bold leading-tight tracking-tight text-white">
           {m.adminTitle}
         </h1>
-        <p className="mt-1.5 text-[13px] leading-relaxed text-[#a9bdd8]">
+        <p className="mt-1.5 text-[13px] leading-relaxed text-slate-600">
           {mfaPrompt ? m.adminTwoFaNote : m.adminSub}
         </p>
       </div>
@@ -247,7 +247,7 @@ export const AdminLoginPanel: React.FC<AdminLoginPanelProps> = ({
                   />
                 </div>
               )}
-              <p className="mt-1 break-all font-mono text-[11px] text-[#dcecff]">
+              <p className="mt-1 break-all font-mono text-[11px] text-emerald-900">
                 Manual setup key: <strong>{mfaPrompt.secret}</strong>
               </p>
             </Notice>
@@ -296,7 +296,6 @@ export const AdminLoginPanel: React.FC<AdminLoginPanelProps> = ({
             onChange={(event) => setPassword(event.target.value)}
           />
           <TurnstileField
-            theme="dark"
             resetSignal={captchaReset}
             securityCheck={c.securityCheck}
             protectedNote={c.protectedNote}
@@ -308,7 +307,7 @@ export const AdminLoginPanel: React.FC<AdminLoginPanelProps> = ({
           <SubmitButton busy={busy} icon={ShieldCheck} disabled={!captchaReady}>
             {busy ? m.verifyingAccess : m.openConsole}
           </SubmitButton>
-          <div className="border-t border-white/[0.08] pt-2">
+          <div className="border-t border-slate-100 pt-2">
             <LinkButton
               onClick={() => void recover()}
               disabled={busy || !captchaReady}
@@ -321,7 +320,7 @@ export const AdminLoginPanel: React.FC<AdminLoginPanelProps> = ({
         </form>
       )}
 
-      <p className="mt-4 rounded-xl border border-white/[0.09] bg-white/[0.03] p-3 text-xs leading-relaxed text-[#9bb0cc]">
+      <p className="mt-4 rounded-xl border border-emerald-100 bg-emerald-50/60 p-3 text-xs leading-relaxed text-emerald-900">
         {m.adminFooterNote}
       </p>
     </AuthShell>
