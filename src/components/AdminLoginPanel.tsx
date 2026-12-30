@@ -86,6 +86,10 @@ export const AdminLoginPanel: React.FC<AdminLoginPanelProps> = ({
       setError('Enter your authorized account email and password.');
       return;
     }
+    if (!captchaReady) {
+      setError(c.captchaFirst);
+      return;
+    }
     busyRef.current = true;
     setBusy(true);
     setError('');
@@ -140,17 +144,25 @@ export const AdminLoginPanel: React.FC<AdminLoginPanelProps> = ({
       setError('Enter your account email first.');
       return;
     }
+    if (!captchaReady) {
+      setError(c.captchaFirst);
+      return;
+    }
     busyRef.current = true;
     setBusy(true);
     setError('');
     setMessage('');
     try {
-      await resetEmailPassword(email.trim());
+      await resetEmailPassword(email.trim(), captchaToken);
+      setCaptchaToken(undefined);
+      setCaptchaReset((n) => n + 1);
       setMessage(
         'If that email is the authorized platform account, a password reset link will arrive shortly.'
       );
     } catch (err) {
       setError(signInError(err));
+      setCaptchaToken(undefined);
+      setCaptchaReset((n) => n + 1);
     } finally {
       busyRef.current = false;
       setBusy(false);
@@ -296,7 +308,11 @@ export const AdminLoginPanel: React.FC<AdminLoginPanelProps> = ({
             {busy ? m.verifyingAccess : m.openConsole}
           </SubmitButton>
           <div className="border-t border-slate-100 pt-2">
-            <LinkButton onClick={() => void recover()} disabled={busy} className="w-full">
+            <LinkButton
+              onClick={() => void recover()}
+              disabled={busy || !captchaReady}
+              className="w-full"
+            >
               <KeyRound className="h-3.5 w-3.5" aria-hidden="true" />
               {m.forgotPassword}
             </LinkButton>
