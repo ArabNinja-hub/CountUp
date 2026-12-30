@@ -1,4 +1,5 @@
-export type EmailLinkKind = 'none' | 'recovery' | 'signup' | 'email_link' | 'error';
+export type EmailLinkKind =
+  'none' | 'recovery' | 'signup' | 'email_link' | 'error' | 'oauth' | 'oauth_error';
 
 export interface EmailLinkLanding {
   kind: EmailLinkKind;
@@ -33,8 +34,29 @@ export function parseEmailLinkLanding(hash: string, search: string): EmailLinkLa
   const errorCode = (read('error_code') ?? read('error') ?? '').trim() || null;
   const errorDescription = (read('error_description') ?? '').trim() || null;
 
+  const hasOAuthToken = Boolean(
+    (read('access_token') ?? '').trim() ||
+    (read('code') ?? '').trim() ||
+    (read('provider_token') ?? '').trim()
+  );
+
   if (errorCode || errorDescription) {
-    return { kind: 'error', type, tokenHash, errorCode, errorDescription };
+    // A Google sign-in error has no email-link type and no OTP error code.
+    // Keep the email-link error wording for expired and used email links.
+    const looksLikeEmailLinkError =
+      Boolean(type) ||
+      errorCode === 'otp_expired' ||
+      /link|token|expired|confirm|signup/i.test(errorDescription ?? '');
+    return {
+      kind: looksLikeEmailLinkError ? 'error' : 'oauth_error',
+      type,
+      tokenHash,
+      errorCode,
+      errorDescription,
+    };
+  }
+  if (!type && hasOAuthToken) {
+    return { kind: 'oauth', type: null, tokenHash, errorCode: null, errorDescription: null };
   }
   if (type === 'recovery') {
     return { kind: 'recovery', type, tokenHash, errorCode: null, errorDescription: null };

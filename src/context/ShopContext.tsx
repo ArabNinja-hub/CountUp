@@ -202,6 +202,10 @@ interface ShopContextType {
   ) => Promise<{ needsEmailCode: boolean }>;
   completeEmailSignupPassword: (password: string, fullName?: string) => Promise<void>;
   resumeEmailLinkSession: () => Promise<ShopUnlockStatus | null>;
+  resumeOAuthReturnSession: () => Promise<{
+    status: ShopUnlockStatus;
+    email: string | null;
+  } | null>;
   sendShopResetEmail: (email: string, captchaToken?: string) => Promise<void>;
   saveNewShopPassword: (password: string) => Promise<ShopUnlockStatus>;
   signInWithGoogle: () => Promise<void>;
@@ -1532,6 +1536,20 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const identity = await waitForEmailLinkSession();
     if (!identity) return null;
     return applyVerifiedIdentity(identity);
+  };
+
+  /** Finishes a Google return that Supabase already turned into a session. */
+  const resumeOAuthReturnSession = async (): Promise<{
+    status: ShopUnlockStatus;
+    email: string | null;
+  } | null> => {
+    if (!navigator.onLine) {
+      throw new Error('Connect to the internet to continue with Google.');
+    }
+    const identity = await waitForEmailLinkSession();
+    if (!identity) return null;
+    const status = await applyVerifiedIdentity(identity);
+    return { status, email: identity.email ?? null };
   };
 
   const sendShopResetEmail = async (email: string, captchaToken?: string): Promise<void> => {
@@ -2977,6 +2995,7 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
         registerShopEmailAccount,
         completeEmailSignupPassword,
         resumeEmailLinkSession,
+        resumeOAuthReturnSession,
         sendShopResetEmail,
         saveNewShopPassword,
         signInWithGoogle,
