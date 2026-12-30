@@ -1,8 +1,8 @@
 {
   "id": ".",
-  "name": "CountUp — Zambian Sales & Stock Book",
+  "name": "CountUp — Sales, Stock & Credit Book for Zambian Shops",
   "short_name": "CountUp",
-  "description": "Offline-first sales book, credit tracker, and stock manager in Zambian Kwacha for kiosks, market stalls, and small shops.",
+  "description": "Sales, stock and credit book for Zambian shops in Kwacha. Works offline, in English, Bemba and Nyanja.",
   "start_url": ".",
   "scope": ".",
   "display": "standalone",
@@ -10,6 +10,7 @@
   "background_color": "#f1f5f9",
   "theme_color": "#064e3b",
   "lang": "en-ZM",
+  "dir": "ltr",
   "categories": ["business", "finance", "productivity"],
   "icons": [
     {
