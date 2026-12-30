@@ -55,7 +55,9 @@ export interface AuthEmailAdminClient {
   auth: {
     admin: {
       generateLink(params: Record<string, unknown>): PromiseLike<{
-        data: { properties?: { email_otp?: string; action_link?: string } } | null;
+        data: {
+          properties?: { email_otp?: string; action_link?: string; hashed_token?: string };
+        } | null;
         error: { message?: string } | null;
       }>;
     };
@@ -490,11 +492,18 @@ export function createSendAuthEmailHandler(deps: SendAuthEmailDeps) {
 
     const code = linkData.properties?.email_otp ?? '';
     const actionLink = linkData.properties?.action_link ?? '';
+    const hashedToken = linkData.properties?.hashed_token ?? '';
     let subject: string;
     let html: string;
 
     if (emailPurpose === 'recovery') {
-      if (!actionLink) {
+      // Send the button to the app itself with the token hash. Supabase only
+      // checks the token when the app calls verifyOtp(type: 'recovery'), so an
+      // email scanner that opens the page does not use up the one-time link.
+      const recoveryUrl = hashedToken
+        ? `${appUrl}?token_hash=${encodeURIComponent(hashedToken)}&type=recovery`
+        : actionLink;
+      if (!recoveryUrl) {
         return json(
           500,
           {
@@ -510,10 +519,10 @@ export function createSendAuthEmailHandler(deps: SendAuthEmailDeps) {
         intro:
           'Open the button below to choose a new CountUp password. This link works once and ends in 1 hour.',
         linkLabel: 'Choose a new password',
-        linkUrl: actionLink,
+        linkUrl: recoveryUrl,
         outro:
           'If the button does not work, copy this link into your browser: ' +
-          actionLink +
+          recoveryUrl +
           ' - If you did not ask for this, you can ignore this email.',
         appUrl,
         logoUrl,

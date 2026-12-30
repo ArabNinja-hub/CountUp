@@ -12,6 +12,8 @@ const { authMock, functionsMock } = vi.hoisted(() => ({
     refreshSession: vi.fn(),
     signInWithOAuth: vi.fn(),
     signOut: vi.fn(),
+    getSession: vi.fn(),
+    onAuthStateChange: vi.fn(),
   },
 }));
 
@@ -39,7 +41,9 @@ import {
   updatePasswordAfterReset,
   startGoogleSignIn,
   signOutEverywhere,
+  waitForEmailLinkSession,
 } from '../authService';
+import { captureEmailLinkLanding } from '../emailLinkLanding';
 
 const session = {
   access_token: 'test-token',
@@ -53,6 +57,8 @@ const session = {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  captureEmailLinkLanding('', '');
+  authMock.getSession.mockResolvedValue({ data: { session: null }, error: null });
   authMock.refreshSession.mockResolvedValue({ data: { session }, error: null });
   functionsMock.invoke.mockResolvedValue({ data: { ok: true, sent: true }, error: null });
 });
@@ -372,6 +378,51 @@ describe('email sign-in', () => {
     await updatePasswordAfterReset('another-long-pass');
     expect(authMock.updateUser).toHaveBeenCalledWith({ password: 'another-long-pass' });
     expect(authMock.refreshSession).toHaveBeenCalled();
+  });
+
+  it('verifies a recovery token_hash only when the new password is saved', async () => {
+    captureEmailLinkLanding('', '?token_hash=recovery-hash-1&type=recovery');
+    authMock.verifyOtp.mockResolvedValue({ data: { session }, error: null });
+    authMock.updateUser.mockResolvedValue({ error: null });
+
+    expect(authMock.verifyOtp).not.toHaveBeenCalled();
+    await updatePasswordAfterReset('another-long-pass');
+    expect(authMock.verifyOtp).toHaveBeenCalledWith({
+      type: 'recovery',
+      token_hash: 'recovery-hash-1',
+    });
+    expect(authMock.updateUser).toHaveBeenCalledWith({ password: 'another-long-pass' });
+    expect(authMock.verifyOtp.mock.invocationCallOrder[0]).toBeLessThan(
+      authMock.updateUser.mock.invocationCallOrder[0]
+    );
+  });
+
+  it('shows a friendly expired message for a used or expired recovery token_hash', async () => {
+    captureEmailLinkLanding('', '?token_hash=recovery-hash-2&type=recovery');
+    authMock.verifyOtp.mockResolvedValue({
+      data: { session: null },
+      error: { message: 'Email link is invalid or has expired', code: 'otp_expired' },
+    });
+    await expect(updatePasswordAfterReset('another-long-pass')).rejects.toThrow(
+      /expired or was already used/i
+    );
+    expect(authMock.updateUser).not.toHaveBeenCalled();
+  });
+
+  it('waits for an email-link recovery session instead of failing before it is ready', async () => {
+    authMock.getSession.mockResolvedValueOnce({ data: { session: null }, error: null });
+    let listener: ((event: string, current: unknown) => void) | undefined;
+    authMock.onAuthStateChange.mockImplementation(
+      (cb: (event: string, current: unknown) => void) => {
+        listener = cb;
+        return { data: { subscription: { unsubscribe: vi.fn() } } };
+      }
+    );
+    const pending = waitForEmailLinkSession(1000);
+    await vi.waitFor(() => expect(listener).toBeTypeOf('function'));
+    listener?.('SIGNED_IN', session);
+    const identity = await pending;
+    expect(identity?.email).toBe('keeper@shop.co.zm');
   });
 
   it('starts Google sign-in and says so when it is not set up yet', async () => {

@@ -11,6 +11,7 @@ import {
   REGISTER_ROTATING_MESSAGES,
   SIGN_IN_ROTATING_MESSAGES,
 } from '../i18n/authMessages';
+import { clearPendingEmailSignupLink } from '../auth/emailLinkLanding';
 
 vi.mock('../context/ShopContext', () => ({ useShop: vi.fn() }));
 vi.mock('./Toast', () => ({ useToast: () => ({ notify: vi.fn() }) }));
@@ -19,6 +20,7 @@ const sendPhoneVerificationCode = vi.fn();
 const verifyPhoneVerificationCode = vi.fn();
 const registerShopEmailAccount = vi.fn();
 const completeEmailSignupPassword = vi.fn();
+const resumeEmailLinkSession = vi.fn();
 const signInWithEmailCode = vi.fn();
 const signInShopWithEmailPassword = vi.fn();
 const sendEmailSignInCode = vi.fn();
@@ -46,6 +48,7 @@ beforeEach(() => {
     verifyPhoneVerificationCode,
     registerShopEmailAccount,
     completeEmailSignupPassword,
+    resumeEmailLinkSession,
     signInWithEmailCode,
     signInShopWithEmailPassword,
     sendEmailSignInCode,
@@ -66,6 +69,8 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   vi.clearAllMocks();
+  clearPendingEmailSignupLink();
+  window.history.replaceState({}, '', '/');
 });
 
 describe('Shop and admin sign in (Supabase SMS OTP + PIN + Recovery)', () => {
@@ -312,6 +317,73 @@ describe('Shop and admin sign in (Supabase SMS OTP + PIN + Recovery)', () => {
     const otp = (await screen.findByLabelText('6-digit code')) as HTMLInputElement;
     fireEvent.change(otp, { target: { value: '12ab3456789' } });
     expect(otp.value).toBe('123456');
+  });
+
+  it('opens the new-password step for a recovery link and stays there while the session settles', async () => {
+    window.location.hash = '#access_token=abc&type=recovery';
+    render(<AuthScreen onOpenHelp={vi.fn()} onAdminSignedIn={vi.fn()} />);
+    window.location.hash = '';
+
+    expect(screen.getByLabelText('Repeat new password')).toBeTruthy();
+    expect(screen.queryByRole('heading', { name: 'Create your shop' })).toBeNull();
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(screen.getByLabelText('Repeat new password')).toBeTruthy();
+    expect(screen.queryByRole('heading', { name: 'Create your shop' })).toBeNull();
+  });
+
+  it('continues to shop registration from a signup link and after a reload', async () => {
+    const noShop = {
+      hasShop: false,
+      sessionVerified: false,
+      isLockedOut: false,
+      lockedUntil: null,
+    };
+    resumeEmailLinkSession.mockResolvedValueOnce(noShop);
+    window.location.hash = '#access_token=abc&type=signup';
+    render(<AuthScreen onOpenHelp={vi.fn()} onAdminSignedIn={vi.fn()} />);
+
+    expect(await screen.findByRole('heading', { name: 'Set up your shop & PIN' })).toBeTruthy();
+    expect(screen.queryByRole('heading', { name: 'Create your shop' })).toBeNull();
+    expect(resumeEmailLinkSession).toHaveBeenCalledTimes(1);
+
+    cleanup();
+    window.history.replaceState({}, '', '/');
+    resumeEmailLinkSession.mockResolvedValueOnce(noShop);
+    render(<AuthScreen onOpenHelp={vi.fn()} onAdminSignedIn={vi.fn()} />);
+
+    expect(await screen.findByRole('heading', { name: 'Set up your shop & PIN' })).toBeTruthy();
+    expect(resumeEmailLinkSession).toHaveBeenCalledTimes(2);
+  });
+
+  it('shows a friendly message and a new-link button for an expired or used link', () => {
+    window.location.hash =
+      '#error=access_denied&error_code=otp_expired&error_description=Email+link+is+invalid';
+    render(<AuthScreen onOpenHelp={vi.fn()} onAdminSignedIn={vi.fn()} />);
+
+    expect(screen.getByRole('alert').textContent).toMatch(/expired or was already used/i);
+    fireEvent.click(screen.getByRole('button', { name: 'Get a new link' }));
+    expect(screen.getByRole('heading', { name: 'Reset your password' })).toBeTruthy();
+  });
+
+  it('shows a new-link button when the recovery token expired before the password was saved', async () => {
+    window.history.replaceState({}, '', '/?token_hash=old-hash&type=recovery');
+    saveNewShopPassword.mockRejectedValueOnce(
+      Object.assign(new Error(emailAuthCopy.en.linkErrorBody), { code: 'email_link_expired' })
+    );
+    render(<AuthScreen onOpenHelp={vi.fn()} onAdminSignedIn={vi.fn()} />);
+
+    fireEvent.change(screen.getByLabelText('Set a new password', { selector: 'input' }), {
+      target: { value: 'twelve-chars!!' },
+    });
+    fireEvent.change(screen.getByLabelText('Repeat new password'), {
+      target: { value: 'twelve-chars!!' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Save new password' }));
+
+    await waitFor(() =>
+      expect(screen.getByRole('alert').textContent).toMatch(/expired or was already used/i)
+    );
+    expect(screen.getByRole('button', { name: 'Get a new link' })).toBeTruthy();
   });
 
   it('labels the new-password screen as passwords, not PINs, and blocks a mismatch', async () => {

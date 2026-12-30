@@ -5,6 +5,7 @@ import {
   PUBLIC_TURNSTILE_SITE_KEY,
 } from '../config/publicEnv';
 import { AUTH_STORAGE_KEY, sessionAwareStorage } from './sessionScope';
+import { captureEmailLinkLanding } from '../auth/emailLinkLanding';
 
 // `npm run dev` without a `.env.local` talks to a local Supabase stack.
 // Production builds use the committed public project settings instead, because
@@ -25,17 +26,13 @@ if (typeof window !== 'undefined' && supabaseAnonKey.toLowerCase().includes('ser
 }
 
 /**
- * A password reset link lands here with tokens in the URL hash.
- * supabase-js reads and clears that hash when the client starts, so check it
- * first and remember it. The app uses this to show the "set a new password"
- * screen instead of opening the shop.
+ * Email links land here with a type, tokens or an error in the URL hash/search.
+ * supabase-js reads and clears that URL when the client starts, so read it
+ * first and remember what kind of link opened the app. The app uses this to
+ * show the right next step instead of falling back to the sign-up form.
  */
-export const openedPasswordRecoveryLink: boolean = (() => {
-  if (typeof window === 'undefined') return false;
-  const hash = window.location.hash ?? '';
-  const search = window.location.search ?? '';
-  return hash.includes('type=recovery') || search.includes('type=recovery');
-})();
+export const openedEmailLinkLanding = captureEmailLinkLanding();
+export const openedPasswordRecoveryLink: boolean = openedEmailLinkLanding.kind === 'recovery';
 
 /**
  * Browser Supabase client using the public anon/publishable key only.

@@ -5,6 +5,13 @@ import type { PlatformAlertRow } from '../data/database.types';
 import { isSupabaseConfigured, openedPasswordRecoveryLink, supabase } from '../supabase/client';
 import type { Shop } from '../types';
 import { takeAdminSignInCaptchaToken } from './adminCaptchaToken';
+import {
+  EMAIL_LINK_EXPIRED_MESSAGE,
+  clearPendingEmailSignupLink,
+  getOpenedEmailLinkLanding,
+  isEmailLinkTokenConsumed,
+  markEmailLinkTokenConsumed,
+} from './emailLinkLanding';
 
 export class AuthServiceError extends Error {
   readonly code: string;
@@ -333,6 +340,48 @@ export function subscribeToPasswordRecovery(listener: (active: boolean) => void)
     passwordRecoveryListeners.delete(listener);
   };
 }
+
+/**
+ * Waits for the session that Supabase opens from an email link. The client
+ * handles the URL hash asynchronously, so the first render can happen before
+ * the session is ready. This never drops the person back to the sign-up form.
+ */
+export async function waitForEmailLinkSession(timeoutMs = 8000): Promise<AuthUserIdentity | null> {
+  try {
+    const { data } = await supabase.auth.getSession();
+    const immediate = mapSessionToIdentity(data?.session ?? null);
+    if (immediate) return immediate;
+  } catch {
+    // Keep waiting for the auth event below.
+  }
+  return new Promise((resolve) => {
+    let settled = false;
+    const state: { timer?: ReturnType<typeof setTimeout> } = {};
+    const subscription: { unsubscribe: () => void } = { unsubscribe: () => undefined };
+    const finish = (identity: AuthUserIdentity | null) => {
+      if (settled) return;
+      settled = true;
+      if (state.timer) clearTimeout(state.timer);
+      subscription.unsubscribe();
+      resolve(identity);
+    };
+    const { data } = supabase.auth.onAuthStateChange((event, session) => {
+      if (!session) return;
+      if (
+        event === 'SIGNED_IN' ||
+        event === 'INITIAL_SESSION' ||
+        event === 'PASSWORD_RECOVERY' ||
+        event === 'TOKEN_REFRESHED'
+      ) {
+        finish(mapSessionToIdentity(session));
+      }
+    });
+    subscription.unsubscribe = () => data?.subscription?.unsubscribe();
+    state.timer = setTimeout(() => finish(null), timeoutMs);
+  });
+}
+
+export { EMAIL_LINK_EXPIRED_MESSAGE, clearPendingEmailSignupLink };
 
 export async function getActiveAuthIdentity(): Promise<AuthUserIdentity | null> {
   const { data } = await supabase.auth.getSession();
@@ -1028,10 +1077,36 @@ export async function sendShopPasswordResetEmail(
   }
 }
 
-/** Sets a new password after the person follows the reset link. */
+/**
+ * Sets a new password after the person follows the reset link.
+ * For an app link with token_hash, the token is checked only here, when the
+ * person submits the form, so a mail scanner that opens the page uses nothing.
+ */
 export async function updatePasswordAfterReset(password: string): Promise<void> {
   if (password.length < 12) {
     throw new AuthServiceError('Use at least 12 characters for your password.', 'weak_password');
+  }
+  const landing = getOpenedEmailLinkLanding();
+  if (landing.kind === 'recovery' && landing.tokenHash) {
+    if (!isEmailLinkTokenConsumed(landing.tokenHash)) {
+      const { data, error } = await supabase.auth.verifyOtp({
+        type: 'recovery',
+        token_hash: landing.tokenHash,
+      });
+      if (error || !data?.session) {
+        throw new AuthServiceError(EMAIL_LINK_EXPIRED_MESSAGE, 'email_link_expired');
+      }
+      markEmailLinkTokenConsumed(landing.tokenHash);
+    }
+  } else if (landing.kind === 'recovery' && !landing.tokenHash) {
+    // Implicit link: wait for Supabase to settle the recovery session.
+    const { data } = await supabase.auth.getSession();
+    if (!data?.session) {
+      const identity = await waitForEmailLinkSession();
+      if (!identity) {
+        throw new AuthServiceError(EMAIL_LINK_EXPIRED_MESSAGE, 'email_link_expired');
+      }
+    }
   }
   const { error } = await supabase.auth.updateUser({ password });
   if (error) {

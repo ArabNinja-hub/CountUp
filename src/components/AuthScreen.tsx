@@ -29,6 +29,13 @@ import {
   hasOpenedPasswordRecoveryLink,
   type ShopUnlockStatus,
 } from '../auth/authService';
+import {
+  EMAIL_LINK_EXPIRED_MESSAGE,
+  clearPendingEmailSignupLink,
+  getOpenedEmailLinkLanding,
+  hasPendingEmailSignupLink,
+  markEmailSignupLinkPending,
+} from '../auth/emailLinkLanding';
 import type { PendingPinResetSummary } from '../../shared/edgeAuthDomain';
 import { LegalPages } from './LegalPages';
 import { AdminLoginPanel } from './AdminLoginPanel';
@@ -81,6 +88,8 @@ type CloudAuthStep =
   | 'otp'
   | 'forgot_password'
   | 'new_password'
+  | 'email_link_loading'
+  | 'email_link_error'
   | 'register_details'
   | 'unlock_pin'
   | 'recover_pin'
@@ -115,6 +124,7 @@ export const AuthScreen: React.FC<{ onOpenHelp: () => void; onAdminSignedIn: () 
     signInShopWithEmailPassword,
     registerShopEmailAccount,
     completeEmailSignupPassword,
+    resumeEmailLinkSession,
     sendShopResetEmail,
     saveNewShopPassword,
     signInWithGoogle,
@@ -126,9 +136,21 @@ export const AuthScreen: React.FC<{ onOpenHelp: () => void; onAdminSignedIn: () 
   } = useShop();
 
   const [isRegistering, setIsRegistering] = useState(true);
-  const [step, setStep] = useState<CloudAuthStep>(() =>
-    hasOpenedPasswordRecoveryLink() ? 'new_password' : 'email'
-  );
+  const [openedEmailLink] = useState(() => getOpenedEmailLinkLanding());
+  const [step, setStep] = useState<CloudAuthStep>(() => {
+    if (openedEmailLink.kind === 'error') return 'email_link_error';
+    if (openedEmailLink.kind === 'recovery' || hasOpenedPasswordRecoveryLink()) {
+      return 'new_password';
+    }
+    if (
+      openedEmailLink.kind === 'signup' ||
+      openedEmailLink.kind === 'email_link' ||
+      hasPendingEmailSignupLink()
+    ) {
+      return 'email_link_loading';
+    }
+    return 'email';
+  });
   const [pendingPinReset, setPendingPinReset] = useState<PendingPinResetSummary | null>(null);
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
@@ -166,13 +188,44 @@ export const AuthScreen: React.FC<{ onOpenHelp: () => void; onAdminSignedIn: () 
   const c = authCopy[language] ?? authCopy.en;
   const e = emailAuthCopy[language] ?? emailAuthCopy.en;
 
-  // A password reset link from the email opens this screen with `type=recovery`.
-  // Supabase clears the URL hash on load, so the remembered flag covers that.
+  // Route the first screen from the email link that opened the page. The URL
+  // was read before Supabase consumed it, so the hash is already gone here.
   useEffect(() => {
-    const hash = typeof window === 'undefined' ? '' : window.location.hash;
-    if (hasOpenedPasswordRecoveryLink() || hash.includes('type=recovery')) {
+    if (openedEmailLink.kind === 'recovery') {
       setStep('new_password');
+      return;
     }
+    if (openedEmailLink.kind === 'error') {
+      setStep('email_link_error');
+      return;
+    }
+    const fromSignupLink =
+      openedEmailLink.kind === 'signup' || openedEmailLink.kind === 'email_link';
+    const resumePending = openedEmailLink.kind === 'none' && hasPendingEmailSignupLink();
+    if (!fromSignupLink && !resumePending) return;
+    if (fromSignupLink) markEmailSignupLinkPending();
+    if (typeof resumeEmailLinkSession !== 'function') return;
+    let cancelled = false;
+    void (async () => {
+      try {
+        const status = await resumeEmailLinkSession();
+        if (cancelled) return;
+        if (!status) {
+          setStep('email_link_error');
+          return;
+        }
+        applyUnlockStatus(status, e.msgEmailVerified, e.msgEmailVerifiedRegister);
+      } catch (err) {
+        if (cancelled) return;
+        setError(err instanceof Error ? err.message : e.linkErrorBody);
+        setStep('email_link_error');
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+    // Run once for the link that opened this page.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   // ---------------------------------------------------------------
@@ -328,11 +381,11 @@ export const AuthScreen: React.FC<{ onOpenHelp: () => void; onAdminSignedIn: () 
     );
   }
 
-  const applyUnlockStatus = (
+  function applyUnlockStatus(
     status: ShopUnlockStatus,
     verifiedMessage: string,
     registerMessage: string
-  ) => {
+  ) {
     setPendingPinReset(status.pendingPinReset ?? null);
     if (!status.hasShop) {
       setIsRegistering(true);
@@ -351,7 +404,7 @@ export const AuthScreen: React.FC<{ onOpenHelp: () => void; onAdminSignedIn: () 
       setStep('unlock_pin');
       setInfoMessage(verifiedMessage);
     }
-  };
+  }
 
   const handleEmailSubmit = async (ev: React.FormEvent) => {
     ev.preventDefault();
@@ -502,13 +555,23 @@ export const AuthScreen: React.FC<{ onOpenHelp: () => void; onAdminSignedIn: () 
       setConfirmPin('');
       applyUnlockStatus(status, e.newPasswordSaved, e.msgEmailVerifiedRegister);
     } catch (err) {
-      setError(err instanceof Error ? err.message : e.passwordTooShort);
+      if (
+        err instanceof Error &&
+        ((err as { code?: string }).code === 'email_link_expired' ||
+          (err as { code?: string }).code === 'otp_expired')
+      ) {
+        setError(err.message || EMAIL_LINK_EXPIRED_MESSAGE);
+        setStep('email_link_error');
+      } else {
+        setError(err instanceof Error ? err.message : e.passwordTooShort);
+      }
     } finally {
       setBusy(false);
     }
   };
 
   const resetToEmailStep = () => {
+    clearPendingEmailSignupLink();
     setStep('email');
     setOtpCode('');
     setPassword('');
@@ -524,6 +587,7 @@ export const AuthScreen: React.FC<{ onOpenHelp: () => void; onAdminSignedIn: () 
   };
 
   const resetToPhoneStep = () => {
+    clearPendingEmailSignupLink();
     setStep('phone');
     setOtpCode('');
     setSignupPassword('');
@@ -652,6 +716,7 @@ export const AuthScreen: React.FC<{ onOpenHelp: () => void; onAdminSignedIn: () 
     setBusy(true);
     try {
       await completeShopRegistration(shopName.trim(), pin, normalizedContact);
+      clearPendingEmailSignupLink();
       try {
         await saveShopBusinessType(
           businessType,
@@ -741,6 +806,8 @@ export const AuthScreen: React.FC<{ onOpenHelp: () => void; onAdminSignedIn: () 
     otp: emailCodeChannel === 'email' ? e.titleVerifyEmail : c.titleOtp,
     forgot_password: e.titleForgot,
     new_password: e.titleNewPassword,
+    email_link_loading: e.linkLoadingTitle,
+    email_link_error: e.linkErrorTitle,
     register_details: c.titleRegister,
     unlock_pin: c.titleUnlock,
     recover_pin: c.titleRecover,
@@ -753,6 +820,8 @@ export const AuthScreen: React.FC<{ onOpenHelp: () => void; onAdminSignedIn: () 
     otp: emailCodeChannel === 'email' ? e.subVerifyEmail : c.subOtp,
     forgot_password: e.subForgot,
     new_password: e.subNewPassword,
+    email_link_loading: e.linkLoadingBody,
+    email_link_error: e.linkErrorBody,
     register_details: c.subRegister,
     unlock_pin: c.subUnlock,
     recover_pin: c.subRecover,
@@ -1130,6 +1199,40 @@ export const AuthScreen: React.FC<{ onOpenHelp: () => void; onAdminSignedIn: () 
               {busy ? e.sendingResetLink : e.sendResetLink}
             </SubmitButton>
           </form>
+        )}
+
+        {/* WAITING FOR AN EMAIL LINK TO SETTLE INTO A SESSION */}
+        {step === 'email_link_loading' && (
+          <div
+            role="status"
+            className="mt-1 flex items-center gap-3 rounded-xl border border-white/[0.1] bg-white/[0.04] p-4 text-[12.5px] font-medium leading-relaxed text-[#d5dfed] shadow-[0_2px_10px_-6px_rgba(0,0,0,0.6)]"
+          >
+            <span
+              aria-hidden="true"
+              className="h-4 w-4 shrink-0 animate-spin rounded-full border-2 border-[#8fb5e8] border-t-transparent"
+            />
+            <span>{e.linkLoadingBody}</span>
+          </div>
+        )}
+
+        {/* EXPIRED OR ALREADY-USED EMAIL LINK */}
+        {step === 'email_link_error' && (
+          <div className="mt-1 space-y-4">
+            {!error && (
+              <Notice tone="error" role="alert">
+                {e.linkErrorBody}
+              </Notice>
+            )}
+            <SecondaryButton
+              onClick={() => {
+                setError('');
+                setInfoMessage('');
+                setStep('forgot_password');
+              }}
+            >
+              {e.getNewLink}
+            </SecondaryButton>
+          </div>
         )}
 
         {/* NEW PASSWORD AFTER OPENING THE RESET LINK */}
