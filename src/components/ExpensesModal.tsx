@@ -29,7 +29,7 @@ export const ExpensesModal: React.FC<ExpensesModalProps> = ({ isOpen, onClose })
 
     const parsedAmount = parseFloat(amount);
     if (!Number.isFinite(parsedAmount) || parsedAmount <= 0) {
-      setError('Enter how much you spent, in Kwacha — for example 15.');
+      setError('Enter an amount, e.g. 15.');
       return;
     }
 
@@ -38,7 +38,7 @@ export const ExpensesModal: React.FC<ExpensesModalProps> = ({ isOpen, onClose })
       await addExpense(category, parsedAmount, note.trim() || undefined);
       notify(`Expense saved — ${formatKwacha(parsedAmount)}`, {
         kind: 'success',
-        detail: 'It is included in today’s profit in Reports.',
+        detail: 'Added to today’s expenses.',
       });
       setAmount('');
       setNote('');
@@ -138,7 +138,7 @@ export const ExpensesModal: React.FC<ExpensesModalProps> = ({ isOpen, onClose })
               type="text"
               value={note}
               onChange={(e) => setNote(e.target.value)}
-              placeholder="e.g. Canter truck, helper lunch"
+              placeholder="e.g. Helper lunch"
               className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-700 focus:bg-white"
             />
           </div>

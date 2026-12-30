@@ -77,16 +77,16 @@ describe('Stock failure handling', () => {
     const addItem = vi.fn().mockResolvedValue('item-new');
     vi.mocked(useShop).mockReturnValue({ ...vi.mocked(useShop)(), addItem });
     render(<StockScreen />);
-    fireEvent.click(screen.getByRole('button', { name: 'Add New Item' }));
-    const form = screen.getByRole('dialog', { name: 'Add product' });
+    fireEvent.click(screen.getByRole('button', { name: 'Add item' }));
+    const form = screen.getByRole('dialog', { name: 'Add item' });
     const options = within(form)
-      .getByText(/More options: pack size/)
+      .getByText(/More options/)
       .closest('details')!;
     expect(options.open).toBe(false);
     fireEvent.change(within(form).getByLabelText(/Item Name/i), { target: { value: 'Rice' } });
-    fireEvent.change(within(form).getByLabelText(/Selling Price/i), { target: { value: '25' } });
-    fireEvent.change(within(form).getByLabelText(/Current Stock/i), { target: { value: '12' } });
-    fireEvent.click(within(form).getByRole('button', { name: /Add New Item/i }));
+    fireEvent.change(within(form).getByLabelText(/Selling price/i), { target: { value: '25' } });
+    fireEvent.change(within(form).getByLabelText(/Quantity/i), { target: { value: '12' } });
+    fireEvent.click(within(form).getByRole('button', { name: /Add item/i }));
     await waitFor(() =>
       expect(addItem).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -105,13 +105,13 @@ describe('Stock failure handling', () => {
     vi.mocked(useShop).mockReturnValue({ ...vi.mocked(useShop)(), updateItem });
     render(<StockScreen />);
     fireEvent.click(screen.getByRole('button', { name: 'Edit Tea' }));
-    const form = screen.getByRole('dialog', { name: 'Edit product' });
-    fireEvent.click(within(form).getByText(/More options: pack size/));
+    const form = screen.getByRole('dialog', { name: 'Edit item' });
+    fireEvent.click(within(form).getByText(/More options/));
     fireEvent.change(within(form).getByLabelText(/Unit or pack size/), {
       target: { value: '1kg' },
     });
-    fireEvent.change(within(form).getByLabelText(/Low-stock alert/), { target: { value: '2' } });
-    fireEvent.click(within(form).getByRole('button', { name: 'Save Changes' }));
+    fireEvent.change(within(form).getByLabelText(/Low stock alert/), { target: { value: '2' } });
+    fireEvent.click(within(form).getByRole('button', { name: 'Save changes' }));
     await waitFor(() =>
       expect(updateItem).toHaveBeenCalledWith(
         'tea',
@@ -128,14 +128,14 @@ describe('Stock failure handling', () => {
     vi.mocked(useShop).mockReturnValue({ ...vi.mocked(useShop)(), updateItem });
     render(<StockScreen />);
     fireEvent.click(screen.getByRole('button', { name: 'Edit Tea' }));
-    const form = screen.getByRole('dialog', { name: 'Edit product' });
-    const summary = within(form).getByText(/More options: pack size/);
+    const form = screen.getByRole('dialog', { name: 'Edit item' });
+    const summary = within(form).getByText(/More options/);
     const options = summary.closest('details')!;
     fireEvent.click(summary);
-    fireEvent.change(within(form).getByLabelText(/Low-stock alert/), { target: { value: '' } });
+    fireEvent.change(within(form).getByLabelText(/Low stock alert/), { target: { value: '' } });
     fireEvent.click(summary);
     expect(options.open).toBe(false);
-    fireEvent.click(within(form).getByRole('button', { name: 'Save Changes' }));
+    fireEvent.click(within(form).getByRole('button', { name: 'Save changes' }));
     expect((await within(form).findByRole('alert')).textContent).toMatch(
       /whole low-stock warning/i
     );
@@ -148,8 +148,8 @@ describe('Stock failure handling', () => {
     const addItem = vi.fn().mockResolvedValue('item-new');
     vi.mocked(useShop).mockReturnValue({ ...vi.mocked(useShop)(), addItem });
     const { unmount } = render(<StockScreen />);
-    fireEvent.click(screen.getByRole('button', { name: 'Add New Item' }));
-    let form = screen.getByRole('dialog', { name: 'Add product' });
+    fireEvent.click(screen.getByRole('button', { name: 'Add item' }));
+    let form = screen.getByRole('dialog', { name: 'Add item' });
     let categoryGroup = within(form).getByRole('group', { name: 'Category' });
     expect(within(categoryGroup).getByRole('button', { name: 'Phones (new)' })).toBeTruthy();
     expect(within(categoryGroup).getByRole('button', { name: 'Power banks' })).toBeTruthy();
@@ -161,12 +161,12 @@ describe('Stock failure handling', () => {
     fireEvent.change(within(form).getByLabelText(/Item Name/i), {
       target: { value: 'Tecno Spark' },
     });
-    fireEvent.change(within(form).getByLabelText(/Selling Price/i), { target: { value: '1200' } });
-    fireEvent.change(within(form).getByLabelText(/Current Stock/i), { target: { value: '2' } });
+    fireEvent.change(within(form).getByLabelText(/Selling price/i), { target: { value: '1200' } });
+    fireEvent.change(within(form).getByLabelText(/Quantity/i), { target: { value: '2' } });
     fireEvent.change(within(form).getByLabelText('IMEI or serial'), {
       target: { value: '356789012345678' },
     });
-    fireEvent.click(within(form).getByRole('button', { name: /Add New Item/i }));
+    fireEvent.click(within(form).getByRole('button', { name: /Add item/i }));
     await waitFor(() =>
       expect(addItem).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -179,8 +179,8 @@ describe('Stock failure handling', () => {
 
     industry.businessType = 'hardware_building';
     render(<StockScreen />);
-    fireEvent.click(screen.getByRole('button', { name: 'Add New Item' }));
-    form = screen.getByRole('dialog', { name: 'Add product' });
+    fireEvent.click(screen.getByRole('button', { name: 'Add item' }));
+    form = screen.getByRole('dialog', { name: 'Add item' });
     categoryGroup = within(form).getByRole('group', { name: 'Category' });
     expect(within(categoryGroup).getByRole('button', { name: 'Cement' })).toBeTruthy();
     expect(within(categoryGroup).getByRole('button', { name: 'Roofing' })).toBeTruthy();
@@ -193,7 +193,7 @@ describe('Stock failure handling', () => {
     restoreItem.mockRejectedValueOnce(new Error('Restore failed'));
     quickRestock.mockRejectedValueOnce(new Error('Restock failed'));
     render(<StockScreen />);
-    fireEvent.click(screen.getByTitle('Add 5 units to stock'));
+    fireEvent.click(screen.getByTitle('Add 5 to stock'));
     await waitFor(() =>
       expect(notify).toHaveBeenCalledWith(
         'Could not restock this item',

@@ -391,9 +391,7 @@ _Recorded with Countup Zambia_`;
         <h1 className="text-2xl font-extrabold tracking-tight text-slate-950 sm:text-3xl">
           Reports
         </h1>
-        <p className="mt-1.5 text-sm leading-relaxed text-slate-500">
-          Understand sales, money received and costs.
-        </p>
+        <p className="mt-1.5 text-sm leading-relaxed text-slate-500">Sales, money and costs.</p>
       </div>
       {/* Top Header: Period selector + Export/Share actions */}
       <div className="flex flex-col items-stretch justify-between gap-3 rounded-2xl border border-slate-200/80 bg-white p-2.5 shadow-[0_4px_18px_rgba(15,23,42,0.035)] lg:flex-row lg:items-center">
@@ -446,7 +444,7 @@ _Recorded with Countup Zambia_`;
           <button
             onClick={() => window.print()}
             className="min-h-[38px] px-3 py-1.5 rounded-xl text-xs font-bold bg-emerald-800 text-white hover:bg-emerald-900 transition-colors flex items-center space-x-1"
-            title="Print or save this report as a PDF"
+            title="Print or save PDF"
           >
             <Printer className="w-3.5 h-3.5" />
             <span>{t.printReport}</span>
@@ -484,7 +482,7 @@ _Recorded with Countup Zambia_`;
           </p>
         </div>
         <div className="min-w-0 rounded-2xl border border-slate-200/80 bg-white p-3.5 shadow-[0_4px_18px_rgba(15,23,42,0.035)]">
-          <dt className="text-xs font-semibold text-slate-600">Estimated net profit</dt>
+          <dt className="text-xs font-semibold text-slate-600">Net profit</dt>
           <dd className="mt-1 break-words text-xl font-extrabold tabular-nums tracking-tight text-slate-950 sm:text-2xl">
             {filteredSales.length > 0 && ledger.missingCostRevenue === ledger.sales
               ? 'Not available'
@@ -504,24 +502,24 @@ _Recorded with Countup Zambia_`;
           <p className="mt-1 text-[11px] text-slate-500">Sales and repayments recorded</p>
         </div>
         <div className="min-w-0 rounded-2xl border border-slate-200/80 bg-white p-3.5 shadow-[0_4px_18px_rgba(15,23,42,0.035)]">
-          <dt className="text-xs font-semibold text-slate-600">Mobile Money received</dt>
+          <dt className="text-xs font-semibold text-slate-600">MoMo received</dt>
           <dd className="mt-1 break-words text-xl font-extrabold tabular-nums tracking-tight text-slate-950 sm:text-2xl">
             {formatKwacha(totalMomoInWallet)}
           </dd>
-          <p className="mt-1 text-[11px] text-slate-500">Recorded manually; not a wallet balance</p>
+          <p className="mt-1 text-[11px] text-slate-500">Recorded by you</p>
         </div>
         <div className="col-span-2 min-w-0 rounded-2xl border border-amber-200/80 bg-amber-50/50 p-3.5 shadow-[0_4px_18px_rgba(15,23,42,0.035)] lg:col-span-1">
           <dt className="text-xs font-semibold text-amber-900/80">Outstanding credit</dt>
           <dd className="mt-1 break-words text-xl font-extrabold tabular-nums tracking-tight text-amber-800 sm:text-2xl">
             {formatKwacha(ledger.outstanding)}
           </dd>
-          <p className="mt-1 text-[11px] text-amber-900/70">Current customer balances</p>
+          <p className="mt-1 text-[11px] text-amber-900/70">Customer balances</p>
         </div>
       </dl>
 
       <details className="rounded-2xl border border-slate-200/80 bg-white px-4 shadow-[0_4px_18px_rgba(15,23,42,0.035)]">
         <summary className="min-h-[44px] cursor-pointer py-3 text-sm font-bold text-slate-900">
-          More insights: business health and sales trend
+          More insights
         </summary>
         <div className="grid grid-cols-1 lg:grid-cols-5 gap-3">
           {/* Health score card */}
@@ -529,7 +527,7 @@ _Recorded with Countup Zambia_`;
             <div className="flex items-center justify-between mb-3">
               <div className="flex items-center space-x-1.5">
                 <Activity className="w-4 h-4 text-emerald-700" />
-                <h3 className="font-bold text-sm text-slate-900">Business Health</h3>
+                <h3 className="font-bold text-sm text-slate-900">Business health</h3>
               </div>
               <span
                 className={`text-[11px] font-bold px-2 py-0.5 rounded-full ${healthMeta.bg} ${healthMeta.text}`}
@@ -594,7 +592,7 @@ _Recorded with Countup Zambia_`;
             <div className="flex items-center justify-between mb-1">
               <h3 className="font-bold text-sm text-slate-900 flex items-center space-x-1.5">
                 <TrendingUp className="w-4 h-4 text-emerald-700" />
-                <span>Sales &amp; Profit Trend</span>
+                <span>Sales and profit</span>
               </h3>
               <div className="flex flex-wrap items-center justify-end gap-x-3 gap-y-1 text-[11px] text-slate-500">
                 <span
@@ -617,11 +615,9 @@ _Recorded with Countup Zambia_`;
       </details>
 
       <details className="bg-white rounded-2xl border border-slate-200 p-4 shadow-[0_4px_18px_rgba(15,23,42,0.035)]">
-        <summary className="cursor-pointer text-sm font-bold text-slate-900">
-          Day-by-day totals
-        </summary>
+        <summary className="cursor-pointer text-sm font-bold text-slate-900">Daily totals</summary>
         <p className="text-xs text-slate-500 mt-2">
-          Sales include credit; money received includes repayments but not credit sales.
+          Sales include credit. Received excludes credit sales.
         </p>
         {dailyRows.length === 0 ? (
           <p className="text-xs text-slate-500 mt-3">No activity yet.</p>
@@ -689,7 +685,7 @@ _Recorded with Countup Zambia_`;
         <div className="bg-amber-50/70 border border-amber-200/90 rounded-2xl p-3.5 shadow-[0_4px_18px_rgba(15,23,42,0.035)] flex items-center justify-between">
           <div>
             <span className="text-[11px] font-bold uppercase tracking-wider text-amber-900">
-              New Credit Given Out
+              New credit
             </span>
             <p className="text-xl font-black text-amber-950 mt-0.5 tabular-nums">
               K{' '}
@@ -699,13 +695,13 @@ _Recorded with Countup Zambia_`;
               })}
             </p>
           </div>
-          <span className="text-xs font-semibold text-amber-800">Added to Credit Book</span>
+          <span className="text-xs font-semibold text-amber-800">In Credit book</span>
         </div>
 
         <div className="bg-rose-50/70 border border-rose-200/90 rounded-2xl p-3.5 shadow-[0_4px_18px_rgba(15,23,42,0.035)] flex items-center justify-between">
           <div>
             <span className="text-[11px] font-bold uppercase tracking-wider text-rose-900">
-              Recorded Expenses
+              Expenses
             </span>
             <p className="text-xl font-black text-rose-950 mt-0.5 tabular-nums">
               K{' '}
@@ -720,7 +716,7 @@ _Recorded with Countup Zambia_`;
               onClick={() => setIsExpenseModalOpen(true)}
               className="text-xs font-bold text-rose-800 hover:text-rose-950 underline"
             >
-              + Record Expense
+              Record expense
             </button>
           )}
         </div>
@@ -735,13 +731,11 @@ _Recorded with Countup Zambia_`;
               <ShoppingBag className="w-4 h-4 text-emerald-700" />
               <span>{t.topSelling}</span>
             </h3>
-            <span className="text-xs text-slate-400">By quantity</span>
+            <span className="text-xs text-slate-400">By qty</span>
           </div>
 
           {topSellingItems.length === 0 ? (
-            <p className="text-xs text-slate-400 py-6 text-center">
-              No items sold in this period yet.
-            </p>
+            <p className="text-xs text-slate-400 py-6 text-center">No items sold yet.</p>
           ) : (
             <div className="divide-y divide-slate-100">
               {topSellingItems.map((item, idx) => (
@@ -771,7 +765,7 @@ _Recorded with Countup Zambia_`;
           <div className="flex items-center justify-between pb-2 border-b border-slate-100">
             <h3 className="font-bold text-sm text-slate-900 flex items-center space-x-1.5">
               <ShoppingBag className="w-4 h-4 text-emerald-700" />
-              <span>Sales ledger</span>
+              <span>Sales</span>
             </h3>
             <span className="text-[11px] font-semibold text-slate-500">
               {filteredSales.length} {filteredSales.length === 1 ? 'sale' : 'sales'}
@@ -779,9 +773,7 @@ _Recorded with Countup Zambia_`;
           </div>
 
           {filteredSales.length === 0 ? (
-            <p className="text-xs text-slate-400 py-6 text-center">
-              No sales recorded in {periodLabel.toLowerCase()}. Record one from the Sell tab.
-            </p>
+            <p className="text-xs text-slate-400 py-6 text-center">No sales yet.</p>
           ) : (
             <div className="divide-y divide-slate-100 max-h-80 overflow-y-auto pr-1">
               {filteredSales.map((sale) => {
@@ -845,7 +837,7 @@ _Recorded with Countup Zambia_`;
                             Undo sale
                           </button>
                         ) : (
-                          <span className="text-[10px] text-slate-300">Past day</span>
+                          <span className="text-[10px] text-slate-300">Older</span>
                         ))}
                     </div>
                   </div>
@@ -867,15 +859,13 @@ _Recorded with Countup Zambia_`;
                 onClick={() => setIsExpenseModalOpen(true)}
                 className="text-xs font-bold text-emerald-800 hover:text-emerald-950"
               >
-                + Add
+                Add expense
               </button>
             )}
           </div>
 
           {filteredExpenses.length === 0 ? (
-            <p className="text-xs text-slate-400 py-6 text-center">
-              No expenses recorded in this period.
-            </p>
+            <p className="text-xs text-slate-400 py-6 text-center">No expenses yet.</p>
           ) : (
             <div className="divide-y divide-slate-100 max-h-72 overflow-y-auto pr-1">
               {filteredExpenses.map((expense) => (

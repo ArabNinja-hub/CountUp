@@ -65,6 +65,7 @@ export const CustomerEditor: React.FC<{ customer: Customer; onClose: () => void 
           <input
             value={phone}
             inputMode="tel"
+            placeholder="e.g. 0977123456"
             onChange={(e) => setPhone(sanitizePhoneInput(e.target.value))}
             className="mt-1 w-full border border-slate-300 rounded-xl p-3 text-sm"
           />

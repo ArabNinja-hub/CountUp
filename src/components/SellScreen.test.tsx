@@ -102,14 +102,14 @@ describe('Sell screen', () => {
     fireEvent.click(within(checkout).getByRole('button', { name: 'Increase Sugar quantity' }));
     fireEvent.click(within(checkout).getByRole('button', { name: 'Mobile Money' }));
     fireEvent.click(within(checkout).getByRole('button', { name: 'MTN MoMo' }));
-    fireEvent.click(within(checkout).getByText('More details (optional)'));
-    fireEvent.change(within(checkout).getByLabelText('Mobile Money reference'), {
+    fireEvent.click(within(checkout).getByText('More details'));
+    fireEvent.change(within(checkout).getByLabelText('MoMo reference'), {
       target: { value: 'ref-123' },
     });
     fireEvent.change(within(checkout).getByLabelText('Sale note'), {
       target: { value: 'Delivery' },
     });
-    const save = within(checkout).getByRole('button', { name: /Save Sale/ });
+    const save = within(checkout).getByRole('button', { name: /Save sale/ });
     fireEvent.click(save);
     fireEvent.click(save);
     await waitFor(() => expect(recordSale).toHaveBeenCalledTimes(1));
@@ -122,7 +122,7 @@ describe('Sell screen', () => {
         note: 'Delivery',
       })
     );
-    await waitFor(() => expect(screen.getByText('Sale Recorded!')).toBeTruthy());
+    await waitFor(() => expect(screen.getByText('Sale saved!')).toBeTruthy());
   });
 
   it('records cash tendered and returns the calculated change in the receipt', async () => {
@@ -141,8 +141,8 @@ describe('Sell screen', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Review sale' }));
     const checkout = within(document.getElementById('mobile-checkout')!);
     fireEvent.change(checkout.getByLabelText('Cash given'), { target: { value: '5' } });
-    expect(checkout.getByText('Change to return').parentElement?.textContent).toContain('K 2.50');
-    fireEvent.click(checkout.getByRole('button', { name: /Save Sale/ }));
+    expect(checkout.getByText('Change').parentElement?.textContent).toContain('K 2.50');
+    fireEvent.click(checkout.getByRole('button', { name: /Save sale/ }));
     await waitFor(() => expect(recordSale).toHaveBeenCalledOnce());
     expect(recordSale).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -166,16 +166,16 @@ describe('Sell screen', () => {
     const checkout = within(document.getElementById('mobile-checkout')!);
     fireEvent.change(checkout.getByLabelText('Cash given'), { target: { value: '2' } });
     expect(checkout.getByText(/Cash received must cover the sale total/)).toBeTruthy();
-    fireEvent.click(checkout.getByRole('button', { name: /Save Sale/ }));
+    fireEvent.click(checkout.getByRole('button', { name: /Save sale/ }));
     expect(recordSale).not.toHaveBeenCalled();
   });
 
   it('includes repayments in the received-today summary and does not invent profit for unknown costs', () => {
     render(<SellScreen onOpenPlan={vi.fn()} onGoToStock={vi.fn()} />);
-    const received = screen.getByText('Received, including repayments').parentElement!;
+    const received = screen.getByText('Includes repayments').parentElement!;
     expect(within(received).getByText('K 2.00')).toBeTruthy();
     fireEvent.click(screen.getByText('Sugar'));
     expect(screen.getByText('Profit on known costs')).toBeTruthy();
-    expect(screen.getByText(/Profit excludes K 2.50 in sales with unknown cost/)).toBeTruthy();
+    expect(screen.getByText(/Excludes K 2.50 with unknown cost/)).toBeTruthy();
   });
 });

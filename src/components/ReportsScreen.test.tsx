@@ -86,7 +86,7 @@ describe('Reports ledger summaries', () => {
     } as unknown as ReturnType<typeof useShop>);
 
     render(<ReportsScreen />);
-    fireEvent.click(screen.getByText('Day-by-day totals'));
+    fireEvent.click(screen.getByText('Daily totals'));
     expect(
       screen.getByText(/Cash sale K 40\.00 · MoMo sale K 30\.00 · Credit K 50\.00/)
     ).toBeTruthy();
