@@ -68,11 +68,10 @@ export const StockTools: React.FC<{
         <section className="rounded-2xl border border-amber-300 bg-amber-50 p-4 space-y-3">
           <h3 className="text-sm font-bold text-amber-950 flex items-center gap-2">
             <AlertTriangle className="w-4 h-4" />
-            Stock recount needed
+            Recount needed
           </h3>
           <p className="text-xs text-amber-900">
-            Stock changed on another device. Count the actual stock and use Adjust stock before
-            marking each notice reviewed. Sales were kept.
+            Stock changed on another device. Count it and adjust stock. Sales were kept.
           </p>
           {openConflicts.map((conflict) => (
             <div key={conflict.id} className="flex flex-wrap items-center gap-2 text-xs">
@@ -110,16 +109,13 @@ export const StockTools: React.FC<{
         >
           <span className="flex items-center gap-2">
             <History className="w-4 h-4 text-emerald-700" />
-            Stock movement history
+            Stock history
           </span>
           <span className="text-xs text-emerald-700">{showHistory ? 'Hide' : 'Show'}</span>
         </button>
         {showHistory &&
           (stockMovements.length === 0 ? (
-            <p className="text-xs text-slate-500 mt-3">
-              New stock changes and imported history will appear here. Earlier CountUp changes were
-              not recorded.
-            </p>
+            <p className="text-xs text-slate-500 mt-3">Stock changes will show here.</p>
           ) : (
             <ul className="divide-y divide-slate-100 mt-2 max-h-80 overflow-y-auto">
               {stockMovements
@@ -179,7 +175,7 @@ export const StockTools: React.FC<{
               </button>
             </div>
             <label className="block text-xs font-bold text-slate-700">
-              Adjustment
+              Action
               <select
                 value={mode}
                 onChange={(e) => setMode(e.target.value as typeof mode)}
@@ -187,7 +183,7 @@ export const StockTools: React.FC<{
               >
                 <option value="add">Add stock</option>
                 <option value="subtract">Remove stock</option>
-                <option value="set">Set to physical count</option>
+                <option value="set">Set count</option>
               </select>
             </label>
             <label className="block text-xs font-bold text-slate-700">
@@ -201,12 +197,12 @@ export const StockTools: React.FC<{
               />
             </label>
             <label className="block text-xs font-bold text-slate-700">
-              Reason (optional)
+              Reason
               <input
                 value={reason}
                 onChange={(e) => setReason(e.target.value)}
                 maxLength={200}
-                placeholder="e.g. delivery or damaged goods"
+                placeholder="e.g. Delivery"
                 className="mt-1 w-full border border-slate-300 rounded-xl p-3 text-sm"
               />
             </label>

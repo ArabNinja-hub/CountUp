@@ -85,7 +85,7 @@ describe('Action-first home', () => {
       pendingSyncCount: 0,
     } as unknown as ReturnType<typeof useShop>);
     render(<HomeScreen onAddProduct={addProduct} onOpenHelp={help} />);
-    expect(screen.getByText('Add your first product')).toBeTruthy();
+    expect(screen.getByText('Add your first item')).toBeTruthy();
     expect(screen.getByText('Sales', { selector: 'p' }).nextElementSibling?.textContent).toBe(
       'K 0.00'
     );
@@ -96,7 +96,7 @@ describe('Action-first home', () => {
       screen.getByText('Credit outstanding').parentElement?.nextElementSibling?.textContent
     ).toBe('K 0.00');
     expect(screen.getByText('Gross profit').nextElementSibling?.textContent).toBe('K 0.00');
-    fireEvent.click(screen.getByRole('button', { name: 'Add product' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Add item' }));
     expect(addProduct).toHaveBeenCalledOnce();
     fireEvent.click(screen.getByRole('button', { name: /Record a sale/ }));
     expect(setActiveTab).toHaveBeenCalledWith('sell');
@@ -104,7 +104,7 @@ describe('Action-first home', () => {
     expect(setActiveTab).toHaveBeenCalledWith('credit');
     fireEvent.click(screen.getByRole('button', { name: /View reports/ }));
     expect(setActiveTab).toHaveBeenCalledWith('reports');
-    fireEvent.click(screen.getByRole('button', { name: /Open the guide/ }));
+    fireEvent.click(screen.getByRole('button', { name: /Open help guide/ }));
     expect(help).toHaveBeenCalledOnce();
   });
 });

@@ -651,7 +651,7 @@ export const StockScreen: React.FC<{ initialAdd?: boolean; onConsumedInitialAdd?
           <div
             role="dialog"
             aria-modal="true"
-            aria-label={editingItem ? 'Edit product' : 'Add product'}
+            aria-label={editingItem ? 'Edit item' : 'Add item'}
             className="bg-white rounded-3xl p-5 sm:p-6 max-w-md w-full max-h-[90vh] overflow-y-auto shadow-2xl border border-slate-200 animate-in fade-in zoom-in-95"
           >
             <div className="flex items-center justify-between pb-3 border-b border-slate-100">

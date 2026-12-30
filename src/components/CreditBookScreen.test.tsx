@@ -71,7 +71,7 @@ describe('Credit customer entry', () => {
     fireEvent.change(screen.getByPlaceholderText('e.g. Ba Bwalya, Mrs. Phiri'), {
       target: { value: 'Mwamba' },
     });
-    const form = screen.getByRole('button', { name: 'Save Customer' }).closest('form')!;
+    const form = screen.getByRole('button', { name: 'Save customer' }).closest('form')!;
     fireEvent.submit(form);
     fireEvent.submit(form);
     expect(addCustomer).toHaveBeenCalledTimes(1);
@@ -79,6 +79,6 @@ describe('Credit customer entry', () => {
       rejectSave(new Error('Storage full'));
     });
     expect(screen.getByRole('alert').textContent).toBe('Storage full');
-    expect(screen.getByRole('button', { name: 'Save Customer' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Save customer' })).toBeTruthy();
   });
 });

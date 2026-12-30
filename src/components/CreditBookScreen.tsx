@@ -241,9 +241,7 @@ export const CreditBookScreen: React.FC = () => {
           <h1 className="text-2xl font-extrabold tracking-tight text-slate-950 sm:text-3xl">
             Credit book
           </h1>
-          <p className="mt-1.5 text-sm leading-relaxed text-slate-500">
-            Track balances, credit sales and repayments.
-          </p>
+          <p className="mt-1.5 text-sm leading-relaxed text-slate-500">Track who owes you.</p>
         </div>
         {!readOnly && (
           <button
@@ -271,11 +269,10 @@ export const CreditBookScreen: React.FC = () => {
           </div>
           <div className="text-left sm:text-right">
             <p className="text-xs font-bold text-amber-700">
-              {owingCustomerCount}{' '}
-              {owingCustomerCount === 1 ? 'customer owes' : 'customers owe you'}
+              {owingCustomerCount} {owingCustomerCount === 1 ? 'customer owes' : 'customers owe'}
             </p>
             <p className="text-[11px] font-medium text-slate-500">
-              {customers.filter((customer) => customer.totalOwed === 0).length} cleared
+              {customers.filter((customer) => customer.totalOwed === 0).length} paid
             </p>
           </div>
         </div>
@@ -292,7 +289,7 @@ export const CreditBookScreen: React.FC = () => {
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Search customer by name or phone..."
+                placeholder="Search customers"
                 className="w-full bg-slate-50 border border-slate-200 rounded-xl pl-9 pr-8 py-2 text-xs text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-700 focus:bg-white"
               />
               {searchQuery && (
@@ -309,10 +306,8 @@ export const CreditBookScreen: React.FC = () => {
           {sortedCustomers.length === 0 ? (
             <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-10 text-center shadow-[0_4px_18px_rgba(15,23,42,0.035)]">
               <BookUser className="mx-auto mb-2 h-12 w-12 text-slate-300" />
-              <p className="text-sm font-bold text-slate-800">No customers found</p>
-              <p className="mt-0.5 text-xs text-slate-400">
-                Add customers when recording credit sales
-              </p>
+              <p className="text-sm font-bold text-slate-800">No customers yet</p>
+              <p className="mt-0.5 text-xs text-slate-400">Add a customer to start.</p>
               {!readOnly && (
                 <button
                   onClick={() => {
@@ -398,7 +393,7 @@ export const CreditBookScreen: React.FC = () => {
                             owesMoney ? 'text-amber-700' : 'text-emerald-700'
                           }`}
                         >
-                          {owesMoney ? 'owes you' : 'cleared'}
+                          {owesMoney ? 'owes you' : 'paid'}
                         </span>
                       </div>
                     </div>
@@ -411,7 +406,7 @@ export const CreditBookScreen: React.FC = () => {
                             handleOpenReminder(customer);
                           }}
                           className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700 transition-colors hover:bg-emerald-100"
-                          title="Send WhatsApp Reminder"
+                          title="Send reminder"
                           aria-label={`Send ${customer.name} a WhatsApp reminder`}
                         >
                           <MessageSquare className="h-4 w-4" />
@@ -456,7 +451,7 @@ export const CreditBookScreen: React.FC = () => {
                   </h3>
                   <p className="text-xs text-slate-500 font-mono flex items-center space-x-1">
                     <Phone className="w-3 h-3 text-slate-400" />
-                    <span>{activeCustomer.phone || 'No phone number saved'}</span>
+                    <span>{activeCustomer.phone || 'No phone'}</span>
                   </p>
                   {activeCustomer.notes && (
                     <p className="text-xs text-slate-500 mt-1">{activeCustomer.notes}</p>
@@ -504,7 +499,7 @@ export const CreditBookScreen: React.FC = () => {
               <div className="flex items-center justify-between rounded-2xl border border-amber-200/80 bg-amber-50/60 p-3.5">
                 <div>
                   <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
-                    Current Balance Due
+                    Balance due
                   </span>
                   <p className="text-2xl font-black text-amber-950 tabular-nums">
                     {formatKwacha(activeCustomer.totalOwed)}
@@ -515,7 +510,7 @@ export const CreditBookScreen: React.FC = () => {
                   <span
                     className={`text-xs font-bold ${activeCustomer.totalOwed > 0 ? 'text-amber-800' : 'text-emerald-700'}`}
                   >
-                    {activeCustomer.totalOwed > 0 ? 'Outstanding Debt' : 'Fully Paid Up'}
+                    {activeCustomer.totalOwed > 0 ? 'Owes' : 'Paid'}
                   </span>
                 </div>
               </div>
@@ -524,13 +519,11 @@ export const CreditBookScreen: React.FC = () => {
               <div>
                 <h4 className="text-xs font-bold uppercase tracking-wider text-slate-500 mb-2 flex items-center space-x-1">
                   <Receipt className="w-3.5 h-3.5 text-slate-400" />
-                  <span>Statement History</span>
+                  <span>History</span>
                 </h4>
 
                 {getCustomerTransactions(activeCustomer.id).length === 0 ? (
-                  <p className="text-xs text-slate-400 py-6 text-center">
-                    No transactions recorded for this customer yet.
-                  </p>
+                  <p className="text-xs text-slate-400 py-6 text-center">No activity yet.</p>
                 ) : (
                   <div className="divide-y divide-slate-100 max-h-80 overflow-y-auto pr-1">
                     {getCustomerTransactions(activeCustomer.id).map((tx) => (
@@ -544,7 +537,7 @@ export const CreditBookScreen: React.FC = () => {
                                   : 'bg-emerald-100 text-emerald-800'
                               }`}
                             >
-                              {tx.type === 'sale' ? 'Bought on Credit' : 'Payment Received'}
+                              {tx.type === 'sale' ? 'Credit sale' : 'Payment'}
                             </span>
                             <span className="text-slate-400 text-[11px]">
                               {new Date(tx.date).toLocaleDateString()}
@@ -552,7 +545,7 @@ export const CreditBookScreen: React.FC = () => {
                           </div>
                           <p className="text-slate-600 mt-1">{tx.details}</p>
                           <p className="text-slate-400 mt-0.5">
-                            Balance after: {formatKwacha(tx.runningBalance)}
+                            Balance {formatKwacha(tx.runningBalance)}
                           </p>
                         </div>
                         <span
@@ -572,7 +565,7 @@ export const CreditBookScreen: React.FC = () => {
             </div>
           ) : (
             <div className="bg-white rounded-2xl border border-slate-200/90 p-8 text-center text-slate-400">
-              Select a customer to view their complete credit statement.
+              Choose a customer to see their history.
             </div>
           )}
         </div>
@@ -601,16 +594,14 @@ export const CreditBookScreen: React.FC = () => {
             <div className="my-3 p-3 bg-amber-50 rounded-xl border border-amber-200">
               <p className="text-xs text-amber-900 font-bold">{paymentModalCustomer.name}</p>
               <p className="text-sm font-black text-amber-950 tabular-nums">
-                Current debt: {formatKwacha(paymentModalCustomer.totalOwed)}
+                Owes {formatKwacha(paymentModalCustomer.totalOwed)}
               </p>
             </div>
 
             <form onSubmit={handlePaymentSubmit} className="space-y-3">
               <div>
                 <div className="flex items-center justify-between mb-1">
-                  <label className="block text-xs font-bold text-slate-700">
-                    Amount received (K) *
-                  </label>
+                  <label className="block text-xs font-bold text-slate-700">Amount paid</label>
                   <button
                     type="button"
                     onClick={() => {
@@ -619,7 +610,7 @@ export const CreditBookScreen: React.FC = () => {
                     }}
                     className="text-[10px] font-bold text-emerald-800 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 rounded-md px-1.5 py-0.5"
                   >
-                    Full balance
+                    Pay all
                   </button>
                 </div>
                 <input
@@ -645,9 +636,9 @@ export const CreditBookScreen: React.FC = () => {
                   );
                   return (
                     <p className="text-[11px] mt-1 font-semibold text-slate-600">
-                      After this payment:{' '}
+                      Left:{' '}
                       <span className={left > 0 ? 'text-amber-800' : 'text-emerald-700'}>
-                        {left > 0 ? `${formatKwacha(left)} still owed` : 'account cleared'}
+                        {left > 0 ? `${formatKwacha(left)} left` : 'paid'}
                       </span>
                     </p>
                   );
@@ -655,9 +646,7 @@ export const CreditBookScreen: React.FC = () => {
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">
-                  How did they pay?
-                </label>
+                <label className="block text-xs font-bold text-slate-700 mb-1">Paid by</label>
                 <div className="flex flex-wrap gap-1.5 mb-2">
                   {(
                     [
@@ -676,12 +665,10 @@ export const CreditBookScreen: React.FC = () => {
                     </button>
                   ))}
                 </div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">
-                  Note (optional)
-                </label>
+                <label className="block text-xs font-bold text-slate-700 mb-1">Note</label>
                 <input
                   type="text"
-                  placeholder="e.g. Paid cash at kiosk"
+                  placeholder="e.g. Paid at shop"
                   value={paymentNote}
                   onChange={(e) => setPaymentNote(e.target.value)}
                   className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-700 focus:bg-white"
@@ -731,12 +718,9 @@ export const CreditBookScreen: React.FC = () => {
                   <MessageSquare className="w-4 h-4" />
                 </div>
                 <div>
-                  <h3 className="font-extrabold text-sm text-slate-900">
-                    WhatsApp Credit Reminder
-                  </h3>
+                  <h3 className="font-extrabold text-sm text-slate-900">WhatsApp reminder</h3>
                   <p className="text-[11px] text-slate-400">
-                    For {reminderCustomer.name} ({formatKwachaCompact(reminderCustomer.totalOwed)}{' '}
-                    owed)
+                    {reminderCustomer.name} · {formatKwachaCompact(reminderCustomer.totalOwed)} owed
                   </p>
                 </div>
               </div>
@@ -749,9 +733,7 @@ export const CreditBookScreen: React.FC = () => {
             </div>
 
             <div className="my-3">
-              <label className="block text-xs font-bold text-slate-700 mb-1">
-                Polite Message (You can edit before sending):
-              </label>
+              <label className="block text-xs font-bold text-slate-700 mb-1">Message</label>
               <textarea
                 rows={4}
                 value={customReminderText}
@@ -804,9 +786,7 @@ export const CreditBookScreen: React.FC = () => {
 
             <form onSubmit={handleAddCustomerSubmit} className="space-y-3.5 mt-4">
               <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">
-                  Customer Full Name *
-                </label>
+                <label className="block text-xs font-bold text-slate-700 mb-1">Name</label>
                 <input
                   type="text"
                   required
@@ -818,9 +798,7 @@ export const CreditBookScreen: React.FC = () => {
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">
-                  Phone Number (For WhatsApp reminders)
-                </label>
+                <label className="block text-xs font-bold text-slate-700 mb-1">Phone</label>
                 <input
                   type="tel"
                   placeholder="e.g. 0977 123 456"
@@ -853,7 +831,7 @@ export const CreditBookScreen: React.FC = () => {
                   disabled={isCustomerSaving}
                   className="flex-1 min-h-[44px] bg-emerald-800 hover:bg-emerald-900 text-white font-bold text-xs py-2.5 rounded-xl shadow-[0_4px_18px_rgba(15,23,42,0.035)] transition-colors disabled:opacity-50"
                 >
-                  {isCustomerSaving ? 'Saving…' : 'Save Customer'}
+                  {isCustomerSaving ? 'Saving…' : 'Save customer'}
                 </button>
               </div>
             </form>
