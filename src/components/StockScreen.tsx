@@ -19,6 +19,21 @@ import { formatKwacha, sanitizeIntegerInput, sanitizeMoneyInput } from '../utils
 import { parseKwachaToNgwee } from '../utils/money';
 import { StockTools } from './StockTools';
 import { stockCopy } from '../i18n/screenText';
+import {
+  businessEntryCopy,
+  entryCategoryLabel,
+  entryDetailsEntries,
+  entryFieldCopy,
+  entryFieldOptionLabel,
+} from '../i18n/businessEntryText';
+import {
+  ENTRY_CATEGORY_MAX_LENGTH,
+  getBusinessEntryConfig,
+  normalizeEntryCategory,
+  normalizeEntryDetails,
+  type EntryCategoryId,
+} from '../../shared/businessEntryTypes';
+import { useIndustry } from '../services/industryStore';
 import { productVisual } from '../utils/productVisual';
 
 export const StockScreen: React.FC<{ initialAdd?: boolean; onConsumedInitialAdd?: () => void }> = ({
@@ -26,6 +41,7 @@ export const StockScreen: React.FC<{ initialAdd?: boolean; onConsumedInitialAdd?
   onConsumedInitialAdd,
 }) => {
   const {
+    shop,
     items,
     archivedItems,
     addItem,
@@ -40,6 +56,10 @@ export const StockScreen: React.FC<{ initialAdd?: boolean; onConsumedInitialAdd?
   const readOnly = subscription ? subscription.canRecordSales === false : false;
   const { notify } = useToast();
   const s = stockCopy[language] ?? stockCopy.en;
+  const { businessType } = useIndustry(shop?.id);
+  const entryConfig = getBusinessEntryConfig(businessType);
+  const entryCopy = businessEntryCopy[language] ?? businessEntryCopy.en;
+  const presetCategories = entryConfig.categories.filter((id) => id !== 'other');
 
   const [searchQuery, setSearchQuery] = useState('');
   const [activeSubTab, setActiveSubTab] = useState<'all' | 'low' | 'archived'>('all');
@@ -64,6 +84,9 @@ export const StockScreen: React.FC<{ initialAdd?: boolean; onConsumedInitialAdd?
     quantity: '',
     lowStockThreshold: '0',
   });
+  const [categoryChoice, setCategoryChoice] = useState('');
+  const [customCategory, setCustomCategory] = useState('');
+  const [details, setDetails] = useState<Record<string, string>>({});
 
   // Calculate stock stats
   const totalStockValue = useMemo(() => {
@@ -83,10 +106,15 @@ export const StockScreen: React.FC<{ initialAdd?: boolean; onConsumedInitialAdd?
       activeSubTab === 'archived' ? archivedItems : activeSubTab === 'low' ? lowStockItems : items;
     if (searchQuery.trim()) {
       const q = searchQuery.toLowerCase();
-      result = result.filter((i) => i.name.toLowerCase().includes(q));
+      result = result.filter(
+        (i) =>
+          i.name.toLowerCase().includes(q) ||
+          (i.category ?? '').toLowerCase().includes(q) ||
+          entryCategoryLabel(entryCopy, i.category).toLowerCase().includes(q)
+      );
     }
     return result;
-  }, [items, archivedItems, lowStockItems, activeSubTab, searchQuery]);
+  }, [items, archivedItems, lowStockItems, activeSubTab, searchQuery, entryCopy]);
 
   // Open add modal
   const handleOpenAdd = () => {
@@ -102,6 +130,9 @@ export const StockScreen: React.FC<{ initialAdd?: boolean; onConsumedInitialAdd?
       quantity: '',
       lowStockThreshold: '0',
     });
+    setCategoryChoice(entryConfig.categories.length === 0 ? 'other' : '');
+    setCustomCategory('');
+    setDetails({});
     setIsAddModalOpen(true);
   };
 
@@ -119,6 +150,16 @@ export const StockScreen: React.FC<{ initialAdd?: boolean; onConsumedInitialAdd?
       quantity: item.quantity.toString(),
       lowStockThreshold: item.lowStockThreshold.toString(),
     });
+    const itemCategory = item.category ?? '';
+    const isPreset =
+      itemCategory !== '' &&
+      itemCategory !== 'other' &&
+      entryConfig.categories.includes(itemCategory as EntryCategoryId);
+    setCategoryChoice(
+      isPreset ? itemCategory : itemCategory || entryConfig.categories.length === 0 ? 'other' : ''
+    );
+    setCustomCategory(isPreset ? '' : itemCategory);
+    setDetails(item.details ?? {});
     setIsAddModalOpen(true);
   };
 
@@ -161,12 +202,20 @@ export const StockScreen: React.FC<{ initialAdd?: boolean; onConsumedInitialAdd?
       return;
     }
 
+    const category =
+      entryConfig.categories.length === 0 || categoryChoice === 'other'
+        ? normalizeEntryCategory(customCategory)
+        : normalizeEntryCategory(categoryChoice);
+    const cleanDetails = normalizeEntryDetails(details);
+
     setIsSaving(true);
     try {
       if (editingItem) {
         await updateItem(editingItem.id, {
           name,
           unitLabel: formData.unitLabel.trim(),
+          category,
+          details: cleanDetails,
           buyingPrice: buying,
           buyingPriceKnown: Boolean(formData.buyingPrice.trim()),
           sellingPrice: selling,
@@ -181,6 +230,8 @@ export const StockScreen: React.FC<{ initialAdd?: boolean; onConsumedInitialAdd?
         await addItem({
           name,
           unitLabel: formData.unitLabel.trim(),
+          category,
+          details: cleanDetails,
           buyingPrice: buying,
           buyingPriceKnown: Boolean(formData.buyingPrice.trim()),
           sellingPrice: selling,
@@ -438,6 +489,8 @@ export const StockScreen: React.FC<{ initialAdd?: boolean; onConsumedInitialAdd?
             const isOutOfStock = item.quantity === 0;
             const isLowStock = item.quantity <= item.lowStockThreshold;
             const visual = productVisual(item.name, item.id);
+            const itemCategory = entryCategoryLabel(entryCopy, item.category);
+            const itemDetails = entryDetailsEntries(entryCopy, entryConfig, item.details);
 
             return (
               <div
@@ -492,6 +545,23 @@ export const StockScreen: React.FC<{ initialAdd?: boolean; onConsumedInitialAdd?
                       <p className="mt-0.5 text-[11px] font-semibold text-emerald-700">
                         {s.profitLine((item.sellingPrice - item.buyingPrice).toFixed(2))}
                       </p>
+                    )}
+                    {(itemCategory || itemDetails.length > 0) && (
+                      <div className="mt-1 flex flex-wrap items-center gap-1.5">
+                        {itemCategory && (
+                          <span className="rounded-md border border-emerald-100 bg-emerald-50 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-800">
+                            {entryCopy.categoryRowLabel}: {itemCategory}
+                          </span>
+                        )}
+                        {itemDetails.map((detail) => (
+                          <span
+                            key={detail.id}
+                            className="rounded-md border border-slate-200 bg-slate-50 px-1.5 py-0.5 text-[10px] font-medium text-slate-600"
+                          >
+                            {detail.label}: {detail.value}
+                          </span>
+                        ))}
+                      </div>
                     )}
                   </div>
 
@@ -626,6 +696,137 @@ export const StockScreen: React.FC<{ initialAdd?: boolean; onConsumedInitialAdd?
                   className="mt-1 min-h-[44px] w-full rounded-xl border border-slate-300 bg-slate-50 px-3 text-base font-normal text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-700 focus:bg-white"
                 />
               </label>
+
+              <div className="space-y-2">
+                <p className="text-xs font-bold text-slate-700">{entryCopy.categoryLabel}</p>
+                {presetCategories.length > 0 && (
+                  <div
+                    role="group"
+                    aria-label={entryCopy.categoryLabel}
+                    className="flex flex-wrap gap-1.5"
+                  >
+                    {presetCategories.map((categoryId) => {
+                      const selected = categoryChoice === categoryId;
+                      return (
+                        <button
+                          key={categoryId}
+                          type="button"
+                          aria-pressed={selected}
+                          onClick={() => {
+                            setCategoryChoice(selected ? '' : categoryId);
+                            setCustomCategory('');
+                          }}
+                          className={`min-h-[36px] rounded-lg border px-2.5 text-xs font-semibold transition-colors ${
+                            selected
+                              ? 'border-emerald-700 bg-emerald-50 text-emerald-900'
+                              : 'border-slate-200 bg-slate-50 text-slate-600 hover:border-emerald-200'
+                          }`}
+                        >
+                          {entryCopy.categories[categoryId]}
+                        </button>
+                      );
+                    })}
+                    <button
+                      type="button"
+                      aria-pressed={categoryChoice === 'other'}
+                      onClick={() => {
+                        const next = categoryChoice === 'other' ? '' : 'other';
+                        setCategoryChoice(next);
+                        if (next !== 'other') setCustomCategory('');
+                      }}
+                      className={`min-h-[36px] rounded-lg border px-2.5 text-xs font-semibold transition-colors ${
+                        categoryChoice === 'other'
+                          ? 'border-emerald-700 bg-emerald-50 text-emerald-900'
+                          : 'border-slate-200 bg-slate-50 text-slate-600 hover:border-emerald-200'
+                      }`}
+                    >
+                      {entryCopy.otherCategory}
+                    </button>
+                  </div>
+                )}
+                {(entryConfig.categories.length === 0 || categoryChoice === 'other') && (
+                  <label className="block text-xs font-bold text-slate-700">
+                    {entryCopy.customCategoryLabel}
+                    <input
+                      type="text"
+                      maxLength={ENTRY_CATEGORY_MAX_LENGTH}
+                      autoComplete="off"
+                      value={customCategory}
+                      onChange={(e) => setCustomCategory(e.target.value)}
+                      placeholder={entryCopy.customCategoryPlaceholder}
+                      className="mt-1 min-h-[44px] w-full rounded-xl border border-slate-300 bg-slate-50 px-3 text-base font-normal text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-700 focus:bg-white"
+                    />
+                  </label>
+                )}
+                <p className="text-[11px] font-normal text-slate-500">{entryCopy.categoryHint}</p>
+              </div>
+
+              {entryConfig.fields.length > 0 && (
+                <div className="space-y-2.5 rounded-xl border border-slate-200 bg-slate-50 p-3">
+                  <div>
+                    <p className="text-xs font-bold text-slate-700">
+                      {entryCopy.fieldsSectionLabel}
+                    </p>
+                    <p className="text-[11px] font-normal text-slate-500">{entryCopy.fieldsHint}</p>
+                  </div>
+                  <div className="grid grid-cols-2 gap-3">
+                    {entryConfig.fields.map((spec) => {
+                      const fieldCopy = entryFieldCopy(entryCopy, spec);
+                      if (spec.kind === 'choice') {
+                        const options = spec.options ?? [];
+                        return (
+                          <div key={spec.id} className="col-span-2 space-y-1">
+                            <p className="text-xs font-bold text-slate-700">{fieldCopy.label}</p>
+                            <div
+                              role="group"
+                              aria-label={fieldCopy.label}
+                              className="flex flex-wrap gap-1.5"
+                            >
+                              {options.map((option) => {
+                                const selected = details[spec.id] === option;
+                                return (
+                                  <button
+                                    key={option}
+                                    type="button"
+                                    aria-pressed={selected}
+                                    onClick={() =>
+                                      setDetails({
+                                        ...details,
+                                        [spec.id]: selected ? '' : option,
+                                      })
+                                    }
+                                    className={`min-h-[36px] rounded-lg border px-3 text-xs font-semibold transition-colors ${
+                                      selected
+                                        ? 'border-emerald-700 bg-emerald-50 text-emerald-900'
+                                        : 'border-slate-200 bg-white text-slate-600 hover:border-emerald-200'
+                                    }`}
+                                  >
+                                    {entryFieldOptionLabel(entryCopy, option)}
+                                  </button>
+                                );
+                              })}
+                            </div>
+                          </div>
+                        );
+                      }
+                      return (
+                        <label key={spec.id} className="block text-xs font-bold text-slate-700">
+                          {fieldCopy.label}
+                          <input
+                            type="text"
+                            maxLength={spec.maxLength}
+                            autoComplete="off"
+                            value={details[spec.id] ?? ''}
+                            onChange={(e) => setDetails({ ...details, [spec.id]: e.target.value })}
+                            placeholder={fieldCopy.placeholder}
+                            className="mt-1 min-h-[44px] w-full rounded-xl border border-slate-300 bg-white px-3 text-base font-normal text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-700"
+                          />
+                        </label>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
 
               <div className="grid grid-cols-2 gap-3">
                 <label className="block text-xs font-bold text-slate-700">

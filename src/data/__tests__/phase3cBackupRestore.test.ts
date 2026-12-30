@@ -281,6 +281,8 @@ describe('Phase 3c — import_shop_backup, Hostile Input Validation, Receive-Tim
           buyingPriceKnown: true,
           sellingPrice: 12.5, // K12.5 -> 1250 ngwee via string decimal parser!
           unitLabel: 'loaf',
+          category: 'food_staples',
+          details: { pack_size: '500g', expiry_date: '2027-06' },
           quantity: 8,
           lowStockThreshold: 2,
           isDeleted: false,
@@ -390,13 +392,31 @@ describe('Phase 3c — import_shop_backup, Hostile Input Validation, Receive-Tim
 
     // Verify exact integer ngwee values in PostgreSQL tables
     const bread = await ctx.asUser(owner, (tx) =>
-      tx.query<{ selling_price_ngwee: string; buying_price_ngwee: string }>(
-        `SELECT selling_price_ngwee::text, buying_price_ngwee::text
+      tx.query<{
+        selling_price_ngwee: string;
+        buying_price_ngwee: string;
+        category: string;
+        details: Record<string, string>;
+      }>(
+        `SELECT selling_price_ngwee::text, buying_price_ngwee::text, category, details
            FROM public.items WHERE shop_id = $1 AND id = 'item_bread'`,
         [shopId]
       )
     );
-    expect(bread.rows[0]).toEqual({ selling_price_ngwee: '1250', buying_price_ngwee: '1000' });
+    expect(bread.rows[0]).toEqual({
+      selling_price_ngwee: '1250',
+      buying_price_ngwee: '1000',
+      category: 'food_staples',
+      details: { pack_size: '500g', expiry_date: '2027-06' },
+    });
+
+    const oldSoap = await ctx.asUser(owner, (tx) =>
+      tx.query<{ category: string; details: Record<string, string> }>(
+        `SELECT category, details FROM public.items WHERE shop_id = $1 AND id = 'item_old_soap'`,
+        [shopId]
+      )
+    );
+    expect(oldSoap.rows[0]).toEqual({ category: '', details: {} });
 
     const exp = await ctx.asUser(owner, (tx) =>
       tx.query<{ amount_ngwee: string }>(

@@ -77,6 +77,10 @@ export interface Item {
   buyingPriceKnown?: boolean;
   sellingPrice: number; // in Kwacha
   unitLabel?: string;
+  /** Preset category id for the shop's business type, or text the shop typed. */
+  category?: string;
+  /** Optional type-specific details, keyed by field id. */
+  details?: Record<string, string>;
   /** Existing CountUp soft deletes are treated as reversible archives. */
   isDeleted?: boolean;
   isDemo?: boolean;
