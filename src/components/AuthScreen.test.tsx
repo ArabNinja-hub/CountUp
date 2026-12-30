@@ -6,6 +6,11 @@ import { useShop } from '../context/ShopContext';
 import { translations } from '../i18n/translations';
 import { AuthScreen } from './AuthScreen';
 import { emailAuthCopy } from '../i18n/emailAuthText';
+import {
+  AUTH_TRUST_MESSAGES,
+  REGISTER_ROTATING_MESSAGES,
+  SIGN_IN_ROTATING_MESSAGES,
+} from '../i18n/authMessages';
 
 vi.mock('../context/ShopContext', () => ({ useShop: vi.fn() }));
 vi.mock('./Toast', () => ({ useToast: () => ({ notify: vi.fn() }) }));
@@ -80,11 +85,14 @@ describe('Shop and admin sign in (Supabase SMS OTP + PIN + Recovery)', () => {
     });
 
     render(<AuthScreen onOpenHelp={help} onAdminSignedIn={vi.fn()} />);
-    expect(screen.getByRole('heading', { name: 'Create your shop' })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Take control of your business.' })).toBeTruthy();
 
     fireEvent.click(screen.getByRole('button', { name: 'Help' }));
     expect(help).toHaveBeenCalledOnce();
 
+    fireEvent.change(screen.getByLabelText('Full name'), {
+      target: { value: 'Chanda Bwalya' },
+    });
     fireEvent.change(screen.getByLabelText('Email address'), {
       target: { value: 'bwino@shop.co.zm' },
     });
@@ -114,7 +122,7 @@ describe('Shop and admin sign in (Supabase SMS OTP + PIN + Recovery)', () => {
       expect(signInWithEmailCode).toHaveBeenCalledWith('bwino@shop.co.zm', '123456')
     );
     await waitFor(() =>
-      expect(completeEmailSignupPassword).toHaveBeenCalledWith('bwino-kiosk-pass')
+      expect(completeEmailSignupPassword).toHaveBeenCalledWith('bwino-kiosk-pass', 'Chanda Bwalya')
     );
     expect(completeEmailSignupPassword.mock.invocationCallOrder[0]).toBeGreaterThan(
       signInWithEmailCode.mock.invocationCallOrder[0]
@@ -258,7 +266,7 @@ describe('Shop and admin sign in (Supabase SMS OTP + PIN + Recovery)', () => {
       expect(screen.getByRole('alert').textContent).toMatch(/internet connection/)
     );
     fireEvent.click(screen.getByRole('button', { name: 'Back to shop sign in' }));
-    expect(screen.getByRole('heading', { name: 'Create your shop' })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Take control of your business.' })).toBeTruthy();
   });
 
   it('opens the requested legal page', () => {
@@ -286,6 +294,9 @@ describe('Shop and admin sign in (Supabase SMS OTP + PIN + Recovery)', () => {
   it('trims PINs and one-time codes to their exact length', async () => {
     registerShopEmailAccount.mockResolvedValueOnce({ needsEmailCode: true });
     render(<AuthScreen onOpenHelp={vi.fn()} onAdminSignedIn={vi.fn()} />);
+    fireEvent.change(screen.getByLabelText('Full name'), {
+      target: { value: 'Chanda Bwalya' },
+    });
     fireEvent.change(screen.getByLabelText('Email address'), {
       target: { value: 'bwino@shop.co.zm' },
     });
@@ -358,6 +369,9 @@ describe('Shop and admin sign in (Supabase SMS OTP + PIN + Recovery)', () => {
       .mockResolvedValueOnce(undefined);
 
     render(<AuthScreen onOpenHelp={vi.fn()} onAdminSignedIn={vi.fn()} />);
+    fireEvent.change(screen.getByLabelText('Full name'), {
+      target: { value: 'Chanda Bwalya' },
+    });
     fireEvent.change(screen.getByLabelText('Email address'), {
       target: { value: 'bwino@shop.co.zm' },
     });
@@ -380,7 +394,7 @@ describe('Shop and admin sign in (Supabase SMS OTP + PIN + Recovery)', () => {
     );
     expect(screen.getByLabelText('6-digit code')).toBeTruthy();
     expect(screen.queryByRole('heading', { name: 'Set up your shop & PIN' })).toBeNull();
-    expect(completeEmailSignupPassword).toHaveBeenCalledWith('bwino-kiosk-pass');
+    expect(completeEmailSignupPassword).toHaveBeenCalledWith('bwino-kiosk-pass', 'Chanda Bwalya');
     expect(signInWithEmailCode).toHaveBeenCalledTimes(1);
 
     fireEvent.click(screen.getByRole('button', { name: 'Verify SMS code' }));
@@ -390,7 +404,10 @@ describe('Shop and admin sign in (Supabase SMS OTP + PIN + Recovery)', () => {
     );
     expect(signInWithEmailCode).toHaveBeenCalledTimes(1);
     expect(completeEmailSignupPassword).toHaveBeenCalledTimes(2);
-    expect(completeEmailSignupPassword).toHaveBeenLastCalledWith('bwino-kiosk-pass');
+    expect(completeEmailSignupPassword).toHaveBeenLastCalledWith(
+      'bwino-kiosk-pass',
+      'Chanda Bwalya'
+    );
   });
 
   it('does not save a sign-up password on normal code sign-in', async () => {
@@ -443,5 +460,164 @@ describe('Shop and admin sign in (Supabase SMS OTP + PIN + Recovery)', () => {
     expect(screen.getByRole('heading', { name: 'Admin sign in' })).toBeTruthy();
     const pills = screen.getAllByRole('button', { name: 'Chinyanja' });
     expect(pills.every((pill) => (pill as HTMLButtonElement).disabled)).toBe(true);
+  });
+});
+
+describe('Redesigned authentication front door', () => {
+  it('shows the sign-in heading, supporting copy, rotating line and honest pricing', () => {
+    render(<AuthScreen onOpenHelp={vi.fn()} onAdminSignedIn={vi.fn()} />);
+    fireEvent.click(screen.getByRole('button', { name: translations.en.logInBtn }));
+
+    expect(screen.getByRole('heading', { name: 'Welcome back.' })).toBeTruthy();
+    expect(screen.getByText(emailAuthCopy.en.subSignInEmail)).toBeTruthy();
+    expect(screen.getByText(SIGN_IN_ROTATING_MESSAGES[0])).toBeTruthy();
+    expect(screen.getAllByText(AUTH_TRUST_MESSAGES.trial).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(AUTH_TRUST_MESSAGES.manualPayments).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(AUTH_TRUST_MESSAGES.recordsRetained).length).toBeGreaterThan(0);
+    expect(screen.getByRole('button', { name: emailAuthCopy.en.googleBtn })).toBeTruthy();
+  });
+
+  it('shows the registration heading, full name, supporting copy and rotating line', () => {
+    render(<AuthScreen onOpenHelp={vi.fn()} onAdminSignedIn={vi.fn()} />);
+
+    expect(screen.getByRole('heading', { name: 'Take control of your business.' })).toBeTruthy();
+    expect(screen.getByText(emailAuthCopy.en.subCreateEmail)).toBeTruthy();
+    expect(screen.getByText(REGISTER_ROTATING_MESSAGES[0])).toBeTruthy();
+    expect(screen.getByLabelText('Full name')).toBeTruthy();
+    expect(screen.getByLabelText('Email address')).toBeTruthy();
+    expect(screen.getByLabelText('Password')).toBeTruthy();
+    expect(screen.getByLabelText('Repeat password')).toBeTruthy();
+    expect(screen.getByRole('button', { name: emailAuthCopy.en.googleBtn })).toBeTruthy();
+  });
+
+  it('requires a full name before creating an account', () => {
+    render(<AuthScreen onOpenHelp={vi.fn()} onAdminSignedIn={vi.fn()} />);
+    const submit = screen.getByRole('button', { name: 'Create account' }) as HTMLButtonElement;
+    expect(submit.disabled).toBe(true);
+
+    fireEvent.change(screen.getByLabelText('Email address'), {
+      target: { value: 'bwino@shop.co.zm' },
+    });
+    fireEvent.change(screen.getByLabelText('Password'), {
+      target: { value: 'bwino-kiosk-pass' },
+    });
+    fireEvent.change(screen.getByLabelText('Repeat password'), {
+      target: { value: 'bwino-kiosk-pass' },
+    });
+    fireEvent.click(screen.getByRole('checkbox'));
+    expect(submit.disabled).toBe(true);
+
+    fireEvent.change(screen.getByLabelText('Full name'), {
+      target: { value: 'Chanda Bwalya' },
+    });
+    expect(submit.disabled).toBe(false);
+    fireEvent.click(submit);
+    expect(registerShopEmailAccount).toHaveBeenCalledWith(
+      'bwino@shop.co.zm',
+      'bwino-kiosk-pass',
+      undefined
+    );
+  });
+
+  it('toggles password visibility without losing the typed value', () => {
+    render(<AuthScreen onOpenHelp={vi.fn()} onAdminSignedIn={vi.fn()} />);
+    const password = screen.getByLabelText('Password') as HTMLInputElement;
+    expect(password.type).toBe('password');
+    fireEvent.click(screen.getAllByRole('button', { name: 'Show password' })[0]);
+    expect(password.type).toBe('text');
+    fireEvent.click(screen.getAllByRole('button', { name: 'Hide password' })[0]);
+    expect(password.type).toBe('password');
+  });
+
+  it('switches between registration and sign-in with the footer links', () => {
+    render(<AuthScreen onOpenHelp={vi.fn()} onAdminSignedIn={vi.fn()} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Sign in' }));
+    expect(screen.getByRole('heading', { name: 'Welcome back.' })).toBeTruthy();
+    expect(screen.queryByLabelText('Full name')).toBeNull();
+
+    fireEvent.click(screen.getByRole('button', { name: emailAuthCopy.en.createAccountLink }));
+    expect(screen.getByRole('heading', { name: 'Take control of your business.' })).toBeTruthy();
+    expect(screen.getByLabelText('Full name')).toBeTruthy();
+  });
+
+  it('uses Google OAuth on both the registration and sign-in screens', () => {
+    signInWithGoogle.mockResolvedValue(undefined);
+    render(<AuthScreen onOpenHelp={vi.fn()} onAdminSignedIn={vi.fn()} />);
+
+    fireEvent.click(screen.getByRole('button', { name: emailAuthCopy.en.googleBtn }));
+    expect(signInWithGoogle).toHaveBeenCalledTimes(1);
+
+    fireEvent.click(screen.getByRole('button', { name: translations.en.logInBtn }));
+    fireEvent.click(screen.getByRole('button', { name: emailAuthCopy.en.googleBtn }));
+    expect(signInWithGoogle).toHaveBeenCalledTimes(2);
+  });
+
+  it('sends a password recovery email from the sign-in screen', async () => {
+    sendShopResetEmail.mockResolvedValueOnce(undefined);
+    render(<AuthScreen onOpenHelp={vi.fn()} onAdminSignedIn={vi.fn()} />);
+    fireEvent.click(screen.getByRole('button', { name: translations.en.logInBtn }));
+    fireEvent.change(screen.getByLabelText('Email address'), {
+      target: { value: 'matero@shop.co.zm' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: emailAuthCopy.en.forgotPassword }));
+
+    expect(screen.getByRole('heading', { name: emailAuthCopy.en.titleForgot })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: emailAuthCopy.en.sendResetLink }));
+    await waitFor(() =>
+      expect(sendShopResetEmail).toHaveBeenCalledWith('matero@shop.co.zm', undefined)
+    );
+    expect(await screen.findByRole('status').then((n) => n.textContent)).toMatch(
+      /Check your email/
+    );
+  });
+
+  it('signs out of the locked shop from the offline unlock screen', async () => {
+    logout.mockResolvedValueOnce(undefined);
+    vi.mocked(useShop).mockReturnValue({
+      shop: { id: 'shop-uuid-1', name: 'Matero Mart', ownerPhone: '+260977123456' },
+      isScreenLocked: true,
+      isOnline: false,
+      t: translations.en,
+      language: 'en',
+      setLanguage: vi.fn(),
+      unlockLocalScreen,
+      logout,
+    } as unknown as ReturnType<typeof useShop>);
+
+    render(<AuthScreen onOpenHelp={vi.fn()} onAdminSignedIn={vi.fn()} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Sign out of this shop' }));
+    await waitFor(() => expect(logout).toHaveBeenCalledOnce());
+  });
+
+  it('never ticks the consent box when the shopkeeper reads the terms or privacy page', () => {
+    render(<AuthScreen onOpenHelp={vi.fn()} onAdminSignedIn={vi.fn()} />);
+
+    // The box names the whole agreement, so a screen-reader user knows exactly
+    // what they are accepting.
+    const consent = screen.getByRole('checkbox', { name: /i agree to/i }) as HTMLInputElement;
+    expect(consent.checked).toBe(false);
+
+    // Opening the legal text must not silently accept on the shopkeeper's behalf.
+    fireEvent.click(screen.getByRole('button', { name: 'Read the terms of service' }));
+    expect(consent.checked).toBe(false);
+    expect(
+      screen.getByRole('tab', { name: 'Terms of Service' }).getAttribute('aria-selected')
+    ).toBe('true');
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+    expect(consent.checked).toBe(false);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Read the privacy policy' }));
+    expect(consent.checked).toBe(false);
+    expect(screen.getByRole('tab', { name: 'Privacy Policy' }).getAttribute('aria-selected')).toBe(
+      'true'
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+
+    // Tapping the sentence still behaves like a label.
+    const sentence = consent.parentElement?.parentElement?.querySelector('p') as HTMLElement;
+    fireEvent.click(sentence);
+    expect(consent.checked).toBe(true);
+    fireEvent.click(sentence);
+    expect(consent.checked).toBe(false);
   });
 });

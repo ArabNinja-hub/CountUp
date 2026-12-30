@@ -27,6 +27,8 @@ interface TurnstileFieldProps {
   resetSignal?: number;
   securityCheck?: string;
   protectedNote?: string;
+  /** Widget colour scheme; the dark auth front door uses 'dark'. */
+  theme?: 'light' | 'dark';
 }
 
 const TURNSTILE_SCRIPT_SRC =
@@ -37,6 +39,7 @@ export const TurnstileField: React.FC<TurnstileFieldProps> = ({
   resetSignal = 0,
   securityCheck = 'Security check',
   protectedNote = 'Protected by SMS one-time verification code',
+  theme = 'light',
 }) => {
   const siteKey = getTurnstileSiteKey();
   const containerRef = useRef<HTMLDivElement>(null);
@@ -58,7 +61,7 @@ export const TurnstileField: React.FC<TurnstileFieldProps> = ({
       containerRef.current.innerHTML = '';
       widgetId = window.turnstile.render(containerRef.current, {
         sitekey: siteKey,
-        theme: 'light',
+        theme,
         callback: (token: string) => {
           if (!cancelled) callbackRef.current(token, true);
         },
@@ -101,12 +104,23 @@ export const TurnstileField: React.FC<TurnstileFieldProps> = ({
         window.turnstile.remove(widgetId);
       }
     };
-  }, [siteKey, resetSignal]);
+  }, [siteKey, resetSignal, theme]);
+
+  const dark = theme === 'dark';
 
   if (!siteKey) {
     return (
-      <div className="flex items-center gap-2 rounded-xl border border-emerald-200/60 bg-emerald-50/50 px-3 py-2.5 text-[11.5px] font-medium text-emerald-900/80">
-        <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-emerald-700" aria-hidden="true" />
+      <div
+        className={`flex items-center gap-2 rounded-xl border px-3 py-2.5 text-[11.5px] font-medium ${
+          dark
+            ? 'border-white/[0.09] bg-white/[0.03] text-[#9bb0cc]'
+            : 'border-emerald-200/60 bg-emerald-50/50 text-emerald-900/80'
+        }`}
+      >
+        <ShieldCheck
+          className={`h-3.5 w-3.5 shrink-0 ${dark ? 'text-[#9cc2f5]' : 'text-emerald-700'}`}
+          aria-hidden="true"
+        />
         <span>{protectedNote}</span>
       </div>
     );
@@ -114,13 +128,19 @@ export const TurnstileField: React.FC<TurnstileFieldProps> = ({
 
   return (
     <div>
-      <p className="mb-2 text-[12.5px] font-semibold tracking-[0.01em] text-slate-700">
+      <p
+        className={`mb-2 text-[12.5px] font-semibold tracking-[0.01em] ${
+          dark ? 'text-[#d5dfed]' : 'text-slate-700'
+        }`}
+      >
         {securityCheck}
       </p>
       <div
         ref={containerRef}
         data-testid="turnstile-widget"
-        className="min-h-[65px] overflow-hidden rounded-xl border border-slate-200/80 bg-slate-50/70 p-1.5"
+        className={`min-h-[65px] overflow-hidden rounded-xl border p-1.5 ${
+          dark ? 'border-white/[0.1] bg-white/[0.04]' : 'border-slate-200/80 bg-slate-50/70'
+        }`}
       />
     </div>
   );

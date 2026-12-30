@@ -16,12 +16,50 @@ export class AuthServiceError extends Error {
 }
 
 /**
+ * Shapes a browser reports when the request never reached Supabase: a dropped
+ * connection, a blocked request, or a server that is not running at all.
+ */
+const NETWORK_FAILURE_HINTS = [
+  'failed to fetch',
+  'fetch failed',
+  'load failed',
+  'networkerror',
+  'network error',
+  'network request failed',
+  'err_connection',
+  'err_network',
+  'econnrefused',
+  'enotfound',
+  'etimedout',
+  'connection refused',
+  'timed out',
+  'timeout',
+];
+
+/**
+ * True when a failure came from the network rather than from what the person
+ * typed. Without this, a dropped connection is reported as "that email and
+ * password do not match", which sends shopkeepers to reset a password that was
+ * never wrong.
+ */
+export function isNetworkAuthError(message: string | null | undefined): boolean {
+  const lower = (message ?? '').trim().toLowerCase();
+  if (!lower) return false;
+  return NETWORK_FAILURE_HINTS.some((hint) => lower.includes(hint));
+}
+
+/** The one plain-words line shown whenever CountUp cannot reach its servers. */
+export const AUTH_UNREACHABLE_MESSAGE =
+  'We could not reach CountUp. Check your internet connection, then try again.';
+
+/**
  * Turns the technical errors Supabase returns into plain words a shopkeeper can
  * act on. A raw string such as "Unable to get SMS provider" must never reach
  * the screen.
  */
 export function friendlySmsSendError(message: string): string {
   const lower = message.toLowerCase();
+  if (isNetworkAuthError(message)) return AUTH_UNREACHABLE_MESSAGE;
   if (lower.includes('captcha') || lower.includes('security check')) {
     return 'The security check expired. Complete it again, then try once more.';
   }
@@ -34,6 +72,7 @@ export function friendlySmsSendError(message: string): string {
 /** Plain words for a wrong or expired SMS code. */
 export function friendlySmsVerifyError(message: string): string {
   const lower = message.toLowerCase();
+  if (isNetworkAuthError(message)) return AUTH_UNREACHABLE_MESSAGE;
   if (lower.includes('rate limit') || lower.includes('too many') || lower.includes('429')) {
     return 'Too many wrong codes. Wait a few minutes, then ask for a new code.';
   }
@@ -46,6 +85,7 @@ export function friendlySmsVerifyError(message: string): string {
  */
 export function friendlyEmailSendError(message: string): string {
   const lower = message.toLowerCase();
+  if (isNetworkAuthError(message)) return AUTH_UNREACHABLE_MESSAGE;
   if (lower.includes('captcha') || lower.includes('security check')) {
     return 'The security check expired. Complete it again, then try once more.';
   }
@@ -61,6 +101,7 @@ export function friendlyEmailSendError(message: string): string {
 /** Plain words for a wrong or expired 6-digit email code. */
 export function friendlyEmailCodeError(message: string): string {
   const lower = message.toLowerCase();
+  if (isNetworkAuthError(message)) return AUTH_UNREACHABLE_MESSAGE;
   if (lower.includes('rate limit') || lower.includes('too many') || lower.includes('429')) {
     return 'Too many wrong codes. Wait a few minutes, then ask for a new code.';
   }
@@ -73,6 +114,7 @@ export function friendlyEmailCodeError(message: string): string {
 /** Plain words for a refused sign-up. */
 export function friendlySignUpError(message: string): string {
   const lower = message.toLowerCase();
+  if (isNetworkAuthError(message)) return AUTH_UNREACHABLE_MESSAGE;
   if (lower.includes('already') || lower.includes('registered') || lower.includes('exists')) {
     return 'An account already uses this email. Sign in instead, or reset the password.';
   }
@@ -741,11 +783,10 @@ async function sendAccountEmail(
   } catch (err) {
     if (err instanceof AuthServiceError) {
       const lower = err.message.toLowerCase();
-      if (
-        lower.includes('edge function') ||
-        lower.includes('failed to fetch') ||
-        lower.includes('network')
-      ) {
+      if (isNetworkAuthError(err.message)) {
+        throw new AuthServiceError(AUTH_UNREACHABLE_MESSAGE, err.code);
+      }
+      if (lower.includes('edge function') || lower.includes('network')) {
         throw new AuthServiceError(
           'We could not send the email right now. Try again in a minute.',
           err.code
@@ -862,15 +903,28 @@ export async function signUpWithShopEmail(
  * opened a session from the email code. Call this only on the sign-up path,
  * never on normal sign-in. If it fails, the session stays open so the owner
  * can try again without losing the registration.
+ *
+ * An optional full name is stored in Supabase Auth's own `user_metadata`
+ * (never in app_metadata or RLS-sensitive claims), so no schema or policy
+ * changes are needed.
  */
-export async function completeEmailSignupPassword(password: string): Promise<void> {
+export async function completeEmailSignupPassword(
+  password: string,
+  fullName?: string
+): Promise<void> {
   if (password.length < 12) {
     throw new AuthServiceError('Use at least 12 characters for your password.', 'weak_password');
   }
-  const { error } = await supabase.auth.updateUser({ password });
+  const cleanName = fullName?.trim();
+  const { error } = await supabase.auth.updateUser({
+    password,
+    ...(cleanName ? { data: { full_name: cleanName } } : {}),
+  });
   if (error) {
     throw new AuthServiceError(
-      'We could not save your password right now. Try again in a minute.',
+      isNetworkAuthError(error.message)
+        ? AUTH_UNREACHABLE_MESSAGE
+        : 'We could not save your password right now. Try again in a minute.',
       error.code ?? 'password_save_failed'
     );
   }
@@ -902,6 +956,9 @@ export async function signInWithShopEmailPassword(
     }
     if (message.includes('captcha')) {
       throw new AuthServiceError('Complete the security check, then try again.', 'captcha_failed');
+    }
+    if (isNetworkAuthError(error?.message)) {
+      throw new AuthServiceError(AUTH_UNREACHABLE_MESSAGE, 'network_error');
     }
     throw new AuthServiceError(
       'That email and password do not match. Check them, or reset the password.',
@@ -962,7 +1019,9 @@ export async function startGoogleSignIn(): Promise<void> {
   });
   if (error) {
     throw new AuthServiceError(
-      'Google sign-in is not ready yet. Use your email for now.',
+      isNetworkAuthError(error.message)
+        ? AUTH_UNREACHABLE_MESSAGE
+        : 'Google sign-in is not ready yet. Use your email for now.',
       error.code ?? 'google_sign_in_failed'
     );
   }

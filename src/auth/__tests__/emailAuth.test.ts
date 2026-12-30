@@ -23,6 +23,11 @@ vi.mock('../../supabase/client', () => ({
 
 import {
   AuthServiceError,
+  AUTH_UNREACHABLE_MESSAGE,
+  isNetworkAuthError,
+  friendlyEmailCodeError,
+  friendlyEmailSendError,
+  friendlySmsSendError,
   friendlySignUpError,
   requestEmailCode,
   verifyEmailCode,
@@ -264,9 +269,17 @@ describe('email sign-in', () => {
     expect(functionsMock.invoke).toHaveBeenCalledTimes(1);
   });
 
+  it('saves the optional full name in Supabase Auth user metadata without touching app metadata', async () => {
+    await completeEmailSignupPassword('long-enough-pass', '  Chanda Bwalya  ');
+    expect(authMock.updateUser).toHaveBeenCalledWith({
+      password: 'long-enough-pass',
+      data: { full_name: 'Chanda Bwalya' },
+    });
+  });
+
   it('shows a clear message when saving the sign-up password fails and keeps the session open', async () => {
     authMock.updateUser.mockResolvedValue({
-      error: { message: 'network error', code: 'unexpected_failure' },
+      error: { message: 'Error updating user: database error', code: 'unexpected_failure' },
     });
     await expect(completeEmailSignupPassword('long-enough-pass')).rejects.toThrow(
       /could not save your password/i
@@ -348,5 +361,73 @@ describe('email sign-in', () => {
     authMock.signOut.mockResolvedValue({ error: null });
     await signOutEverywhere();
     expect(authMock.signOut).toHaveBeenCalledWith({ scope: 'global' });
+  });
+});
+
+/**
+ * A dropped connection used to be reported as a wrong password or a wrong
+ * code, which sent shopkeepers to reset credentials that were never wrong.
+ */
+describe('network failures read as connection problems', () => {
+  it('recognises the shapes browsers use for an unreachable server', () => {
+    expect(isNetworkAuthError('Failed to fetch')).toBe(true);
+    expect(isNetworkAuthError('TypeError: Load failed')).toBe(true);
+    expect(isNetworkAuthError('NetworkError when attempting to fetch resource.')).toBe(true);
+    expect(isNetworkAuthError('fetch failed')).toBe(true);
+    expect(isNetworkAuthError('Invalid login credentials')).toBe(false);
+    expect(isNetworkAuthError('')).toBe(false);
+    expect(isNetworkAuthError(null)).toBe(false);
+    expect(isNetworkAuthError(undefined)).toBe(false);
+  });
+
+  it('never blames the password when the request did not reach Supabase', async () => {
+    authMock.signInWithPassword.mockResolvedValue({
+      data: { session: null },
+      error: { message: 'Failed to fetch', code: 'fetch_error' },
+    });
+
+    const failure = signInWithShopEmailPassword('keeper@shop.co.zm', 'correct-password');
+    await expect(failure).rejects.toThrow(AUTH_UNREACHABLE_MESSAGE);
+    await expect(failure).rejects.not.toThrow(/do not match/);
+  });
+
+  it('never blames the 6-digit code when the request did not reach Supabase', async () => {
+    authMock.verifyOtp.mockResolvedValue({
+      data: { session: null },
+      error: { message: 'Failed to fetch', code: 'fetch_error' },
+    });
+
+    await expect(verifyEmailCode('keeper@shop.co.zm', '123456')).rejects.toThrow(
+      AUTH_UNREACHABLE_MESSAGE
+    );
+  });
+
+  it('never blames Google when the request did not reach Supabase', async () => {
+    authMock.signInWithOAuth.mockResolvedValue({
+      error: { message: 'NetworkError when attempting to fetch resource.', code: 'fetch_error' },
+    });
+
+    await expect(startGoogleSignIn()).rejects.toThrow(AUTH_UNREACHABLE_MESSAGE);
+  });
+
+  it('keeps the plain-words mappers on the connection message', () => {
+    for (const mapper of [
+      friendlySignUpError,
+      friendlyEmailCodeError,
+      friendlyEmailSendError,
+      friendlySmsSendError,
+    ]) {
+      expect(mapper('Failed to fetch')).toBe(AUTH_UNREACHABLE_MESSAGE);
+    }
+  });
+
+  it('says the connection failed when a new password cannot be saved', async () => {
+    authMock.updateUser.mockResolvedValue({
+      error: { message: 'Failed to fetch', code: 'fetch_error' },
+    });
+
+    await expect(updatePasswordAfterReset('another-long-pass')).rejects.toThrow(
+      AUTH_UNREACHABLE_MESSAGE
+    );
   });
 });
