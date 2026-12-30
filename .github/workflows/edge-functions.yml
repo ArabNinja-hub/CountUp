@@ -1,0 +1,77 @@
+name: Edge Functions
+
+# Bundles every Supabase Edge Function entry point (`supabase/functions/*/index.ts`)
+# so a broken relative import, a renamed shared helper or a syntax error is caught
+# on the pull request instead of at `supabase functions deploy`.
+#
+# No secrets and no deploy: `npm:` specifiers stay external, so the only thing
+# esbuild has to resolve is code that is already in this repository — the function
+# itself, `supabase/functions/_shared/` and `shared/`.
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  bundle:
+    name: Bundle every function in supabase/functions
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      # Fails loudly if the layout ever changes, instead of "bundling" nothing.
+      - name: List entry points
+        id: entries
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          entries=(supabase/functions/*/index.ts)
+          if [ ${#entries[@]} -eq 0 ]; then
+            echo "::error::No supabase/functions/*/index.ts entry points found."
+            exit 1
+          fi
+          echo "Found ${#entries[@]} Edge Functions:"
+          printf '  %s\n' "${entries[@]}"
+          echo "count=${#entries[@]}" >> "$GITHUB_OUTPUT"
+
+      # --bundle resolves the whole local import graph (function -> _shared ->
+      # ../../shared) and reports a missing export as an error. --external:npm:*
+      # leaves `npm:@supabase/supabase-js@2` alone; Supabase resolves those at
+      # deploy time and type-only imports are erased, so nothing is downloaded.
+      - name: Bundle every Edge Function
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          npx --yes esbuild@0.28.2 \
+            supabase/functions/*/index.ts \
+            --bundle \
+            --format=esm \
+            --platform=neutral \
+            --target=esnext \
+            --external:'npm:*' \
+            --outdir="$RUNNER_TEMP/edge-functions" \
+            --log-level=warning
+
+      # esbuild stops on the first failure, but prove every entry produced output
+      # so a future change cannot quietly skip a function.
+      - name: Verify every function produced a bundle
+        run: |
+          set -euo pipefail
+          bundled=$(find "$RUNNER_TEMP/edge-functions" -name '*.js' | wc -l | tr -d ' ')
+          echo "Bundled ${bundled} of ${{ steps.entries.outputs.count }} Edge Functions."
+          if [ "$bundled" -ne "${{ steps.entries.outputs.count }}" ]; then
+            echo "::error::Expected ${{ steps.entries.outputs.count }} bundles, found ${bundled}."
+            exit 1
+          fi
+          find "$RUNNER_TEMP/edge-functions" -name '*.js' | sort
