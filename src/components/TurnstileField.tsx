@@ -27,7 +27,7 @@ interface TurnstileFieldProps {
   resetSignal?: number;
   securityCheck?: string;
   protectedNote?: string;
-  /** Widget colour scheme; the dark auth front door uses 'dark'. */
+  /** Widget colour scheme; the green-and-white auth front door uses 'light'. */
   theme?: 'light' | 'dark';
 }
 
