@@ -24,6 +24,7 @@ import {
   SubscriptionPayment,
 } from '../types';
 import { fromNgwee, toNgwee } from '../utils/money';
+import { normalizeEntryCategory, normalizeEntryDetails } from '../../shared/businessEntryTypes';
 
 /**
  * Validates that a persisted or server money value is an exact safe integer in
@@ -102,6 +103,8 @@ export function itemRowToDomain(row: ItemRow): Item {
     buyingPriceKnown: row.buying_price_known,
     sellingPrice: fromNgwee(sellingNgwee),
     ...(row.unit_label ? { unitLabel: row.unit_label } : {}),
+    category: normalizeEntryCategory((row as ItemRow & { category?: string }).category),
+    details: normalizeEntryDetails((row as ItemRow & { details?: Record<string, string> }).details),
     isDeleted: row.is_deleted,
     ...(row.is_demo ? { isDemo: true } : {}),
     quantity: row.quantity,
@@ -122,6 +125,8 @@ export function domainItemToRow(item: Item): ItemRow {
     buying_price_known: buyingPriceKnown,
     selling_price_ngwee: toNgwee(item.sellingPrice),
     unit_label: item.unitLabel ?? '',
+    category: normalizeEntryCategory(item.category),
+    details: normalizeEntryDetails(item.details),
     quantity: item.quantity,
     low_stock_threshold: item.lowStockThreshold,
     is_deleted: Boolean(item.isDeleted),

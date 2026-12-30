@@ -1,5 +1,6 @@
 import { supabase } from '../supabase/client';
 import type { CreditPayment, Customer, Expense, Item, Sale, StockMovement } from '../types';
+import { normalizeEntryCategory, normalizeEntryDetails } from '../../shared/businessEntryTypes';
 import { fromNgwee, toNgwee } from '../utils/money';
 import { PendingSyncAction, SyncProjectionDocument } from '../utils/sync';
 import {
@@ -278,6 +279,8 @@ function convertItemMetadataToRpc(meta: Partial<Item> | undefined): Record<strin
   const out: Record<string, unknown> = {};
   if (meta.name !== undefined) out.name = meta.name;
   if (meta.unitLabel !== undefined) out.unit_label = meta.unitLabel;
+  if (meta.category !== undefined) out.category = normalizeEntryCategory(meta.category);
+  if (meta.details !== undefined) out.details = normalizeEntryDetails(meta.details);
   if (meta.buyingPriceKnown !== undefined) out.buying_price_known = meta.buyingPriceKnown;
   if (meta.buyingPrice !== undefined) out.buying_price_ngwee = toNgwee(meta.buyingPrice);
   if (meta.sellingPrice !== undefined) out.selling_price_ngwee = toNgwee(meta.sellingPrice);

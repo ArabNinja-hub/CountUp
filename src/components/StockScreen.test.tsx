@@ -9,6 +9,16 @@ import { StockScreen } from './StockScreen';
 
 vi.mock('../context/ShopContext', () => ({ useShop: vi.fn() }));
 vi.mock('./StockTools', () => ({ StockTools: () => null }));
+const industry = vi.hoisted(() => ({ businessType: 'general_retail' }));
+vi.mock('../services/industryStore', () => ({
+  useIndustry: () => ({
+    industry: {},
+    businessType: industry.businessType,
+    businessTypeOther: '',
+    salesMode: null,
+    confirmed: true,
+  }),
+}));
 const notify = vi.hoisted(() => vi.fn());
 vi.mock('./Toast', () => ({ useToast: () => ({ notify }) }));
 
@@ -28,6 +38,7 @@ const restoreItem = vi.fn();
 const quickRestock = vi.fn();
 
 beforeEach(() => {
+  industry.businessType = 'general_retail';
   vi.mocked(useShop).mockReturnValue({
     items: [item],
     archivedItems: [{ ...item, id: 'archived', name: 'Archived tea', isDeleted: true }],
@@ -130,6 +141,52 @@ describe('Stock failure handling', () => {
     );
     expect(options.open).toBe(true);
     expect(updateItem).not.toHaveBeenCalled();
+  });
+
+  it('shows the categories and extra fields for the shop business type', async () => {
+    industry.businessType = 'phone_electronics';
+    const addItem = vi.fn().mockResolvedValue('item-new');
+    vi.mocked(useShop).mockReturnValue({ ...vi.mocked(useShop)(), addItem });
+    const { unmount } = render(<StockScreen />);
+    fireEvent.click(screen.getByRole('button', { name: 'Add New Item' }));
+    let form = screen.getByRole('dialog', { name: 'Add product' });
+    let categoryGroup = within(form).getByRole('group', { name: 'Category' });
+    expect(within(categoryGroup).getByRole('button', { name: 'Phones (new)' })).toBeTruthy();
+    expect(within(categoryGroup).getByRole('button', { name: 'Power banks' })).toBeTruthy();
+    expect(within(form).getByLabelText('IMEI or serial')).toBeTruthy();
+    expect(within(form).getByLabelText('Brand')).toBeTruthy();
+    expect(within(form).queryByLabelText('Size or spec')).toBeNull();
+
+    fireEvent.click(within(categoryGroup).getByRole('button', { name: 'Phones (new)' }));
+    fireEvent.change(within(form).getByLabelText(/Item Name/i), {
+      target: { value: 'Tecno Spark' },
+    });
+    fireEvent.change(within(form).getByLabelText(/Selling Price/i), { target: { value: '1200' } });
+    fireEvent.change(within(form).getByLabelText(/Current Stock/i), { target: { value: '2' } });
+    fireEvent.change(within(form).getByLabelText('IMEI or serial'), {
+      target: { value: '356789012345678' },
+    });
+    fireEvent.click(within(form).getByRole('button', { name: /Add New Item/i }));
+    await waitFor(() =>
+      expect(addItem).toHaveBeenCalledWith(
+        expect.objectContaining({
+          category: 'phones_new',
+          details: { imei_serial: '356789012345678' },
+        })
+      )
+    );
+    unmount();
+
+    industry.businessType = 'hardware_building';
+    render(<StockScreen />);
+    fireEvent.click(screen.getByRole('button', { name: 'Add New Item' }));
+    form = screen.getByRole('dialog', { name: 'Add product' });
+    categoryGroup = within(form).getByRole('group', { name: 'Category' });
+    expect(within(categoryGroup).getByRole('button', { name: 'Cement' })).toBeTruthy();
+    expect(within(categoryGroup).getByRole('button', { name: 'Roofing' })).toBeTruthy();
+    expect(within(form).getByLabelText('Size or spec')).toBeTruthy();
+    expect(within(form).getByLabelText('Colour or finish')).toBeTruthy();
+    expect(within(form).queryByLabelText('IMEI or serial')).toBeNull();
   });
 
   it('reports failed restores and restocks instead of leaving unhandled rejections', async () => {
