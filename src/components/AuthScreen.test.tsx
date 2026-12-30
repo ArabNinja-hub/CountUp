@@ -410,6 +410,47 @@ describe('Shop and admin sign in (Supabase SMS OTP + PIN + Recovery)', () => {
     );
   });
 
+  it('keeps the owner on the code step and shows the weak password message', async () => {
+    registerShopEmailAccount.mockResolvedValueOnce({ needsEmailCode: true });
+    signInWithEmailCode.mockResolvedValueOnce({
+      hasShop: false,
+      sessionVerified: false,
+      isLockedOut: false,
+      lockedUntil: null,
+    });
+    completeEmailSignupPassword.mockRejectedValueOnce(
+      Object.assign(new Error('Raw Supabase weak password message'), { code: 'weak_password' })
+    );
+
+    render(<AuthScreen onOpenHelp={vi.fn()} onAdminSignedIn={vi.fn()} />);
+    fireEvent.change(screen.getByLabelText('Full name'), {
+      target: { value: 'Bwino Kiosk' },
+    });
+    fireEvent.change(screen.getByLabelText('Email address'), {
+      target: { value: 'bwino@shop.co.zm' },
+    });
+    fireEvent.change(screen.getByLabelText('Password'), {
+      target: { value: 'bwino-kiosk-pass' },
+    });
+    fireEvent.change(screen.getByLabelText('Repeat password'), {
+      target: { value: 'bwino-kiosk-pass' },
+    });
+    fireEvent.click(screen.getByRole('checkbox'));
+    fireEvent.click(screen.getByRole('button', { name: 'Create account' }));
+
+    fireEvent.change(await screen.findByLabelText('6-digit code'), {
+      target: { value: '123456' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Verify SMS code' }));
+
+    await waitFor(() =>
+      expect(screen.getByRole('alert').textContent).toBe(emailAuthCopy.en.signupPasswordWeak)
+    );
+    expect(screen.queryByText(/Raw Supabase/)).toBeNull();
+    expect(screen.getByLabelText('6-digit code')).toBeTruthy();
+    expect(screen.queryByRole('heading', { name: 'Set up your shop & PIN' })).toBeNull();
+  });
+
   it('does not save a sign-up password on normal code sign-in', async () => {
     sendEmailSignInCode.mockResolvedValueOnce({ email: 'matero@shop.co.zm' });
     signInWithEmailCode.mockResolvedValueOnce({

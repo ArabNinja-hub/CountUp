@@ -277,6 +277,36 @@ describe('email sign-in', () => {
     });
   });
 
+  it('treats same_password as success when the account already has that password', async () => {
+    authMock.updateUser.mockResolvedValue({
+      error: {
+        message: 'New password should be different from the old password.',
+        code: 'same_password',
+      },
+    });
+    await expect(completeEmailSignupPassword('long-enough-pass')).resolves.toBeUndefined();
+    expect(authMock.refreshSession).toHaveBeenCalled();
+    expect(authMock.signOut).not.toHaveBeenCalled();
+  });
+
+  it('asks for a longer, stronger password when Supabase rejects a weak password', async () => {
+    authMock.updateUser.mockResolvedValue({
+      error: { message: 'Password should be at least 6 characters.', code: 'weak_password' },
+    });
+    await expect(completeEmailSignupPassword('long-enough-pass')).rejects.toThrow(
+      /longer, stronger password/i
+    );
+  });
+
+  it('asks for a new code when the sign-up session is missing or expired', async () => {
+    authMock.updateUser.mockResolvedValue({
+      error: { message: 'Auth session missing!', code: 'session_expired' },
+    });
+    await expect(completeEmailSignupPassword('long-enough-pass')).rejects.toThrow(
+      /get a new code/i
+    );
+  });
+
   it('shows a clear message when saving the sign-up password fails and keeps the session open', async () => {
     authMock.updateUser.mockResolvedValue({
       error: { message: 'Error updating user: database error', code: 'unexpected_failure' },
