@@ -104,7 +104,7 @@ export const authCopy: Record<Language, AuthCopy> = {
     tagline: 'Simple sales, stock & credit for Zambian shops',
     newShop: 'New shop',
     login: 'Log In to Shop',
-    titleCreate: 'Create your shop',
+    titleCreate: 'Take control of your business.',
     subCreate: 'Verify your MTN, Airtel, or Zamtel number to start your free trial.',
     titleSignIn: 'Welcome back.',
     subSignIn: 'Verify your mobile number with an SMS code, then enter your 4-digit PIN.',

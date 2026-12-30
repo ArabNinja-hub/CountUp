@@ -199,7 +199,7 @@ interface ShopContextType {
     password: string,
     captchaToken?: string
   ) => Promise<{ needsEmailCode: boolean }>;
-  completeEmailSignupPassword: (password: string) => Promise<void>;
+  completeEmailSignupPassword: (password: string, fullName?: string) => Promise<void>;
   sendShopResetEmail: (email: string, captchaToken?: string) => Promise<void>;
   saveNewShopPassword: (password: string) => Promise<ShopUnlockStatus>;
   signInWithGoogle: () => Promise<void>;
@@ -1513,11 +1513,14 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
     return { needsEmailCode: result.needsEmailCode };
   };
 
-  const completeEmailSignupPassword = async (password: string): Promise<void> => {
+  const completeEmailSignupPassword = async (
+    password: string,
+    fullName?: string
+  ): Promise<void> => {
     if (!navigator.onLine) {
       throw new Error('Connect to the internet to save your password.');
     }
-    await saveEmailSignupPassword(password);
+    await saveEmailSignupPassword(password, fullName);
   };
 
   const sendShopResetEmail = async (email: string, captchaToken?: string): Promise<void> => {

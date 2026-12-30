@@ -67,12 +67,20 @@ export interface EmailAuthCopy {
   /** Title and subtitle for the email-code verification step. */
   titleVerifyEmail: string;
   subVerifyEmail: string;
+  /** Optional full name collected at registration and saved to the user's profile. */
+  fullNameLabel: string;
+  fullNameRequired: string;
+  /** Cross-links between sign-in and registration at the foot of the form. */
+  newToCountUp: string;
+  createAccountLink: string;
+  alreadyHaveAccount: string;
+  signInLink: string;
 }
 
 export const emailAuthCopy: Record<Language, EmailAuthCopy> = {
   en: {
-    subCreateEmail: 'One clear view of your sales, stock and credit. Set it up in one minute.',
-    subSignInEmail: 'Your business is ready when you are. Sign in with your email and password.',
+    subCreateEmail: 'Start managing your sales, stock and credit with CountUp.',
+    subSignInEmail: 'Sign in to stay on top of your business.',
     msgEmailVerified: 'Email confirmed. Enter your 4-digit shop PIN to unlock your shop.',
     msgEmailVerifiedRegister: 'Email confirmed. Choose your shop name and 4-digit PIN.',
     protectedEmail: 'Protected by email one-time code',
@@ -124,6 +132,12 @@ export const emailAuthCopy: Record<Language, EmailAuthCopy> = {
     strengthStrong: 'Strong',
     titleVerifyEmail: 'Verify your email',
     subVerifyEmail: 'Enter the 6-digit code we sent to your inbox.',
+    fullNameLabel: 'Full name',
+    fullNameRequired: 'Enter your full name.',
+    newToCountUp: 'New to CountUp?',
+    createAccountLink: 'Create an account',
+    alreadyHaveAccount: 'Already have an account?',
+    signInLink: 'Sign in',
   },
   bem: {
     subCreateEmail: 'Moneni amalonda, ifipe ne makongole mu cimo. Mwakonzya mu mineti imo.',
@@ -180,6 +194,12 @@ export const emailAuthCopy: Record<Language, EmailAuthCopy> = {
     strengthStrong: 'Cakosa',
     titleVerifyEmail: 'Suminisheni imeyili yenu',
     subVerifyEmail: 'Ingisheni code ya manambala 6 iyo twatuma ku imeyili.',
+    fullNameLabel: 'Ishina lyenu lyonse',
+    fullNameRequired: 'Ingisheni ishina lyenu lyonse.',
+    newToCountUp: 'Mushaishibisha CountUp?',
+    createAccountLink: 'Pangeni akaunti',
+    alreadyHaveAccount: 'Muli ne akaunti kale?',
+    signInLink: 'Ingileni',
   },
   nya: {
     subCreateEmail: 'Onani malonda, katundu ndi mangawa pamodzi. Zimatenga mphindi imodzi.',
@@ -236,5 +256,11 @@ export const emailAuthCopy: Record<Language, EmailAuthCopy> = {
     strengthStrong: 'Yolimba',
     titleVerifyEmail: 'Tsimikizani imelo yanu',
     subVerifyEmail: 'Lowetsani code ya manambala 6 imene tidatumiza ku imelo.',
+    fullNameLabel: 'Dzina lanu lonse',
+    fullNameRequired: 'Lowetsani dzina lanu lonse.',
+    newToCountUp: 'Simunagwiritse ntchito CountUp?',
+    createAccountLink: 'Pangani akaunti',
+    alreadyHaveAccount: 'Muli ndi akaunti kale?',
+    signInLink: 'Lowani',
   },
 };

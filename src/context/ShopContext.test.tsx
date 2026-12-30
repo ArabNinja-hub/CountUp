@@ -2182,7 +2182,9 @@ describe('CountUp integrated business and authentication flows (mock Firebase)',
     await waitFor(() => expect(screen.getByText(shop.name)).toBeTruthy());
     fireEvent.click(screen.getAllByRole('button', { name: 'Sign out' }).at(-1)!);
     await waitFor(() => expect(fake.auth.currentUser).toBeNull());
-    expect(await screen.findByRole('heading', { name: 'Create your shop' })).toBeTruthy();
+    expect(
+      await screen.findByRole('heading', { name: 'Take control of your business.' })
+    ).toBeTruthy();
     expect(screen.queryByRole('heading', { name: 'Admin console' })).toBeNull();
   });
 
