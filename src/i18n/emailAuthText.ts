@@ -86,6 +86,12 @@ export interface EmailAuthCopy {
   linkErrorTitle: string;
   linkErrorBody: string;
   getNewLink: string;
+  /** Shown while a Google sign-in return is settling into a session. */
+  oauthLoadingTitle: string;
+  oauthLoadingBody: string;
+  /** Shown when a Google sign-in return fails or times out. */
+  oauthErrorTitle: string;
+  oauthErrorBody: string;
 }
 
 export const emailAuthCopy: Record<Language, EmailAuthCopy> = {
@@ -157,6 +163,10 @@ export const emailAuthCopy: Record<Language, EmailAuthCopy> = {
     linkErrorTitle: 'This link no longer works',
     linkErrorBody: 'This link has expired or was already used. Get a new link to continue.',
     getNewLink: 'Get a new link',
+    oauthLoadingTitle: 'Signing you in with Google',
+    oauthLoadingBody: 'Please wait while we open your account.',
+    oauthErrorTitle: 'Google sign-in did not finish',
+    oauthErrorBody: 'We could not sign you in with Google. Tap Continue with Google to try again.',
   },
   bem: {
     subCreateEmail: 'Moneni amalonda, ifipe ne makongole mu cimo. Mwakonzya mu mineti imo.',
@@ -229,6 +239,11 @@ export const emailAuthCopy: Record<Language, EmailAuthCopy> = {
     linkErrorTitle: 'Link iyi tayakweza kubomba',
     linkErrorBody: 'Link iyi yapwa nangwa yabomfiwa kale. Pokeni link ipya pakupitilila.',
     getNewLink: 'Pokeni link ipya',
+    oauthLoadingTitle: 'Twingila ne Google',
+    oauthLoadingBody: 'Loleni ficitike nga twasula akaunti yenu.',
+    oauthErrorTitle: 'Ukwingila ne Google takwapwa',
+    oauthErrorBody:
+      'Twalefwa ukwingila ne Google. Cindikeni "Endeleni ne Google" kabili mukeceshe.',
   },
   nya: {
     subCreateEmail: 'Onani malonda, katundu ndi mangawa pamodzi. Zimatenga mphindi imodzi.',
@@ -302,5 +317,10 @@ export const emailAuthCopy: Record<Language, EmailAuthCopy> = {
     linkErrorBody:
       'Link iyi yatha kapena yagwiritsidwa kale ntchito. Pezani link yatsopano kuti mupitirize.',
     getNewLink: 'Pezani link yatsopano',
+    oauthLoadingTitle: 'Tikukulowetsa ndi Google',
+    oauthLoadingBody: "Chonde dikirani tikamayang'ana akaunti yanu.",
+    oauthErrorTitle: 'Kulowa ndi Google sikunamalizike',
+    oauthErrorBody:
+      'Sitinathe kukulowetsani ndi Google. Dinani "Pitirizani ndi Google" ndi kuyesanso.',
   },
 };

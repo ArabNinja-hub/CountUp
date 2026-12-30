@@ -21,6 +21,7 @@ const verifyPhoneVerificationCode = vi.fn();
 const registerShopEmailAccount = vi.fn();
 const completeEmailSignupPassword = vi.fn();
 const resumeEmailLinkSession = vi.fn();
+const resumeOAuthReturnSession = vi.fn();
 const signInWithEmailCode = vi.fn();
 const signInShopWithEmailPassword = vi.fn();
 const sendEmailSignInCode = vi.fn();
@@ -49,6 +50,7 @@ beforeEach(() => {
     registerShopEmailAccount,
     completeEmailSignupPassword,
     resumeEmailLinkSession,
+    resumeOAuthReturnSession,
     signInWithEmailCode,
     signInShopWithEmailPassword,
     sendEmailSignInCode,
@@ -353,6 +355,104 @@ describe('Shop and admin sign in (Supabase SMS OTP + PIN + Recovery)', () => {
 
     expect(await screen.findByRole('heading', { name: 'Set up your shop & PIN' })).toBeTruthy();
     expect(resumeEmailLinkSession).toHaveBeenCalledTimes(2);
+  });
+
+  it('shows a Google loading step while the returned session settles', async () => {
+    let finish: ((value: unknown) => void) | undefined;
+    resumeOAuthReturnSession.mockReturnValueOnce(
+      new Promise((resolve) => {
+        finish = resolve;
+      })
+    );
+    window.location.hash = '#access_token=abc&provider_token=google&token_type=bearer';
+    render(<AuthScreen onOpenHelp={vi.fn()} onAdminSignedIn={vi.fn()} />);
+
+    expect(screen.getByRole('heading', { name: 'Signing you in with Google' })).toBeTruthy();
+    expect(screen.getByRole('status').textContent).toContain(emailAuthCopy.en.oauthLoadingBody);
+    expect(screen.queryByRole('heading', { name: 'Create your shop' })).toBeNull();
+
+    finish?.({
+      status: {
+        hasShop: false,
+        sessionVerified: false,
+        isLockedOut: false,
+        lockedUntil: null,
+      },
+      email: 'new@gmail.com',
+    });
+    expect(await screen.findByRole('heading', { name: 'Set up your shop & PIN' })).toBeTruthy();
+  });
+
+  it('continues a new Google account to shop details and prefills the email', async () => {
+    resumeOAuthReturnSession.mockResolvedValueOnce({
+      status: {
+        hasShop: false,
+        sessionVerified: false,
+        isLockedOut: false,
+        lockedUntil: null,
+      },
+      email: 'new@gmail.com',
+    });
+    window.location.hash =
+      '#access_token=abc&refresh_token=refresh&provider_token=google&token_type=bearer';
+    render(<AuthScreen onOpenHelp={vi.fn()} onAdminSignedIn={vi.fn()} />);
+
+    expect(await screen.findByRole('heading', { name: 'Set up your shop & PIN' })).toBeTruthy();
+    expect(screen.getByText(emailAuthCopy.en.msgEmailVerifiedRegister)).toBeTruthy();
+    expect(resumeOAuthReturnSession).toHaveBeenCalledTimes(1);
+    expect(window.location.hash).toBe('');
+
+    fireEvent.click(screen.getByRole('button', { name: /Back to email/i }));
+    const emailInput = screen.getByLabelText('Email address') as HTMLInputElement;
+    expect(emailInput.value).toBe('new@gmail.com');
+  });
+
+  it('continues a Google account with a shop to the PIN step', async () => {
+    resumeOAuthReturnSession.mockResolvedValueOnce({
+      status: {
+        hasShop: true,
+        sessionVerified: false,
+        isLockedOut: false,
+        lockedUntil: null,
+      },
+      email: 'owner@gmail.com',
+    });
+    window.history.replaceState({}, '', '/?code=google-code');
+    render(<AuthScreen onOpenHelp={vi.fn()} onAdminSignedIn={vi.fn()} />);
+
+    expect(await screen.findByRole('heading', { name: 'Enter your shop PIN' })).toBeTruthy();
+    expect(screen.getByText(emailAuthCopy.en.msgEmailVerified)).toBeTruthy();
+    expect(window.location.search).toBe('');
+    expect(screen.queryByRole('heading', { name: 'Set up your shop & PIN' })).toBeNull();
+  });
+
+  it('shows a Google error and lets the owner try Google again when no session arrives', async () => {
+    resumeOAuthReturnSession.mockResolvedValueOnce(null);
+    window.location.hash = '#access_token=abc&provider_token=google&token_type=bearer';
+    render(<AuthScreen onOpenHelp={vi.fn()} onAdminSignedIn={vi.fn()} />);
+
+    expect((await screen.findByRole('alert')).textContent).toBe(emailAuthCopy.en.oauthErrorBody);
+    expect(screen.getByRole('alert').textContent).not.toMatch(/expired or was already used/i);
+    expect(screen.getByRole('heading', { name: 'Google sign-in did not finish' })).toBeTruthy();
+    expect(window.location.hash).toBe('');
+
+    fireEvent.click(screen.getByRole('button', { name: emailAuthCopy.en.googleBtn }));
+    expect(signInWithGoogle).toHaveBeenCalledTimes(1);
+  });
+
+  it('shows the Google error for a Google OAuth error and clears the URL', () => {
+    window.history.replaceState(
+      {},
+      '',
+      '/?error=access_denied&error_description=User+denied+access'
+    );
+    render(<AuthScreen onOpenHelp={vi.fn()} onAdminSignedIn={vi.fn()} />);
+
+    expect(screen.getByRole('alert').textContent).toBe(emailAuthCopy.en.oauthErrorBody);
+    expect(screen.getByRole('alert').textContent).not.toMatch(/expired or was already used/i);
+    expect(window.location.search).toBe('');
+    fireEvent.click(screen.getByRole('button', { name: emailAuthCopy.en.googleBtn }));
+    expect(signInWithGoogle).toHaveBeenCalledTimes(1);
   });
 
   it('shows a friendly message and a new-link button for an expired or used link', () => {

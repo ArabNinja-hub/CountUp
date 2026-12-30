@@ -33,6 +33,9 @@ if (typeof window !== 'undefined' && supabaseAnonKey.toLowerCase().includes('ser
  */
 export const openedEmailLinkLanding = captureEmailLinkLanding();
 export const openedPasswordRecoveryLink: boolean = openedEmailLinkLanding.kind === 'recovery';
+/** True when the page was opened by a Google OAuth return with tokens in the URL. */
+export const openedOAuthReturn: boolean =
+  openedEmailLinkLanding.kind === 'oauth' || openedEmailLinkLanding.kind === 'oauth_error';
 
 /**
  * Browser Supabase client using the public anon/publishable key only.

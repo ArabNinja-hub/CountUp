@@ -43,7 +43,7 @@ import {
   signOutEverywhere,
   waitForEmailLinkSession,
 } from '../authService';
-import { captureEmailLinkLanding } from '../emailLinkLanding';
+import { captureEmailLinkLanding, parseEmailLinkLanding } from '../emailLinkLanding';
 
 const session = {
   access_token: 'test-token',
@@ -442,6 +442,50 @@ describe('email sign-in', () => {
     authMock.signOut.mockResolvedValue({ error: null });
     await signOutEverywhere();
     expect(authMock.signOut).toHaveBeenCalledWith({ scope: 'global' });
+  });
+});
+
+describe('Google OAuth return detection', () => {
+  it('detects a hash with access_token and provider_token as a Google return', () => {
+    const landing = parseEmailLinkLanding(
+      '#access_token=abc&refresh_token=def&provider_token=google-token&token_type=bearer',
+      ''
+    );
+    expect(landing.kind).toBe('oauth');
+  });
+
+  it('detects a query with code as a Google return', () => {
+    const landing = parseEmailLinkLanding('', '?code=auth-code-123');
+    expect(landing.kind).toBe('oauth');
+  });
+
+  it('keeps recovery, signup and magiclink links classified as before', () => {
+    expect(parseEmailLinkLanding('#access_token=abc&type=recovery', '')).toMatchObject({
+      kind: 'recovery',
+      type: 'recovery',
+    });
+    expect(parseEmailLinkLanding('#access_token=abc&type=signup', '')).toMatchObject({
+      kind: 'signup',
+      type: 'signup',
+    });
+    expect(parseEmailLinkLanding('', '?token_hash=magic-hash&type=magiclink')).toMatchObject({
+      kind: 'email_link',
+      type: 'magiclink',
+      tokenHash: 'magic-hash',
+    });
+    expect(
+      parseEmailLinkLanding(
+        '#error=access_denied&error_code=otp_expired&error_description=Email+link+is+invalid',
+        ''
+      ).kind
+    ).toBe('error');
+  });
+
+  it('classifies a Google OAuth error separately from email link errors', () => {
+    expect(
+      parseEmailLinkLanding('', '?error=access_denied&error_description=User+denied+access').kind
+    ).toBe('oauth_error');
+    expect(parseEmailLinkLanding('', '?error=server_error').kind).toBe('oauth_error');
   });
 });
 

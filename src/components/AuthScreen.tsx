@@ -31,6 +31,7 @@ import {
 } from '../auth/authService';
 import {
   EMAIL_LINK_EXPIRED_MESSAGE,
+  clearEmailLinkParamsFromUrl,
   clearPendingEmailSignupLink,
   getOpenedEmailLinkLanding,
   hasPendingEmailSignupLink,
@@ -90,6 +91,8 @@ type CloudAuthStep =
   | 'new_password'
   | 'email_link_loading'
   | 'email_link_error'
+  | 'oauth_loading'
+  | 'oauth_error'
   | 'register_details'
   | 'unlock_pin'
   | 'recover_pin'
@@ -125,6 +128,7 @@ export const AuthScreen: React.FC<{ onOpenHelp: () => void; onAdminSignedIn: () 
     registerShopEmailAccount,
     completeEmailSignupPassword,
     resumeEmailLinkSession,
+    resumeOAuthReturnSession,
     sendShopResetEmail,
     saveNewShopPassword,
     signInWithGoogle,
@@ -138,6 +142,8 @@ export const AuthScreen: React.FC<{ onOpenHelp: () => void; onAdminSignedIn: () 
   const [isRegistering, setIsRegistering] = useState(true);
   const [openedEmailLink] = useState(() => getOpenedEmailLinkLanding());
   const [step, setStep] = useState<CloudAuthStep>(() => {
+    if (openedEmailLink.kind === 'oauth') return 'oauth_loading';
+    if (openedEmailLink.kind === 'oauth_error') return 'oauth_error';
     if (openedEmailLink.kind === 'error') return 'email_link_error';
     if (openedEmailLink.kind === 'recovery' || hasOpenedPasswordRecoveryLink()) {
       return 'new_password';
@@ -191,6 +197,44 @@ export const AuthScreen: React.FC<{ onOpenHelp: () => void; onAdminSignedIn: () 
   // Route the first screen from the email link that opened the page. The URL
   // was read before Supabase consumed it, so the hash is already gone here.
   useEffect(() => {
+    if (openedEmailLink.kind === 'oauth_error') {
+      clearEmailLinkParamsFromUrl();
+      setStep('oauth_error');
+      return;
+    }
+    if (openedEmailLink.kind === 'oauth') {
+      if (typeof resumeOAuthReturnSession !== 'function') {
+        clearEmailLinkParamsFromUrl();
+        setStep('oauth_error');
+        return;
+      }
+      let cancelled = false;
+      void (async () => {
+        try {
+          const resumed = await resumeOAuthReturnSession();
+          clearEmailLinkParamsFromUrl();
+          if (cancelled) return;
+          if (!resumed) {
+            setError(e.oauthErrorBody);
+            setStep('oauth_error');
+            return;
+          }
+          if (resumed.email) {
+            setEmail(resumed.email);
+            setVerifiedEmail(resumed.email);
+          }
+          applyUnlockStatus(resumed.status, e.msgEmailVerified, e.msgEmailVerifiedRegister);
+        } catch (err) {
+          clearEmailLinkParamsFromUrl();
+          if (cancelled) return;
+          setError(err instanceof Error ? err.message : e.oauthErrorBody);
+          setStep('oauth_error');
+        }
+      })();
+      return () => {
+        cancelled = true;
+      };
+    }
     if (openedEmailLink.kind === 'recovery') {
       setStep('new_password');
       return;
@@ -808,6 +852,8 @@ export const AuthScreen: React.FC<{ onOpenHelp: () => void; onAdminSignedIn: () 
     new_password: e.titleNewPassword,
     email_link_loading: e.linkLoadingTitle,
     email_link_error: e.linkErrorTitle,
+    oauth_loading: e.oauthLoadingTitle,
+    oauth_error: e.oauthErrorTitle,
     register_details: c.titleRegister,
     unlock_pin: c.titleUnlock,
     recover_pin: c.titleRecover,
@@ -822,6 +868,8 @@ export const AuthScreen: React.FC<{ onOpenHelp: () => void; onAdminSignedIn: () 
     new_password: e.subNewPassword,
     email_link_loading: e.linkLoadingBody,
     email_link_error: e.linkErrorBody,
+    oauth_loading: e.oauthLoadingBody,
+    oauth_error: e.oauthErrorBody,
     register_details: c.subRegister,
     unlock_pin: c.subUnlock,
     recover_pin: c.subRecover,
@@ -1210,6 +1258,51 @@ export const AuthScreen: React.FC<{ onOpenHelp: () => void; onAdminSignedIn: () 
               className="h-4 w-4 shrink-0 animate-spin rounded-full border-2 border-emerald-600 border-t-transparent"
             />
             <span>{e.linkLoadingBody}</span>
+          </div>
+        )}
+
+        {/* WAITING FOR A GOOGLE RETURN TO SETTLE INTO A SESSION */}
+        {step === 'oauth_loading' && (
+          <div
+            role="status"
+            className="mt-1 flex items-center gap-3 rounded-xl border border-emerald-100 bg-emerald-50/70 p-4 text-[12.5px] font-medium leading-relaxed text-emerald-950"
+          >
+            <span
+              aria-hidden="true"
+              className="h-4 w-4 shrink-0 animate-spin rounded-full border-2 border-emerald-600 border-t-transparent"
+            />
+            <span>{e.oauthLoadingBody}</span>
+          </div>
+        )}
+
+        {/* GOOGLE RETURN FAILED OR TIMED OUT */}
+        {step === 'oauth_error' && (
+          <div className="mt-1 space-y-4">
+            {!error && (
+              <Notice tone="error" role="alert">
+                {e.oauthErrorBody}
+              </Notice>
+            )}
+            <SecondaryButton
+              onClick={() => {
+                setError('');
+                void signInWithGoogle();
+              }}
+              icon={GoogleGlyph}
+            >
+              {e.googleBtn}
+            </SecondaryButton>
+            <LinkButton
+              onClick={() => {
+                setError('');
+                setInfoMessage('');
+                setStep('email');
+              }}
+              className="w-full"
+            >
+              <Mail className="h-3.5 w-3.5" aria-hidden="true" />
+              {e.backToEmail}
+            </LinkButton>
           </div>
         )}
 
